@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'cloud_body.dart';
+import 'interaction_tuning.dart';
 
 class CollisionEvent {
   CollisionEvent(this.bodyA, this.bodyB);
@@ -16,11 +17,13 @@ class UniverseSimulation extends ChangeNotifier {
     required this.screenSize,
     this.onCollision,
     this.onBodyRemoved,
+    this.tuning = defaultInteractionTuning,
   });
 
   Size screenSize;
   final ValueChanged<CollisionEvent>? onCollision;
   final ValueChanged<String>? onBodyRemoved;
+  final InteractionTuning tuning;
 
   final List<CloudBody> bodies = [];
   final Map<String, CloudBody> bodyById = {};
@@ -30,17 +33,8 @@ class UniverseSimulation extends ChangeNotifier {
   final Map<String, double> _pairCooldowns = {};
   Set<String> _visibleRelationAtomPairs = const {};
 
-  static const double repulsionForce = 5000;
-  static const double attractionForce = 2;
-  static const double brownianForce = 30;
-  static const double collisionOverlapRatio = 0.18;
-  static const double minimumClosingSpeed = 35;
-  static const double collisionCooldownDuration = 2;
-  static const double removalDuration = 0.5;
-  static const double spawnDuration = 0.5;
-  static const double referenceFrameRetention = 0.95;
-
   double _time = 0;
+  String? selectedAtomId;
 
   int get activePairCooldownCount => _pairCooldowns.length;
 
@@ -72,6 +66,12 @@ class UniverseSimulation extends ChangeNotifier {
   void setVisibleRelationPairs(Set<String> atomPairs) {
     _visibleRelationAtomPairs = Set.unmodifiable(atomPairs);
     _rebuildActiveEdges();
+    notifyListeners();
+  }
+
+  void setSelectedAtom(String? atomId) {
+    if (selectedAtomId == atomId) return;
+    selectedAtomId = atomId;
     notifyListeners();
   }
 
@@ -108,6 +108,39 @@ class UniverseSimulation extends ChangeNotifier {
     notifyListeners();
   }
 
+  void releaseBody(CloudBody body, Offset gestureVelocity) {
+    body.isDragging = false;
+    body.recentReleaseTimer = tuning.recentReleaseDuration;
+    var velocity = gestureVelocity * tuning.releaseVelocityMultiplier;
+    final speed = velocity.distance;
+    if (speed < tuning.minimumReleaseSpeed) {
+      velocity = Offset.zero;
+    } else if (speed > tuning.maximumReleaseSpeed) {
+      velocity = velocity / speed * tuning.maximumReleaseSpeed;
+    }
+    body.velocity = velocity;
+  }
+
+  void markCombinationFeedback(
+    CloudBody first,
+    CloudBody second, {
+    required bool successful,
+  }) {
+    if (successful) {
+      first.successPulseRemaining = tuning.successPulseDuration;
+      second.successPulseRemaining = tuning.successPulseDuration;
+      return;
+    }
+    first.failedPulseRemaining = tuning.failedPulseDuration;
+    second.failedPulseRemaining = tuning.failedPulseDuration;
+    final delta = first.position - second.position;
+    if (delta.distance > 0) {
+      final separation = delta / delta.distance * 85;
+      if (!first.isDragging) first.velocity += separation;
+      if (!second.isDragging) second.velocity -= separation;
+    }
+  }
+
   void update(double dt) {
     if (dt <= 0 || dt > 0.1) return;
     _time += dt;
@@ -124,12 +157,15 @@ class UniverseSimulation extends ChangeNotifier {
     for (var index = bodies.length - 1; index >= 0; index--) {
       final body = bodies[index];
       if (body.spawnProgress < 1) {
-        body.spawnProgress = min(1, body.spawnProgress + dt / spawnDuration);
+        body.spawnProgress = min(
+          1,
+          body.spawnProgress + dt / tuning.spawnDuration,
+        );
       }
       if (body.isRemoving) {
         body.removalProgress = min(
           1,
-          body.removalProgress + dt / removalDuration,
+          body.removalProgress + dt / tuning.removalDuration,
         );
         if (body.removalProgress >= 1) {
           final atomId = body.atomId;
@@ -144,10 +180,28 @@ class UniverseSimulation extends ChangeNotifier {
         }
       }
       if (!body.isDragging) {
-        final bx = sin(_time * 0.5 + body.id.hashCode) * brownianForce;
-        final by = cos(_time * 0.4 + body.id.hashCode) * brownianForce;
+        final bx =
+            sin(_time * tuning.idleFrequencyX + body.id.hashCode) *
+            tuning.idleForce;
+        final by =
+            cos(_time * tuning.idleFrequencyY + body.id.hashCode) *
+            tuning.idleForce;
         body.velocity += Offset(bx, by) * dt;
       }
+      final spawnEase = 1 - pow(1 - body.spawnProgress, 3).toDouble();
+      var interactionScale = 0.84 + 0.16 * spawnEase;
+      if (body.successPulseRemaining > 0) {
+        final progress =
+            1 - body.successPulseRemaining / tuning.successPulseDuration;
+        interactionScale += sin(pi * progress) * 0.08;
+      }
+      if (body.failedPulseRemaining > 0) {
+        final progress =
+            1 - body.failedPulseRemaining / tuning.failedPulseDuration;
+        interactionScale -= sin(pi * progress) * 0.035;
+      }
+      if (body.atomId == selectedAtomId) interactionScale += 0.035;
+      body.scale = interactionScale;
     }
   }
 
@@ -162,7 +216,7 @@ class UniverseSimulation extends ChangeNotifier {
         if (distance <= 0) continue;
 
         if (distance < minimumDistance * 2.5) {
-          final force = repulsionForce / (distance * distance);
+          final force = tuning.repulsionForce / (distance * distance);
           final push = (delta / distance) * force * dt;
           if (!bodyA.isDragging) bodyA.velocity -= push;
           if (!bodyB.isDragging) bodyB.velocity += push;
@@ -183,10 +237,10 @@ class UniverseSimulation extends ChangeNotifier {
         final pair = _pairKey(bodyA.id, bodyB.id);
 
         if (active &&
-            overlapRatio >= collisionOverlapRatio &&
-            closingSpeed >= minimumClosingSpeed &&
+            overlapRatio >= tuning.collisionOverlapRatio &&
+            closingSpeed >= tuning.minimumClosingSpeed &&
             !_pairCooldowns.containsKey(pair)) {
-          _pairCooldowns[pair] = collisionCooldownDuration;
+          _pairCooldowns[pair] = tuning.collisionCooldownDuration;
           onCollision?.call(CollisionEvent(bodyA, bodyB));
         }
 
@@ -209,14 +263,17 @@ class UniverseSimulation extends ChangeNotifier {
       final target = first.radius + second.radius + 80;
       if (distance <= target || distance == 0) continue;
       final pull =
-          (delta / distance) * attractionForce * (distance - target) * dt;
+          (delta / distance) *
+          tuning.semanticAttractionForce *
+          (distance - target) *
+          dt;
       if (!first.isDragging) first.velocity += pull;
       if (!second.isDragging) second.velocity -= pull;
     }
   }
 
   void _integrateAndConstrain(double dt) {
-    final retention = pow(referenceFrameRetention, dt * 60).toDouble();
+    final retention = pow(tuning.referenceFrameRetention, dt * 60).toDouble();
     for (final body in bodies) {
       if (body.isDragging) continue;
       body.position += body.velocity * dt;
@@ -224,7 +281,8 @@ class UniverseSimulation extends ChangeNotifier {
 
       final padding = body.radius + 20;
       var flickedOut = false;
-      if (body.recentReleaseTimer > 0 && body.velocity.distance > 1500) {
+      if (body.recentReleaseTimer > 0 &&
+          body.velocity.distance > tuning.flickRemovalSpeed) {
         if (body.position.dx < padding * 2 && body.velocity.dx < 0) {
           flickedOut = true;
         }
@@ -278,6 +336,8 @@ class UniverseSimulation extends ChangeNotifier {
       if (body.recentReleaseTimer > 0) {
         body.recentReleaseTimer = max(0, body.recentReleaseTimer - dt);
       }
+      body.successPulseRemaining = max(0, body.successPulseRemaining - dt);
+      body.failedPulseRemaining = max(0, body.failedPulseRemaining - dt);
     }
     final expired = <String>[];
     _pairCooldowns.updateAll((key, value) {

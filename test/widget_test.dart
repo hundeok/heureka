@@ -88,6 +88,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Organic Displays'), findsOneWidget);
     expect(
       find.text('Living interfaces that glow based on data.'),

@@ -132,6 +132,37 @@ void main() {
       expect(released.recentReleaseTimer, 0);
     });
 
+    test('release momentum has a dead zone and a safe velocity cap', () {
+      final released = body('a', const Offset(200, 300), dragging: true);
+      simulation.addBody(released);
+
+      simulation.releaseBody(released, const Offset(50, 0));
+      expect(released.velocity, Offset.zero);
+
+      released.isDragging = true;
+      simulation.releaseBody(released, const Offset(10000, 0));
+      expect(released.velocity.distance, simulation.tuning.maximumReleaseSpeed);
+      expect(
+        released.recentReleaseTimer,
+        simulation.tuning.recentReleaseDuration,
+      );
+    });
+
+    test('successful and failed combinations use distinct feedback', () {
+      final first = body('a', const Offset(100, 100));
+      final second = body('b', const Offset(160, 100));
+      simulation
+        ..addBody(first)
+        ..addBody(second)
+        ..markCombinationFeedback(first, second, successful: true);
+      expect(first.successPulseRemaining, greaterThan(0));
+      expect(first.failedPulseRemaining, 0);
+
+      simulation.markCombinationFeedback(first, second, successful: false);
+      expect(first.failedPulseRemaining, greaterThan(0));
+      expect(second.velocity.dx, greaterThan(0));
+    });
+
     test('spawn and removal progress are delta-time based', () {
       final removing = body('a', const Offset(100, 100));
       removing.isRemoving = true;

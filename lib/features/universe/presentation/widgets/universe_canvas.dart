@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../../../app/theme/universe_theme.dart';
 import '../../../discovery/presentation/widgets/discovery_sheet.dart';
 import '../../domain/entities/discovery.dart';
 import '../../domain/entities/universe_pack.dart';
+import '../debug/interaction_profile_probe.dart';
 import '../painters/universe_painter.dart';
 import '../providers/universe_provider.dart';
 import '../simulation/cloud_body.dart';
@@ -25,14 +27,21 @@ class UniverseCanvas extends ConsumerStatefulWidget {
 
 class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     with SingleTickerProviderStateMixin {
+  static const _initialBodyCount = int.fromEnvironment(
+    'HEUREKA_PROFILE_BODY_COUNT',
+    defaultValue: 12,
+  );
+
   late final UniverseSimulation _simulation;
   late final Ticker _ticker;
+  late final InteractionProfileProbe _profileProbe;
   Duration _lastElapsed = Duration.zero;
   Duration? _lastDragTimestamp;
 
   CloudBody? _draggedBody;
   UniversePack? _currentPack;
   bool _discoverySheetOpen = false;
+  Timer? _fusionPresentationTimer;
 
   @override
   void initState() {
@@ -42,6 +51,9 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       onCollision: _handleCollision,
       onBodyRemoved: _handleBodyRemoved,
     );
+    _profileProbe = InteractionProfileProbe(
+      bodyCount: () => _simulation.bodies.length,
+    )..attach();
     _ticker = createTicker(_onTick)..start();
   }
 
@@ -55,7 +67,10 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
 
     final sessionSeed = ref.read(universeSessionProvider).sessionSeed;
     final random = Random(sessionSeed);
-    final initialAtoms = (pack.atoms.toList()..shuffle(random)).take(12);
+    final requestedCount = _initialBodyCount.clamp(1, pack.atoms.length);
+    final initialAtoms = (pack.atoms.toList()..shuffle(random)).take(
+      requestedCount,
+    );
     final initialAtomIds = <String>{};
 
     var index = 0;
@@ -109,13 +124,14 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
             _simulation.screenSize.height / 2,
           );
       final distance = (anchor?.radius ?? 40) + 80;
+      final outward = Offset(cos(angle), sin(angle));
       _simulation.addBody(
         CloudBody(
           id: atom.id,
           atomId: atom.id,
           label: atom.label,
-          position:
-              origin + Offset(cos(angle) * distance, sin(angle) * distance),
+          position: origin + outward * distance,
+          velocity: outward * _simulation.tuning.spawnOutwardSpeed,
         ),
       );
     }
@@ -128,6 +144,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     _simulation.setVisibleRelationPairs(
       repository.visibleRelationPairs(session.visibleAtomIds),
     );
+    _simulation.setSelectedAtom(session.selectedAtomId);
   }
 
   double _stableAngle(String atomId, int seed) {
@@ -142,15 +159,13 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     final discovery = ref
         .read(universeSessionProvider.notifier)
         .resolveCollision(event.bodyA.atomId, event.bodyB.atomId);
+    _simulation.markCombinationFeedback(
+      event.bodyA,
+      event.bodyB,
+      successful: discovery != null,
+    );
     if (discovery != null) {
-      HapticFeedback.heavyImpact();
-      return;
-    }
-    final delta = event.bodyA.position - event.bodyB.position;
-    if (delta.distance > 0) {
-      final push = (delta / delta.distance) * 150;
-      event.bodyA.velocity += push;
-      event.bodyB.velocity -= push;
+      HapticFeedback.mediumImpact();
     }
   }
 
@@ -181,11 +196,20 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   void _onTick(Duration elapsed) {
     final dt = (elapsed - _lastElapsed).inMicroseconds / 1000000;
     _lastElapsed = elapsed;
+    final stopwatch = InteractionProfileProbe.enabled
+        ? (Stopwatch()..start())
+        : null;
     _simulation.update(dt);
+    if (stopwatch != null) {
+      stopwatch.stop();
+      _profileProbe.recordSimulation(stopwatch.elapsed);
+    }
   }
 
   @override
   void dispose() {
+    _fusionPresentationTimer?.cancel();
+    _profileProbe.detach();
     _ticker.dispose();
     _simulation.dispose();
     super.dispose();
@@ -230,9 +254,14 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   void _onPanEnd(DragEndDetails details) {
     final body = _draggedBody;
     if (body == null) return;
-    body.isDragging = false;
-    body.recentReleaseTimer = 1;
-    body.velocity = details.velocity.pixelsPerSecond;
+    _simulation.releaseBody(body, details.velocity.pixelsPerSecond);
+    _draggedBody = null;
+    _lastDragTimestamp = null;
+  }
+
+  void _onPanCancel() {
+    final body = _draggedBody;
+    if (body != null) _simulation.releaseBody(body, Offset.zero);
     _draggedBody = null;
     _lastDragTimestamp = null;
   }
@@ -240,7 +269,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   void _onTapUp(TapUpDetails details) {
     final body = _findBodyAt(details.localPosition);
     if (body == null) return;
-    HapticFeedback.selectionClick();
+    HapticFeedback.lightImpact();
     ref.read(universeSessionProvider.notifier).expandFrom(body.atomId);
   }
 
@@ -253,9 +282,15 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       }
       final discovery = next.currentDiscovery;
       if (discovery != null && previous?.currentDiscovery?.id != discovery.id) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _showDiscoverySheet(discovery);
-        });
+        _fusionPresentationTimer?.cancel();
+        _fusionPresentationTimer = Timer(
+          _simulation.tuning.fusionDuration,
+          () => WidgetsBinding.instance.addPostFrameCallback((_) {
+            _showDiscoverySheet(discovery);
+          }),
+        );
+      } else if (discovery == null) {
+        _fusionPresentationTimer?.cancel();
       }
     });
 
@@ -284,6 +319,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
               onPanStart: _onPanStart,
               onPanUpdate: _onPanUpdate,
               onPanEnd: _onPanEnd,
+              onPanCancel: _onPanCancel,
               onTapUp: _onTapUp,
               child: CustomPaint(
                 size: size,

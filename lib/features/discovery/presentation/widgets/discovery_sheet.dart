@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import '../../../universe/domain/entities/discovery.dart';
 
 import '../../../constellation/presentation/providers/constellation_provider.dart';
@@ -120,6 +121,7 @@ class DiscoverySheet extends ConsumerWidget {
 
                         if (context.mounted) {
                           onSaved?.call();
+                          HapticFeedback.lightImpact();
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(

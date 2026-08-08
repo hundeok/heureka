@@ -27,6 +27,8 @@ class CloudBody {
   bool isRemoving;
   double spawnProgress = 0.0;
   double removalProgress = 0.0;
+  double successPulseRemaining = 0.0;
+  double failedPulseRemaining = 0.0;
 
   // Physics properties
   double mass = 1.0;

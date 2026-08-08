@@ -24,6 +24,11 @@ class UniversePainter extends CustomPainter {
     _corePaint = Paint()
       ..color = theme.cloudFillColors.last
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+
+    _selectedPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
   }
 
   final UniverseSimulation simulation;
@@ -33,6 +38,7 @@ class UniversePainter extends CustomPainter {
 
   late final Paint _cloudPaint;
   late final Paint _corePaint;
+  late final Paint _selectedPaint;
 
   final Map<String, TextPainter> _textPainters = {};
 
@@ -52,7 +58,14 @@ class UniversePainter extends CustomPainter {
       final body2 = simulation.bodyById[parts[1]];
 
       if (body1 != null && body2 != null) {
-        // Only draw if both are relatively visible (optional optimization)
+        final selected =
+            body1.atomId == simulation.selectedAtomId ||
+            body2.atomId == simulation.selectedAtomId;
+        _linePaint
+          ..color = selected
+              ? theme.selectedGlowColor.withValues(alpha: 0.52)
+              : theme.relationLineColor
+          ..strokeWidth = selected ? 2.6 : 1.5;
         canvas.drawLine(body1.position, body2.position, _linePaint);
       }
     }
@@ -71,7 +84,31 @@ class UniversePainter extends CustomPainter {
       _cloudPaint.color = theme.cloudFillColors.first.withValues(
         alpha: currentOpacity,
       );
+      if (body.atomId == simulation.selectedAtomId) {
+        _selectedPaint.color = theme.selectedGlowColor.withValues(
+          alpha: currentOpacity * 0.42,
+        );
+        canvas.drawCircle(
+          body.position,
+          body.radius * body.scale * 1.08,
+          _selectedPaint,
+        );
+      }
       canvas.drawCircle(body.position, body.radius * body.scale, _cloudPaint);
+
+      final lobeRadius = body.radius * body.scale * 0.58;
+      final lobeAngle = (body.id.hashCode % 360) * pi / 180;
+      final lobeOffset = body.radius * body.scale * 0.42;
+      canvas.drawCircle(
+        body.position + Offset(cos(lobeAngle), sin(lobeAngle)) * lobeOffset,
+        lobeRadius,
+        _cloudPaint,
+      );
+      canvas.drawCircle(
+        body.position - Offset(cos(lobeAngle), sin(lobeAngle)) * lobeOffset,
+        lobeRadius * 0.86,
+        _cloudPaint,
+      );
 
       _corePaint.color = theme.cloudFillColors.last.withValues(
         alpha: currentOpacity,
@@ -102,30 +139,9 @@ class UniversePainter extends CustomPainter {
         _textPainters[body.label] = textPainter;
       }
 
-      // If opacity is less than 1, we must unfortunately recreate the text painter for that specific frame
-      // to apply the alpha channel.
-      if (currentOpacity < 1.0) {
-        final textSpan = TextSpan(
-          text: body.label,
-          style: TextStyle(
-            color: theme.textColor.withValues(alpha: currentOpacity),
-            fontSize: 14.0 * body.scale,
-            fontWeight: FontWeight.w600,
-          ),
-        );
-        final tempTextPainter = TextPainter(
-          text: textSpan,
-          textDirection: TextDirection.ltr,
-          textAlign: TextAlign.center,
-        );
-        tempTextPainter.layout(maxWidth: body.radius * 2);
-
-        final textOffset = Offset(
-          body.position.dx - tempTextPainter.width / 2,
-          body.position.dy - tempTextPainter.height / 2,
-        );
-        tempTextPainter.paint(canvas, textOffset);
-      } else {
+      // Reuse the cached label layout. During the first half of spawn and final
+      // half of removal the label stays hidden instead of allocating per frame.
+      if (currentOpacity >= 0.5) {
         final textOffset = Offset(
           body.position.dx - textPainter.width / 2,
           body.position.dy - textPainter.height / 2,
