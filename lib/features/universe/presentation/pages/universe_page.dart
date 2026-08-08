@@ -42,21 +42,85 @@ class UniversePage extends StatelessWidget {
               ),
             ),
           ),
+          Positioned(
+            right: 18,
+            bottom: 18,
+            child: SafeArea(
+              child: Semantics(
+                label: 'Open your Constellation',
+                button: true,
+                child: Material(
+                  key: const Key('constellation-control'),
+                  color: HeurekaTokens.paper.withValues(alpha: 0.82),
+                  shape: const StadiumBorder(
+                    side: BorderSide(color: Color(0xBFFFFFFF)),
+                  ),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => context.push('/constellation'),
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(14, 10, 16, 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ConstellationMark(),
+                          SizedBox(width: 9),
+                          Text(
+                            'Constellation',
+                            style: TextStyle(
+                              color: HeurekaTokens.inkSoft,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
-      ),
-      floatingActionButton: Semantics(
-        label: 'Open your Constellation',
-        button: true,
-        child: FloatingActionButton.small(
-          heroTag: 'constellation',
-          tooltip: 'Your constellation',
-          backgroundColor: HeurekaTokens.paper.withValues(alpha: 0.9),
-          foregroundColor: HeurekaTokens.ink,
-          elevation: 1,
-          onPressed: () => context.push('/constellation'),
-          child: const Icon(Icons.blur_on_rounded),
-        ),
       ),
     );
   }
+}
+
+class _ConstellationMark extends StatelessWidget {
+  const _ConstellationMark();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 21,
+    child: CustomPaint(painter: _ConstellationMarkPainter()),
+  );
+}
+
+class _ConstellationMarkPainter extends CustomPainter {
+  const _ConstellationMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = HeurekaTokens.accent.withValues(alpha: 0.35)
+      ..strokeWidth = 0.8;
+    final point = Paint()..color = HeurekaTokens.accentDeep;
+    final points = [
+      Offset(size.width * 0.18, size.height * 0.62),
+      Offset(size.width * 0.42, size.height * 0.24),
+      Offset(size.width * 0.72, size.height * 0.38),
+      Offset(size.width * 0.82, size.height * 0.76),
+      Offset(size.width * 0.46, size.height * 0.82),
+    ];
+    for (var index = 0; index < points.length - 1; index++) {
+      canvas.drawLine(points[index], points[index + 1], line);
+    }
+    for (final offset in points) {
+      canvas.drawCircle(offset, 1.55, point);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConstellationMarkPainter oldDelegate) => false;
 }

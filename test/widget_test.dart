@@ -60,17 +60,13 @@ void main() {
       matching: find.byType(CustomPaint),
     );
     final canvasSize = tester.getSize(paintFinder);
-    final radius = sqrt(expandableIndex + 0.5) * (canvasSize.width / 4);
+    final progress = sqrt((expandableIndex + 0.5) / 12);
     final theta = expandableIndex * 2.39996;
     final localPosition = Offset(
-      (canvasSize.width / 2 + radius * cos(theta)).clamp(
-        60,
-        canvasSize.width - 60,
-      ),
-      (canvasSize.height / 2 + radius * sin(theta)).clamp(
-        60,
-        canvasSize.height - 60,
-      ),
+      (canvasSize.width / 2 + progress * canvasSize.width * 0.39 * cos(theta))
+          .clamp(60, canvasSize.width - 60),
+      (canvasSize.height / 2 + progress * canvasSize.height * 0.36 * sin(theta))
+          .clamp(60, canvasSize.height - 60),
     );
 
     await tester.tapAt(tester.getTopLeft(paintFinder) + localPosition);
@@ -106,7 +102,7 @@ void main() {
     expect(container.read(universeSessionProvider).currentDiscovery, isNull);
     await tester.pump(const Duration(seconds: 5));
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const Key('constellation-control')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('CONSTELLATION'), findsOneWidget);

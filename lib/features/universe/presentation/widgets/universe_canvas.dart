@@ -75,11 +75,12 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
 
     var index = 0;
     for (final atom in initialAtoms) {
-      final radius = sqrt(index + 0.5) * (canvasSize.width / 4);
+      final progress = sqrt((index + 0.5) / requestedCount);
       final theta = index * 2.39996;
       final position = Offset(
-        canvasSize.width / 2 + radius * cos(theta),
-        canvasSize.height / 2 + radius * sin(theta),
+        canvasSize.width / 2 + progress * canvasSize.width * 0.39 * cos(theta),
+        canvasSize.height / 2 +
+            progress * canvasSize.height * 0.36 * sin(theta),
       );
       _simulation.addBody(
         CloudBody(
@@ -87,7 +88,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           atomId: atom.id,
           label: atom.label,
           position: position,
-          radius: 47 + atom.rarity.index * 3,
+          radius: 40 + atom.rarity.index * 3,
           categoryIndex: atom.category.index,
           rarityLevel: atom.rarity.index,
         ),
@@ -135,7 +136,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           label: atom.label,
           position: origin + outward * distance,
           velocity: outward * _simulation.tuning.spawnOutwardSpeed,
-          radius: 47 + atom.rarity.index * 3,
+          radius: 40 + atom.rarity.index * 3,
           categoryIndex: atom.category.index,
           rarityLevel: atom.rarity.index,
         ),

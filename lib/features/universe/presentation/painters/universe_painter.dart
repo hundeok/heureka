@@ -21,13 +21,9 @@ class UniversePainter extends CustomPainter {
       ..style = PaintingStyle.fill
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 45);
 
-    _cloudPaint = Paint()
-      ..color = theme.cloudFillColors.first
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
+    _cloudPaint = Paint()..color = theme.cloudFillColors.first;
 
-    _corePaint = Paint()
-      ..color = theme.cloudFillColors.last
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+    _cloudShadowPaint = Paint()..color = theme.cloudShadowColor;
 
     _selectedPaint = Paint()
       ..style = PaintingStyle.stroke
@@ -42,10 +38,11 @@ class UniversePainter extends CustomPainter {
   late final Paint _atmospherePaint;
 
   late final Paint _cloudPaint;
-  late final Paint _corePaint;
+  late final Paint _cloudShadowPaint;
   late final Paint _selectedPaint;
 
   final Map<String, TextPainter> _textPainters = {};
+  final Map<String, Path> _cloudPaths = {};
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -73,7 +70,7 @@ class UniversePainter extends CustomPainter {
 
     // 2. Draw Edges
     // Using pre-computed activeEdgePairs from the simulation.
-    final denseGraph = simulation.bodies.length > 24;
+    final denseGraph = simulation.bodies.length >= 20;
     for (final edgeKey in simulation.activeEdgePairs) {
       final parts = edgeKey.split('::');
       if (parts.length != 2) continue;
@@ -116,57 +113,46 @@ class UniversePainter extends CustomPainter {
       _cloudPaint.color = Color.lerp(
         theme.cloudFillColors.first,
         tint,
-        0.1,
+        0.07,
       )!.withValues(alpha: currentOpacity);
+      _cloudShadowPaint.color = theme.cloudShadowColor.withValues(
+        alpha: currentOpacity * 0.24,
+      );
       if (body.atomId == simulation.selectedAtomId) {
         _selectedPaint.color = theme.selectedGlowColor.withValues(
           alpha: currentOpacity * 0.42,
         );
-        canvas.drawCircle(
-          body.position,
-          body.radius * body.scale * 1.08,
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: body.position,
+            width: body.radius * body.scale * 2.35,
+            height: body.radius * body.scale * 1.72,
+          ),
           _selectedPaint,
         );
       }
-      final lobeAngle = (body.id.hashCode % 24 - 12) * pi / 180;
-      final horizontal = Offset(cos(lobeAngle), sin(lobeAngle));
-      final vertical = Offset(-horizontal.dy, horizontal.dx);
-      canvas.drawCircle(
-        body.position - horizontal * body.radius * body.scale * 0.46,
-        body.radius * body.scale * 0.68,
-        _cloudPaint,
+      final cloudPath = _cloudPaths.putIfAbsent(
+        body.id,
+        () => _buildCloudPath(body.id, body.label),
       );
-      canvas.drawCircle(
-        body.position + horizontal * body.radius * body.scale * 0.48,
-        body.radius * body.scale * 0.61,
-        _cloudPaint,
-      );
-      canvas.drawCircle(
-        body.position - vertical * body.radius * body.scale * 0.30,
-        body.radius * body.scale * 0.72,
-        _cloudPaint,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: body.position + vertical * body.radius * body.scale * 0.14,
-          width: body.radius * body.scale * 1.72,
-          height: body.radius * body.scale * 1.08,
-        ),
-        _cloudPaint,
-      );
+      canvas.save();
+      canvas.translate(body.position.dx, body.position.dy);
+      canvas.scale(body.radius * body.scale);
+      canvas.save();
+      canvas.translate(0, 0.045);
+      canvas.drawPath(cloudPath, _cloudShadowPaint);
+      canvas.restore();
+      canvas.drawPath(cloudPath, _cloudPaint);
 
       if (body.rarityLevel > 0) {
         final rarityPaint = _linePaint
           ..style = PaintingStyle.stroke
-          ..strokeWidth = body.rarityLevel == 2 ? 1.5 : 0.8
+          ..strokeWidth = body.rarityLevel == 2 ? 0.032 : 0.018
           ..color = theme.rareParticleStyle.withValues(
             alpha: currentOpacity * (body.rarityLevel == 2 ? 0.55 : 0.28),
           );
         canvas.drawArc(
-          Rect.fromCircle(
-            center: body.position,
-            radius: body.radius * body.scale * 0.9,
-          ),
+          const Rect.fromLTRB(-1.04, -0.75, 1.04, 0.75),
           -pi * 0.9,
           pi * 0.5,
           false,
@@ -175,14 +161,7 @@ class UniversePainter extends CustomPainter {
         _linePaint.style = PaintingStyle.stroke;
       }
 
-      _corePaint.color = theme.cloudFillColors.last.withValues(
-        alpha: currentOpacity,
-      );
-      canvas.drawCircle(
-        body.position,
-        body.radius * body.scale * 0.7,
-        _corePaint,
-      );
+      canvas.restore();
 
       // Text (Atom Label)
       var textPainter = _textPainters[body.label];
@@ -214,6 +193,53 @@ class UniversePainter extends CustomPainter {
         textPainter.paint(canvas, textOffset);
       }
     }
+  }
+
+  Path _buildCloudPath(String id, String label) {
+    final hash = id.hashCode.abs();
+    double unit(int shift) => ((hash >> shift) & 0xFF) / 255;
+    final labelAspect = (1 + max(0, label.length - 10) * 0.022).clamp(
+      1.0,
+      1.42,
+    );
+    final lean = (unit(2) - 0.5) * 0.16;
+    final path = Path()
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(lean, 0.15),
+          width: 1.75 * labelAspect,
+          height: 1.02,
+        ),
+      )
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(-0.62 * labelAspect, -0.02 + unit(4) * 0.12),
+          width: 0.94 + unit(6) * 0.22,
+          height: 0.86 + unit(8) * 0.2,
+        ),
+      )
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(0.63 * labelAspect, 0.04 - unit(10) * 0.12),
+          width: 0.86 + unit(12) * 0.24,
+          height: 0.78 + unit(14) * 0.2,
+        ),
+      )
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(-0.22 + lean, -0.42),
+          width: 0.96 + unit(16) * 0.2,
+          height: 0.92 + unit(18) * 0.22,
+        ),
+      )
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(0.3 + lean, -0.28 + unit(20) * 0.08),
+          width: 0.82 + unit(22) * 0.2,
+          height: 0.76 + unit(24) * 0.16,
+        ),
+      );
+    return path;
   }
 
   @override
