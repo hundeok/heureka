@@ -2,12 +2,18 @@ import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
 
+import '../simulation/spatial_metrics.dart';
+
 class InteractionProfileProbe {
-  InteractionProfileProbe({required this.bodyCount});
+  InteractionProfileProbe({
+    required this.bodyCount,
+    required this.spatialMetrics,
+  });
 
   static const enabled = bool.fromEnvironment('HEUREKA_PROFILE_INTERACTION');
 
   final int Function() bodyCount;
+  final SpatialMetrics Function() spatialMetrics;
   final List<double> _buildMillis = [];
   final List<double> _rasterMillis = [];
   final List<double> _simulationMicros = [];
@@ -37,6 +43,7 @@ class InteractionProfileProbe {
     final simulationAverage = _average(_simulationMicros);
     final buildMax = _buildMillis.reduce(max);
     final rasterMax = _rasterMillis.reduce(max);
+    final spatial = spatialMetrics();
     // ignore: avoid_print
     print(
       'HEUREKA_PROFILE bodies=${bodyCount()} frames=${_buildMillis.length} '
@@ -44,7 +51,12 @@ class InteractionProfileProbe {
       'build_max_ms=${buildMax.toStringAsFixed(2)} '
       'raster_avg_ms=${rasterAverage.toStringAsFixed(2)} '
       'raster_max_ms=${rasterMax.toStringAsFixed(2)} '
-      'simulation_avg_us=${simulationAverage.toStringAsFixed(1)}',
+      'simulation_avg_us=${simulationAverage.toStringAsFixed(1)}'
+      ' nearest=${spatial.averageNearestNeighborDistance.toStringAsFixed(1)}'
+      ' occupancy=${spatial.occupancyRatio.toStringAsFixed(3)}'
+      ' center=${spatial.centerConcentration.toStringAsFixed(3)}'
+      ' overlaps=${spatial.overlapCount}'
+      ' sleeping=${spatial.sleepingRatio.toStringAsFixed(2)}',
     );
     _buildMillis.clear();
     _rasterMillis.clear();

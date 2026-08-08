@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heureka/core/database/app_database.dart';
 import 'package:heureka/core/providers/database_provider.dart';
 import 'package:heureka/features/universe/presentation/providers/universe_provider.dart';
+import 'package:heureka/features/universe/presentation/simulation/spatial_grid.dart';
 import 'package:heureka/features/universe/presentation/widgets/universe_canvas.dart';
 import 'package:heureka/main.dart';
 
@@ -59,17 +60,14 @@ void main() {
       of: find.byType(UniverseCanvas),
       matching: find.byType(CustomPaint),
     );
-    final canvasSize = tester.getSize(paintFinder);
-    final progress = sqrt((expandableIndex + 0.5) / 12);
-    final theta = expandableIndex * 2.39996;
-    final localPosition = Offset(
-      (canvasSize.width / 2 + progress * canvasSize.width * 0.39 * cos(theta))
-          .clamp(60, canvasSize.width - 60),
-      (canvasSize.height / 2 + progress * canvasSize.height * 0.36 * sin(theta))
-          .clamp(60, canvasSize.height - 60),
+    final placements = SpatialLayout.poissonLike(
+      viewport: tester.getSize(paintFinder),
+      count: 12,
+      seed: 42,
     );
-
-    await tester.tapAt(tester.getTopLeft(paintFinder) + localPosition);
+    await tester.tapAt(
+      tester.getTopLeft(paintFinder) + placements[expandableIndex],
+    );
     await tester.pump(const Duration(milliseconds: 20));
     final expandedState = container.read(universeSessionProvider);
     expect(expandedState.selectedAtomId, selectedAtom.id);

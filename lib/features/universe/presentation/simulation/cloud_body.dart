@@ -33,6 +33,9 @@ class CloudBody {
   double removalProgress = 0.0;
   double successPulseRemaining = 0.0;
   double failedPulseRemaining = 0.0;
+  bool isSleeping = false;
+  double stillDuration = 0.0;
+  Offset previousPosition = Offset.zero;
 
   // Physics properties
   double mass = 1.0;

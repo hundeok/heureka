@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/debug/startup_profile_probe.dart';
 import '../../../discovery/presentation/widgets/discovery_sheet.dart';
 import '../../domain/entities/discovery.dart';
 import '../../domain/entities/universe_pack.dart';
@@ -14,6 +15,7 @@ import '../debug/interaction_profile_probe.dart';
 import '../painters/universe_painter.dart';
 import '../providers/universe_provider.dart';
 import '../simulation/cloud_body.dart';
+import '../simulation/spatial_grid.dart';
 import '../simulation/universe_simulation.dart';
 import 'universe_error_state.dart';
 import 'universe_loading_shell.dart';
@@ -53,8 +55,12 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     );
     _profileProbe = InteractionProfileProbe(
       bodyCount: () => _simulation.bodies.length,
+      spatialMetrics: () => _simulation.spatialMetrics,
     )..attach();
     _ticker = createTicker(_onTick)..start();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      StartupProfileProbe.mark('sky_visible');
+    });
   }
 
   void _handleBodyRemoved(String atomId) {
@@ -73,15 +79,14 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     );
     final initialAtomIds = <String>{};
 
+    final placements = SpatialLayout.poissonLike(
+      viewport: canvasSize,
+      count: requestedCount,
+      seed: sessionSeed,
+    );
     var index = 0;
     for (final atom in initialAtoms) {
-      final progress = sqrt((index + 0.5) / requestedCount);
-      final theta = index * 2.39996;
-      final position = Offset(
-        canvasSize.width / 2 + progress * canvasSize.width * 0.39 * cos(theta),
-        canvasSize.height / 2 +
-            progress * canvasSize.height * 0.36 * sin(theta),
-      );
+      final position = placements[index];
       _simulation.addBody(
         CloudBody(
           id: atom.id,
@@ -96,6 +101,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       initialAtomIds.add(atom.id);
       index++;
     }
+    StartupProfileProbe.mark('bodies_ready');
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;

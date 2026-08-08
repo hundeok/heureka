@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'cloud_body.dart';
 import 'interaction_tuning.dart';
+import 'spatial_grid.dart';
+import 'spatial_metrics.dart';
 
 class CollisionEvent {
   CollisionEvent(this.bodyA, this.bodyB);
@@ -32,11 +34,24 @@ class UniverseSimulation extends ChangeNotifier {
 
   final Map<String, double> _pairCooldowns = {};
   Set<String> _visibleRelationAtomPairs = const {};
+  final SpatialGrid _spatialGrid = SpatialGrid(cellSize: 220);
+  final Map<String, int> _degrees = {};
+  final Map<String, int> _clusters = {};
+  final Map<int, Offset> _clusterAnchors = {};
 
   double _time = 0;
+  double _accumulator = 0;
+  double _ambientWakeTimer = 0;
+  Size _modeledScreenSize = Size.zero;
+  static const fixedStep = 1 / 120;
   String? selectedAtomId;
 
   int get activePairCooldownCount => _pairCooldowns.length;
+  int get sleepingBodyCount => bodies.where((body) => body.isSleeping).length;
+  SpatialMetrics get spatialMetrics =>
+      SpatialMetrics.measure(bodies, screenSize);
+  double semanticNormalizationFor(String first, String second) =>
+      1 / sqrt(max(1, (_degrees[first] ?? 1) * (_degrees[second] ?? 1)));
 
   void _rebuildIndexes() {
     bodyById.clear();
@@ -46,6 +61,7 @@ class UniverseSimulation extends ChangeNotifier {
       bodyByAtomId.putIfAbsent(body.atomId, () => []).add(body);
     }
     _rebuildActiveEdges();
+    _rebuildSpatialModel();
   }
 
   void _rebuildActiveEdges() {
@@ -66,12 +82,21 @@ class UniverseSimulation extends ChangeNotifier {
   void setVisibleRelationPairs(Set<String> atomPairs) {
     _visibleRelationAtomPairs = Set.unmodifiable(atomPairs);
     _rebuildActiveEdges();
+    _rebuildSpatialModel();
+    _wakeAll();
     notifyListeners();
   }
 
   void setSelectedAtom(String? atomId) {
     if (selectedAtomId == atomId) return;
     selectedAtomId = atomId;
+    if (atomId != null) {
+      for (final body in bodies) {
+        if (body.atomId == atomId || _isRelatedTo(atomId, body.atomId)) {
+          _wake(body);
+        }
+      }
+    }
     notifyListeners();
   }
 
@@ -79,6 +104,8 @@ class UniverseSimulation extends ChangeNotifier {
     if (bodyById.containsKey(body.id)) return;
     body.position = constrainPosition(body.position, body.radius);
     bodies.add(body);
+    body.previousPosition = body.position;
+    _wake(body);
     _rebuildIndexes();
     notifyListeners();
   }
@@ -103,12 +130,14 @@ class UniverseSimulation extends ChangeNotifier {
   }
 
   void moveDraggedBody(CloudBody body, Offset position, Offset velocity) {
+    _wake(body);
     body.position = constrainPosition(position, body.radius);
     body.velocity = velocity;
     notifyListeners();
   }
 
   void releaseBody(CloudBody body, Offset gestureVelocity) {
+    _wake(body);
     body.isDragging = false;
     body.recentReleaseTimer = tuning.recentReleaseDuration;
     var velocity = gestureVelocity * tuning.releaseVelocityMultiplier;
@@ -143,14 +172,39 @@ class UniverseSimulation extends ChangeNotifier {
 
   void update(double dt) {
     if (dt <= 0 || dt > 0.1) return;
-    _time += dt;
+    _accumulator = min(_accumulator + dt, fixedStep * 12);
+    while (_accumulator >= fixedStep) {
+      _step(fixedStep);
+      _accumulator -= fixedStep;
+    }
+    notifyListeners();
+  }
 
+  void _step(double dt) {
+    if (_modeledScreenSize != screenSize) {
+      _modeledScreenSize = screenSize;
+      _rebuildSpatialModel();
+      _wakeAll();
+    }
+    _time += dt;
+    _ambientWakeTimer += dt;
+    if (_ambientWakeTimer >= 4.8) {
+      _ambientWakeTimer = 0;
+      final sleeping = bodies.where((body) => body.isSleeping).toList()
+        ..sort((a, b) => a.id.compareTo(b.id));
+      if (sleeping.isNotEmpty) {
+        final index = (_time ~/ 4.8) % sleeping.length;
+        _wake(sleeping[index]);
+      }
+    }
     _advanceBodies(dt);
+    _spatialGrid.rebuild(bodies);
     _processPairs(dt);
+    _applyDistributedField(dt);
     _applySemanticAttraction(dt);
     _integrateAndConstrain(dt);
     _tickTimers(dt);
-    notifyListeners();
+    _updateSleep(dt);
   }
 
   void _advanceBodies(double dt) {
@@ -179,7 +233,7 @@ class UniverseSimulation extends ChangeNotifier {
           continue;
         }
       }
-      if (!body.isDragging) {
+      if (!body.isDragging && !body.isSleeping) {
         final bx =
             sin(_time * tuning.idleFrequencyX + body.id.hashCode) *
             tuning.idleForce;
@@ -206,48 +260,49 @@ class UniverseSimulation extends ChangeNotifier {
   }
 
   void _processPairs(double dt) {
-    for (var i = 0; i < bodies.length; i++) {
-      for (var j = i + 1; j < bodies.length; j++) {
-        final bodyA = bodies[i];
-        final bodyB = bodies[j];
-        final delta = bodyB.position - bodyA.position;
-        final distance = delta.distance;
-        final minimumDistance = bodyA.radius + bodyB.radius + 10;
-        if (distance <= 0) continue;
+    for (final candidate in _spatialGrid.candidatePairs()) {
+      final (bodyA, bodyB) = candidate;
+      final delta = bodyB.position - bodyA.position;
+      final distance = delta.distance;
+      final minimumDistance = bodyA.radius + bodyB.radius + 10;
+      if (distance <= 0) continue;
 
-        if (distance < minimumDistance * 2.5) {
-          final force = tuning.repulsionForce / (distance * distance);
-          final push = (delta / distance) * force * dt;
-          if (!bodyA.isDragging) bodyA.velocity -= push;
-          if (!bodyB.isDragging) bodyB.velocity += push;
+      if (distance < minimumDistance * 2.5) {
+        final force = tuning.repulsionForce / (distance * distance);
+        final push = (delta / distance) * force * dt;
+        if (!bodyA.isDragging) bodyA.velocity -= push;
+        if (!bodyB.isDragging) bodyB.velocity += push;
+        if (push.distance > 0.08) {
+          _wake(bodyA);
+          _wake(bodyB);
         }
-
-        if (distance >= minimumDistance) continue;
-        final overlap = minimumDistance - distance;
-        final overlapRatio = overlap / minimumDistance;
-        final normalFromAToB = delta / distance;
-        final closingSpeed =
-            (bodyA.velocity - bodyB.velocity).dx * normalFromAToB.dx +
-            (bodyA.velocity - bodyB.velocity).dy * normalFromAToB.dy;
-        final active =
-            bodyA.isDragging ||
-            bodyB.isDragging ||
-            bodyA.recentReleaseTimer > 0 ||
-            bodyB.recentReleaseTimer > 0;
-        final pair = _pairKey(bodyA.id, bodyB.id);
-
-        if (active &&
-            overlapRatio >= tuning.collisionOverlapRatio &&
-            closingSpeed >= tuning.minimumClosingSpeed &&
-            !_pairCooldowns.containsKey(pair)) {
-          _pairCooldowns[pair] = tuning.collisionCooldownDuration;
-          onCollision?.call(CollisionEvent(bodyA, bodyB));
-        }
-
-        final correction = normalFromAToB * (overlap / 2);
-        if (!bodyA.isDragging) bodyA.position -= correction;
-        if (!bodyB.isDragging) bodyB.position += correction;
       }
+
+      if (distance >= minimumDistance) continue;
+      final overlap = minimumDistance - distance;
+      final overlapRatio = overlap / minimumDistance;
+      final normalFromAToB = delta / distance;
+      final closingSpeed =
+          (bodyA.velocity - bodyB.velocity).dx * normalFromAToB.dx +
+          (bodyA.velocity - bodyB.velocity).dy * normalFromAToB.dy;
+      final active =
+          bodyA.isDragging ||
+          bodyB.isDragging ||
+          bodyA.recentReleaseTimer > 0 ||
+          bodyB.recentReleaseTimer > 0;
+      final pair = _pairKey(bodyA.id, bodyB.id);
+
+      if (active &&
+          overlapRatio >= tuning.collisionOverlapRatio &&
+          closingSpeed >= tuning.minimumClosingSpeed &&
+          !_pairCooldowns.containsKey(pair)) {
+        _pairCooldowns[pair] = tuning.collisionCooldownDuration;
+        onCollision?.call(CollisionEvent(bodyA, bodyB));
+      }
+
+      final correction = normalFromAToB * (overlap / 2);
+      if (!bodyA.isDragging) bodyA.position -= correction;
+      if (!bodyB.isDragging) bodyB.position += correction;
     }
   }
 
@@ -262,20 +317,43 @@ class UniverseSimulation extends ChangeNotifier {
       final distance = delta.distance;
       final target = first.radius + second.radius + 80;
       if (distance <= target || distance == 0) continue;
+      final normalized = semanticNormalizationFor(first.atomId, second.atomId);
       final pull =
           (delta / distance) *
           tuning.semanticAttractionForce *
+          normalized *
           (distance - target) *
           dt;
-      if (!first.isDragging) first.velocity += pull;
-      if (!second.isDragging) second.velocity -= pull;
+      if (!first.isDragging && !first.isSleeping) first.velocity += pull;
+      if (!second.isDragging && !second.isSleeping) second.velocity -= pull;
+    }
+  }
+
+  void _applyDistributedField(double dt) {
+    if (bodies.isEmpty || screenSize.isEmpty) return;
+    final areaPerBody = screenSize.width * screenSize.height / bodies.length;
+    final spacing = sqrt(areaPerBody).clamp(105, 250).toDouble();
+    for (final body in bodies) {
+      if (body.isDragging || body.isSleeping) continue;
+      final anchor =
+          _clusterAnchors[_clusters[body.atomId] ?? 0] ??
+          screenSize.center(Offset.zero);
+      final angle = _stableUnit(body.id, 11) * pi * 2;
+      final localRadius = min(spacing * 0.48, 92.0);
+      final target = constrainPosition(
+        anchor + Offset(cos(angle), sin(angle)) * localRadius,
+        body.radius,
+      );
+      final delta = target - body.position;
+      final fieldStrength = (0.42 + bodies.length / 90).clamp(0.42, 0.82);
+      body.velocity += delta * fieldStrength * dt;
     }
   }
 
   void _integrateAndConstrain(double dt) {
     final retention = pow(tuning.referenceFrameRetention, dt * 60).toDouble();
     for (final body in bodies) {
-      if (body.isDragging) continue;
+      if (body.isDragging || body.isSleeping) continue;
       body.position += body.velocity * dt;
       body.velocity *= retention;
 
@@ -307,6 +385,104 @@ class UniverseSimulation extends ChangeNotifier {
     }
   }
 
+  void _rebuildSpatialModel() {
+    _degrees.clear();
+    final adjacency = <String, Set<String>>{};
+    for (final pair in _visibleRelationAtomPairs) {
+      final parts = pair.split('::');
+      if (parts.length != 2) continue;
+      adjacency.putIfAbsent(parts[0], () => {}).add(parts[1]);
+      adjacency.putIfAbsent(parts[1], () => {}).add(parts[0]);
+    }
+    for (final body in bodies) {
+      _degrees[body.atomId] = adjacency[body.atomId]?.length ?? 0;
+    }
+
+    _clusters.clear();
+    final remaining = bodies.map((body) => body.atomId).toSet();
+    final maxClusterSize = max(3, sqrt(max(1, bodies.length)).ceil());
+    var cluster = 0;
+    while (remaining.isNotEmpty) {
+      final seed = remaining.toList()..sort();
+      final queue = <String>[seed.first];
+      var assigned = 0;
+      while (queue.isNotEmpty && assigned < maxClusterSize) {
+        final atomId = queue.removeAt(0);
+        if (!remaining.remove(atomId)) continue;
+        _clusters[atomId] = cluster;
+        assigned++;
+        final neighbors =
+            (adjacency[atomId] ?? {}).where(remaining.contains).toList()
+              ..sort();
+        queue.addAll(neighbors);
+      }
+      cluster++;
+    }
+    _clusterAnchors.clear();
+    final columns = max(
+      1,
+      sqrt(cluster * screenSize.width / max(1, screenSize.height)).ceil(),
+    );
+    final rows = max(1, (cluster / columns).ceil());
+    final topInset = screenSize.height >= 1000 ? 125.0 : 205.0;
+    final bottomInset = screenSize.height >= 1000 ? 110.0 : 125.0;
+    final usableHeight = max(1.0, screenSize.height - topInset - bottomInset);
+    for (var index = 0; index < cluster; index++) {
+      final column = index % columns;
+      final row = index ~/ columns;
+      final jitterX = (_stableUnit('cluster-$index', 3) - 0.5) * 0.08;
+      final jitterY = (_stableUnit('cluster-$index', 7) - 0.5) * 0.08;
+      _clusterAnchors[index] = Offset(
+        screenSize.width * ((column + 0.5) / columns + jitterX),
+        topInset + usableHeight * ((row + 0.5) / rows + jitterY),
+      );
+    }
+  }
+
+  bool _isRelatedTo(String first, String second) =>
+      _visibleRelationAtomPairs.contains(_pairKey(first, second));
+
+  double _stableUnit(String value, int salt) {
+    var hash = 17 + salt;
+    for (final unit in value.codeUnits) {
+      hash = 0x1fffffff & (hash * 31 + unit);
+    }
+    return (hash % 10000) / 10000;
+  }
+
+  void _updateSleep(double dt) {
+    for (final body in bodies) {
+      if (body.isDragging ||
+          body.atomId == selectedAtomId ||
+          body.recentReleaseTimer > 0 ||
+          body.isRemoving) {
+        _wake(body);
+        continue;
+      }
+      if (body.velocity.distance < 5) {
+        body.stillDuration += dt;
+        if (body.stillDuration >= 2.4) {
+          body.isSleeping = true;
+          body.velocity = Offset.zero;
+        }
+      } else {
+        body.stillDuration = 0;
+      }
+      body.previousPosition = body.position;
+    }
+  }
+
+  void _wake(CloudBody body) {
+    body.isSleeping = false;
+    body.stillDuration = 0;
+  }
+
+  void _wakeAll() {
+    for (final body in bodies) {
+      _wake(body);
+    }
+  }
+
   void _applyBounds(CloudBody body, double padding) {
     if (screenSize.width < padding * 2) {
       body.position = Offset(screenSize.width / 2, body.position.dy);
@@ -334,7 +510,8 @@ class UniverseSimulation extends ChangeNotifier {
   void _tickTimers(double dt) {
     for (final body in bodies) {
       if (body.recentReleaseTimer > 0) {
-        body.recentReleaseTimer = max(0, body.recentReleaseTimer - dt);
+        final remaining = body.recentReleaseTimer - dt;
+        body.recentReleaseTimer = remaining <= 1e-9 ? 0 : remaining;
       }
       body.successPulseRemaining = max(0, body.successPulseRemaining - dt);
       body.failedPulseRemaining = max(0, body.failedPulseRemaining - dt);
@@ -342,7 +519,7 @@ class UniverseSimulation extends ChangeNotifier {
     final expired = <String>[];
     _pairCooldowns.updateAll((key, value) {
       final remaining = value - dt;
-      if (remaining <= 0) expired.add(key);
+      if (remaining <= 1e-9) expired.add(key);
       return remaining;
     });
     for (final key in expired) {

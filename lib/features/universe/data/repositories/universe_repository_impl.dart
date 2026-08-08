@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/debug/startup_profile_probe.dart';
 import '../../domain/entities/atom_edge.dart';
 import '../../domain/entities/discovery.dart';
 import '../../domain/entities/idea_atom.dart';
@@ -30,6 +31,7 @@ class UniverseRepositoryImpl implements UniverseRepository {
     final String jsonString;
     try {
       jsonString = await _loadString(assetPath);
+      StartupProfileProbe.mark('pack_read');
     } catch (error) {
       throw AppFailure(
         AppFailureCode.packRead,
@@ -40,11 +42,14 @@ class UniverseRepositoryImpl implements UniverseRepository {
 
     try {
       final decoded = json.decode(jsonString);
+      StartupProfileProbe.mark('pack_decoded');
       if (decoded is! Map<String, dynamic>) {
         _invalid('Pack root must be a JSON object.');
       }
       final pack = _parseAndValidate(decoded);
+      StartupProfileProbe.mark('pack_validated');
       _buildIndexes(pack);
+      StartupProfileProbe.mark('graph_indexes_ready');
       _cachedPack = pack;
       return pack;
     } on AppFailure {

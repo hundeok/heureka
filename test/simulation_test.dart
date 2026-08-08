@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heureka/features/universe/presentation/simulation/cloud_body.dart';
+import 'package:heureka/features/universe/presentation/simulation/spatial_grid.dart';
 import 'package:heureka/features/universe/presentation/simulation/universe_simulation.dart';
 
 CloudBody body(
@@ -220,6 +223,112 @@ void main() {
         expect(moving.position.dx, inInclusiveRange(0, size.width));
         expect(moving.position.dy, inInclusiveRange(0, size.height));
       }
+    });
+
+    test('semantic attraction is normalized by endpoint degree', () {
+      simulation
+        ..addBody(body('a', const Offset(100, 100)))
+        ..addBody(body('b', const Offset(200, 100)))
+        ..addBody(body('c', const Offset(300, 100)))
+        ..setVisibleRelationPairs({'a::b', 'a::c'});
+
+      expect(
+        simulation.semanticNormalizationFor('a', 'b'),
+        closeTo(1 / sqrt(2), 0.0001),
+      );
+      expect(
+        simulation.semanticNormalizationFor('b', 'c'),
+        greaterThan(simulation.semanticNormalizationFor('a', 'b')),
+      );
+    });
+
+    test('distributed field avoids a single shared center target', () {
+      final first = body('a', const Offset(200, 400));
+      final second = body('z', const Offset(205, 400));
+      simulation
+        ..addBody(first)
+        ..addBody(second);
+      for (var index = 0; index < 240; index++) {
+        simulation.update(1 / 120);
+      }
+
+      expect((first.position - second.position).distance, greaterThan(80));
+    });
+
+    test('drag wakes a sleeping body immediately', () {
+      final sleeping = body('a', const Offset(200, 300))..isSleeping = true;
+      simulation.addBody(sleeping);
+      sleeping.isSleeping = true;
+
+      simulation.moveDraggedBody(
+        sleeping,
+        const Offset(220, 320),
+        const Offset(20, 20),
+      );
+
+      expect(sleeping.isSleeping, isFalse);
+    });
+
+    test('selection and relation changes wake relevant sleeping bodies', () {
+      final selected = body('a', const Offset(120, 300));
+      final related = body('b', const Offset(280, 300));
+      simulation
+        ..addBody(selected)
+        ..addBody(related);
+      selected.isSleeping = true;
+      related.isSleeping = true;
+
+      simulation.setSelectedAtom('a');
+      expect(selected.isSleeping, isFalse);
+      expect(related.isSleeping, isTrue);
+
+      selected.isSleeping = true;
+      simulation.setVisibleRelationPairs({'a::b'});
+      expect(selected.isSleeping, isFalse);
+      expect(related.isSleeping, isFalse);
+    });
+  });
+
+  group('Spatial V2 primitives', () {
+    test('Poisson-like placement is deterministic and viewport adaptive', () {
+      final phone = SpatialLayout.poissonLike(
+        viewport: const Size(390, 844),
+        count: 12,
+        seed: 42,
+      );
+      final repeated = SpatialLayout.poissonLike(
+        viewport: const Size(390, 844),
+        count: 12,
+        seed: 42,
+      );
+      final tablet = SpatialLayout.poissonLike(
+        viewport: const Size(1024, 1366),
+        count: 12,
+        seed: 42,
+      );
+
+      expect(phone, repeated);
+      expect(
+        tablet.map((point) => point.dx).reduce(max) -
+            tablet.map((point) => point.dx).reduce(min),
+        greaterThan(
+          phone.map((point) => point.dx).reduce(max) -
+              phone.map((point) => point.dx).reduce(min),
+        ),
+      );
+    });
+
+    test('spatial grid finds local pairs without duplicates', () {
+      final first = body('a', const Offset(50, 50));
+      final second = body('b', const Offset(80, 50));
+      final distant = body('c', const Offset(500, 500));
+      final grid = SpatialGrid(cellSize: 100)
+        ..rebuild([first, second, distant]);
+
+      final pairs = grid.candidatePairs().toList();
+      expect(pairs, hasLength(1));
+      expect({pairs.single.$1.id, pairs.single.$2.id}, {'a', 'b'});
+      expect(grid.near(const Offset(60, 50), 50), containsAll([first, second]));
     });
   });
 }
