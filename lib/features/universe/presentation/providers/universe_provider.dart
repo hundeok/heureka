@@ -1,0 +1,91 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../domain/repositories/universe_repository.dart';
+import '../../data/repositories/universe_repository_impl.dart';
+import '../../domain/entities/universe_pack.dart';
+import '../../domain/entities/discovery.dart';
+import '../../../../app/theme/universe_theme.dart';
+
+final universeRepositoryProvider = Provider<UniverseRepository>((ref) {
+  return UniverseRepositoryImpl();
+});
+
+final universePackProvider = FutureProvider<UniversePack>((ref) async {
+  final repo = ref.watch(universeRepositoryProvider);
+  return await repo.loadPack('assets/data/universe_pack_v1.json');
+});
+
+class UniverseSessionState {
+  final Set<String> visibleAtomIds;
+  final String? selectedAtomId;
+  final Discovery? currentDiscovery;
+  final UniverseThemeData activeTheme;
+  final int sessionSeed;
+
+  UniverseSessionState({
+    required this.visibleAtomIds,
+    this.selectedAtomId,
+    this.currentDiscovery,
+    required this.activeTheme,
+    required this.sessionSeed,
+  });
+
+  UniverseSessionState copyWith({
+    Set<String>? visibleAtomIds,
+    String? selectedAtomId,
+    Discovery? currentDiscovery,
+    UniverseThemeData? activeTheme,
+    int? sessionSeed,
+  }) {
+    return UniverseSessionState(
+      visibleAtomIds: visibleAtomIds ?? this.visibleAtomIds,
+      selectedAtomId: selectedAtomId ?? this.selectedAtomId,
+      currentDiscovery: currentDiscovery ?? this.currentDiscovery,
+      activeTheme: activeTheme ?? this.activeTheme,
+      sessionSeed: sessionSeed ?? this.sessionSeed,
+    );
+  }
+}
+
+class UniverseSessionController extends Notifier<UniverseSessionState> {
+  @override
+  UniverseSessionState build() {
+    return UniverseSessionState(
+      visibleAtomIds: {},
+      activeTheme: UniverseThemeData.sky,
+      sessionSeed: 42,
+    );
+  }
+
+  void addVisibleAtoms(Set<String> newIds) {
+    state = state.copyWith(
+      visibleAtomIds: {...state.visibleAtomIds, ...newIds},
+    );
+  }
+
+  void removeVisibleAtom(String id) {
+    final updated = Set<String>.from(state.visibleAtomIds)..remove(id);
+    state = state.copyWith(visibleAtomIds: updated);
+  }
+  
+  void setVisibleAtoms(Set<String> ids) {
+    state = state.copyWith(visibleAtomIds: ids);
+  }
+
+  void setCurrentDiscovery(Discovery discovery) {
+    state = state.copyWith(currentDiscovery: discovery);
+  }
+
+  void clearDiscovery() {
+    state = UniverseSessionState(
+      visibleAtomIds: state.visibleAtomIds,
+      selectedAtomId: state.selectedAtomId,
+      currentDiscovery: null,
+      activeTheme: state.activeTheme,
+      sessionSeed: state.sessionSeed,
+    );
+  }
+}
+
+final universeSessionProvider = NotifierProvider<UniverseSessionController, UniverseSessionState>(() {
+  return UniverseSessionController();
+});

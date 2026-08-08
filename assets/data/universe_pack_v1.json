@@ -1,0 +1,1653 @@
+{
+  "id": "pack_core_01",
+  "name": "Core Human Experience",
+  "description": "The foundational set of ideas exploring desires, technologies, and mechanisms.",
+  "version": "1.0.0",
+  "atoms": [
+    {
+      "id": "loneliness",
+      "label": "Loneliness",
+      "category": "emotion",
+      "rarity": "common",
+      "summary": "The profound sense of isolation and yearning for connection.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "emotion",
+        "human"
+      ],
+      "relatedAtomIds": [
+        "ambient_computing",
+        "hyperlocal_radio",
+        "private_ritual",
+        "anonymous_exchange",
+        "belonging",
+        "digital_nomadism",
+        "ephemeral"
+      ],
+      "novelty": 0.2
+    },
+    {
+      "id": "status_signaling",
+      "label": "Status Signaling",
+      "category": "desire",
+      "rarity": "common",
+      "summary": "The human drive to communicate social hierarchy.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "social",
+        "psychology"
+      ],
+      "relatedAtomIds": [
+        "auction",
+        "territory_capture",
+        "ancient_maps",
+        "belonging",
+        "digital_nomadism",
+        "neon_noir",
+        "data_dividend"
+      ],
+      "novelty": 0.3
+    },
+    {
+      "id": "legacy",
+      "label": "Legacy",
+      "category": "desire",
+      "rarity": "rare",
+      "summary": "The urge to leave a permanent mark on the world.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "existential",
+        "future"
+      ],
+      "relatedAtomIds": [
+        "location_memory",
+        "ancient_maps",
+        "interactive_fiction",
+        "generative_art",
+        "pay_it_forward"
+      ],
+      "novelty": 0.6
+    },
+    {
+      "id": "belonging",
+      "label": "Belonging",
+      "category": "desire",
+      "rarity": "common",
+      "summary": "The fundamental human need to be an accepted member of a group.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "social",
+        "community"
+      ],
+      "relatedAtomIds": [
+        "loneliness",
+        "status_signaling",
+        "digital_nomadism"
+      ],
+      "novelty": 0.1
+    },
+    {
+      "id": "sleep_debt",
+      "label": "Sleep Debt",
+      "category": "problem",
+      "rarity": "common",
+      "summary": "The cumulative effect of not getting enough sleep.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "health",
+        "modern"
+      ],
+      "relatedAtomIds": [
+        "urban_noise",
+        "private_ritual",
+        "ambient_computing",
+        "information_overload",
+        "neon_noir"
+      ],
+      "novelty": 0.4
+    },
+    {
+      "id": "urban_noise",
+      "label": "Urban Noise",
+      "category": "problem",
+      "rarity": "common",
+      "summary": "The persistent background din of city life.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "environment",
+        "city"
+      ],
+      "relatedAtomIds": [
+        "ambient_computing",
+        "zero_ui",
+        "hyperlocal_radio",
+        "geometric_patterns",
+        "neon_noir"
+      ],
+      "novelty": 0.2
+    },
+    {
+      "id": "fragmented_identity",
+      "label": "Fragmented Identity",
+      "category": "problem",
+      "rarity": "rare",
+      "summary": "The feeling of being split across multiple online personas.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "digital",
+        "psychology"
+      ],
+      "relatedAtomIds": [
+        "anonymous_exchange",
+        "interactive_fiction",
+        "digital_nomadism",
+        "ephemeral"
+      ],
+      "novelty": 0.7
+    },
+    {
+      "id": "information_overload",
+      "label": "Information Overload",
+      "category": "problem",
+      "rarity": "common",
+      "summary": "The state of being overwhelmed by the volume of data.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "digital",
+        "stress"
+      ],
+      "relatedAtomIds": [
+        "ephemeral",
+        "offline_only",
+        "zero_ui",
+        "brutalism"
+      ],
+      "novelty": 0.3
+    },
+    {
+      "id": "auction",
+      "label": "Auction",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "A process of buying and selling by offering them up for bid.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "economics",
+        "market"
+      ],
+      "relatedAtomIds": [],
+      "novelty": 0.1
+    },
+    {
+      "id": "territory_capture",
+      "label": "Territory Capture",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "Gaining control over a specific geographic or conceptual area.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "strategy",
+        "game"
+      ],
+      "relatedAtomIds": [
+        "status_signaling",
+        "digital_nomadism"
+      ],
+      "novelty": 0.2
+    },
+    {
+      "id": "compound_growth",
+      "label": "Compound Growth",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "Growth that accelerates as the base increases.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "math",
+        "economics"
+      ],
+      "relatedAtomIds": [
+        "collective_intelligence",
+        "weather_systems",
+        "micro_tipping",
+        "clockwork_universe"
+      ],
+      "novelty": 0.3
+    },
+    {
+      "id": "collective_intelligence",
+      "label": "Collective Intelligence",
+      "category": "mechanism",
+      "rarity": "rare",
+      "summary": "Shared group intelligence emerging from collaboration.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "society",
+        "network"
+      ],
+      "relatedAtomIds": [
+        "generative_art"
+      ],
+      "novelty": 0.8
+    },
+    {
+      "id": "anonymous_exchange",
+      "label": "Anonymous Exchange",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "Trading or communicating without revealing identities.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "privacy",
+        "social"
+      ],
+      "relatedAtomIds": [
+        "loneliness",
+        "deep_sea_ecology",
+        "neon_noir"
+      ],
+      "novelty": 0.5
+    },
+    {
+      "id": "ambient_computing",
+      "label": "Ambient Computing",
+      "category": "technology",
+      "rarity": "rare",
+      "summary": "Technology that is seamlessly integrated into the environment.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "future",
+        "hardware"
+      ],
+      "relatedAtomIds": [
+        "on_device_voice",
+        "zero_ui",
+        "bioluminescence"
+      ],
+      "novelty": 0.9
+    },
+    {
+      "id": "on_device_voice",
+      "label": "On-device Voice",
+      "category": "technology",
+      "rarity": "rare",
+      "summary": "Voice processing that happens entirely on the local hardware.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "privacy",
+        "ai"
+      ],
+      "relatedAtomIds": [],
+      "novelty": 0.6
+    },
+    {
+      "id": "location_memory",
+      "label": "Location Memory",
+      "category": "technology",
+      "rarity": "common",
+      "summary": "Digital records tied to physical coordinates.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "geo",
+        "data"
+      ],
+      "relatedAtomIds": [
+        "ancient_maps",
+        "territory_capture",
+        "hyperlocal_radio",
+        "ephemeral"
+      ],
+      "novelty": 0.5
+    },
+    {
+      "id": "bioluminescence",
+      "label": "Bioluminescence",
+      "category": "technology",
+      "rarity": "legendary",
+      "summary": "Light produced by a living organism.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "nature",
+        "biology"
+      ],
+      "relatedAtomIds": [
+        "ambient_computing",
+        "deep_sea_ecology",
+        "neon_noir"
+      ],
+      "novelty": 0.9
+    },
+    {
+      "id": "brain_computer_interface",
+      "label": "Brain-Computer Interface",
+      "category": "technology",
+      "rarity": "legendary",
+      "summary": "Direct communication pathway between a brain and a device.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "future",
+        "cybernetics"
+      ],
+      "relatedAtomIds": [
+        "zero_ui",
+        "collective_intelligence",
+        "fragmented_identity",
+        "generative_art"
+      ],
+      "novelty": 1.0
+    },
+    {
+      "id": "deep_sea_ecology",
+      "label": "Deep-sea Ecology",
+      "category": "worldview",
+      "rarity": "rare",
+      "summary": "The dark, high-pressure ecosystem of the ocean floor.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "nature",
+        "extreme"
+      ],
+      "relatedAtomIds": [
+        "bioluminescence",
+        "anonymous_exchange",
+        "offline_only",
+        "ancient_maps",
+        "weather_systems"
+      ],
+      "novelty": 0.8
+    },
+    {
+      "id": "ancient_maps",
+      "label": "Ancient Maps",
+      "category": "visualMotif",
+      "rarity": "rare",
+      "summary": "Cartography from antiquity, often blending myth and geography.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "history",
+        "art"
+      ],
+      "relatedAtomIds": [
+        "legacy",
+        "deep_sea_ecology"
+      ],
+      "novelty": 0.7
+    },
+    {
+      "id": "weather_systems",
+      "label": "Weather Systems",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "Complex, chaotic patterns in the atmosphere.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "nature",
+        "chaos"
+      ],
+      "relatedAtomIds": [
+        "compound_growth",
+        "deep_sea_ecology",
+        "micro_tipping"
+      ],
+      "novelty": 0.4
+    },
+    {
+      "id": "clockwork_universe",
+      "label": "Clockwork Universe",
+      "category": "worldview",
+      "rarity": "rare",
+      "summary": "The philosophical view of the universe as a mechanical clock.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "philosophy",
+        "physics"
+      ],
+      "relatedAtomIds": [
+        "compound_growth"
+      ],
+      "novelty": 0.5
+    },
+    {
+      "id": "digital_nomadism",
+      "label": "Digital Nomadism",
+      "category": "worldview",
+      "rarity": "common",
+      "summary": "A lifestyle of working remotely while traveling.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "lifestyle",
+        "work"
+      ],
+      "relatedAtomIds": [
+        "fragmented_identity",
+        "offline_only",
+        "location_memory",
+        "belonging",
+        "territory_capture"
+      ],
+      "novelty": 0.2
+    },
+    {
+      "id": "neon_noir",
+      "label": "Neon Noir",
+      "category": "visualMotif",
+      "rarity": "rare",
+      "summary": "Dark, moody atmospheres illuminated by bright neon colors.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "art",
+        "cinema"
+      ],
+      "relatedAtomIds": [
+        "status_signaling",
+        "sleep_debt",
+        "bioluminescence",
+        "urban_noise",
+        "anonymous_exchange",
+        "brutalism"
+      ],
+      "novelty": 0.6
+    },
+    {
+      "id": "brutalism",
+      "label": "Brutalism",
+      "category": "visualMotif",
+      "rarity": "rare",
+      "summary": "Architectural style emphasizing raw, exposed materials.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "architecture",
+        "design"
+      ],
+      "relatedAtomIds": [
+        "neon_noir"
+      ],
+      "novelty": 0.4
+    },
+    {
+      "id": "geometric_patterns",
+      "label": "Geometric Patterns",
+      "category": "visualMotif",
+      "rarity": "common",
+      "summary": "Repeating shapes and lines forming structured designs.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "art",
+        "math"
+      ],
+      "relatedAtomIds": [],
+      "novelty": 0.1
+    },
+    {
+      "id": "private_ritual",
+      "label": "Private Ritual",
+      "category": "medium",
+      "rarity": "rare",
+      "summary": "A personal, repetitive action carrying deep personal meaning.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "habit",
+        "personal"
+      ],
+      "relatedAtomIds": [],
+      "novelty": 0.7
+    },
+    {
+      "id": "interactive_fiction",
+      "label": "Interactive Fiction",
+      "category": "medium",
+      "rarity": "common",
+      "summary": "Stories where the reader makes choices to affect the outcome.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "story",
+        "game"
+      ],
+      "relatedAtomIds": [
+        "clockwork_universe",
+        "ephemeral",
+        "private_ritual"
+      ],
+      "novelty": 0.4
+    },
+    {
+      "id": "generative_art",
+      "label": "Generative Art",
+      "category": "medium",
+      "rarity": "rare",
+      "summary": "Art created in whole or in part through an autonomous system.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "art",
+        "ai"
+      ],
+      "relatedAtomIds": [
+        "geometric_patterns",
+        "collective_intelligence",
+        "clockwork_universe"
+      ],
+      "novelty": 0.8
+    },
+    {
+      "id": "hyperlocal_radio",
+      "label": "Hyperlocal Radio",
+      "category": "medium",
+      "rarity": "common",
+      "summary": "Broadcasting restricted to a very small geographic area.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "audio",
+        "community"
+      ],
+      "relatedAtomIds": [
+        "urban_noise",
+        "location_memory"
+      ],
+      "novelty": 0.5
+    },
+    {
+      "id": "ephemeral",
+      "label": "Ephemeral",
+      "category": "constraint",
+      "rarity": "rare",
+      "summary": "Lasting for a very short time.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "time",
+        "design"
+      ],
+      "relatedAtomIds": [
+        "location_memory",
+        "interactive_fiction"
+      ],
+      "novelty": 0.6
+    },
+    {
+      "id": "offline_only",
+      "label": "Offline Only",
+      "category": "constraint",
+      "rarity": "rare",
+      "summary": "Functioning strictly without an internet connection.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "privacy",
+        "tech"
+      ],
+      "relatedAtomIds": [
+        "deep_sea_ecology",
+        "digital_nomadism"
+      ],
+      "novelty": 0.8
+    },
+    {
+      "id": "zero_ui",
+      "label": "Zero UI",
+      "category": "constraint",
+      "rarity": "rare",
+      "summary": "Interfaces that require no visual screens to operate.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "design",
+        "future"
+      ],
+      "relatedAtomIds": [
+        "urban_noise",
+        "information_overload",
+        "ambient_computing"
+      ],
+      "novelty": 0.9
+    },
+    {
+      "id": "pay_it_forward",
+      "label": "Pay It Forward",
+      "category": "businessModel",
+      "rarity": "rare",
+      "summary": "Paying for the next person rather than yourself.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "social",
+        "economics"
+      ],
+      "relatedAtomIds": [
+        "legacy",
+        "belonging",
+        "anonymous_exchange",
+        "micro_tipping"
+      ],
+      "novelty": 0.7
+    },
+    {
+      "id": "data_dividend",
+      "label": "Data Dividend",
+      "category": "businessModel",
+      "rarity": "rare",
+      "summary": "Paying users for the data they generate.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "privacy",
+        "economics"
+      ],
+      "relatedAtomIds": [
+        "information_overload",
+        "status_signaling",
+        "collective_intelligence"
+      ],
+      "novelty": 0.8
+    },
+    {
+      "id": "micro_tipping",
+      "label": "Micro-tipping",
+      "category": "businessModel",
+      "rarity": "common",
+      "summary": "Giving very small amounts of money to creators continuously.",
+      "sourceName": "HEUREKA Curated",
+      "sourceUrl": "",
+      "tags": [
+        "economics",
+        "creator"
+      ],
+      "relatedAtomIds": [
+        "pay_it_forward",
+        "hyperlocal_radio",
+        "weather_systems"
+      ],
+      "novelty": 0.4
+    }
+  ],
+  "edges": [
+    {
+      "sourceAtomId": "loneliness",
+      "targetAtomId": "ambient_computing",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.74
+    },
+    {
+      "sourceAtomId": "loneliness",
+      "targetAtomId": "hyperlocal_radio",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.66
+    },
+    {
+      "sourceAtomId": "loneliness",
+      "targetAtomId": "private_ritual",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.53
+    },
+    {
+      "sourceAtomId": "loneliness",
+      "targetAtomId": "anonymous_exchange",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.52
+    },
+    {
+      "sourceAtomId": "loneliness",
+      "targetAtomId": "belonging",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.97
+    },
+    {
+      "sourceAtomId": "loneliness",
+      "targetAtomId": "digital_nomadism",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.85
+    },
+    {
+      "sourceAtomId": "loneliness",
+      "targetAtomId": "ephemeral",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.82
+    },
+    {
+      "sourceAtomId": "status_signaling",
+      "targetAtomId": "auction",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "status_signaling",
+      "targetAtomId": "territory_capture",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "status_signaling",
+      "targetAtomId": "ancient_maps",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.36
+    },
+    {
+      "sourceAtomId": "status_signaling",
+      "targetAtomId": "belonging",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.72
+    },
+    {
+      "sourceAtomId": "status_signaling",
+      "targetAtomId": "digital_nomadism",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.6
+    },
+    {
+      "sourceAtomId": "status_signaling",
+      "targetAtomId": "neon_noir",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.46
+    },
+    {
+      "sourceAtomId": "legacy",
+      "targetAtomId": "location_memory",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.71
+    },
+    {
+      "sourceAtomId": "legacy",
+      "targetAtomId": "ancient_maps",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.74
+    },
+    {
+      "sourceAtomId": "legacy",
+      "targetAtomId": "interactive_fiction",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.61
+    },
+    {
+      "sourceAtomId": "legacy",
+      "targetAtomId": "generative_art",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.72
+    },
+    {
+      "sourceAtomId": "legacy",
+      "targetAtomId": "pay_it_forward",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.53
+    },
+    {
+      "sourceAtomId": "sleep_debt",
+      "targetAtomId": "urban_noise",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.99
+    },
+    {
+      "sourceAtomId": "sleep_debt",
+      "targetAtomId": "private_ritual",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.55
+    },
+    {
+      "sourceAtomId": "sleep_debt",
+      "targetAtomId": "ambient_computing",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.69
+    },
+    {
+      "sourceAtomId": "sleep_debt",
+      "targetAtomId": "information_overload",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.86
+    },
+    {
+      "sourceAtomId": "sleep_debt",
+      "targetAtomId": "neon_noir",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.55
+    },
+    {
+      "sourceAtomId": "urban_noise",
+      "targetAtomId": "ambient_computing",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.6
+    },
+    {
+      "sourceAtomId": "urban_noise",
+      "targetAtomId": "zero_ui",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.74
+    },
+    {
+      "sourceAtomId": "urban_noise",
+      "targetAtomId": "hyperlocal_radio",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.75
+    },
+    {
+      "sourceAtomId": "urban_noise",
+      "targetAtomId": "geometric_patterns",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.58
+    },
+    {
+      "sourceAtomId": "fragmented_identity",
+      "targetAtomId": "anonymous_exchange",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "fragmented_identity",
+      "targetAtomId": "interactive_fiction",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.8
+    },
+    {
+      "sourceAtomId": "fragmented_identity",
+      "targetAtomId": "digital_nomadism",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.63
+    },
+    {
+      "sourceAtomId": "fragmented_identity",
+      "targetAtomId": "ephemeral",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.89
+    },
+    {
+      "sourceAtomId": "information_overload",
+      "targetAtomId": "ephemeral",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.87
+    },
+    {
+      "sourceAtomId": "information_overload",
+      "targetAtomId": "offline_only",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.91
+    },
+    {
+      "sourceAtomId": "information_overload",
+      "targetAtomId": "zero_ui",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.84
+    },
+    {
+      "sourceAtomId": "information_overload",
+      "targetAtomId": "brutalism",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.86
+    },
+    {
+      "sourceAtomId": "compound_growth",
+      "targetAtomId": "collective_intelligence",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.82
+    },
+    {
+      "sourceAtomId": "compound_growth",
+      "targetAtomId": "weather_systems",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.7
+    },
+    {
+      "sourceAtomId": "compound_growth",
+      "targetAtomId": "micro_tipping",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.74
+    },
+    {
+      "sourceAtomId": "compound_growth",
+      "targetAtomId": "clockwork_universe",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.91
+    },
+    {
+      "sourceAtomId": "ambient_computing",
+      "targetAtomId": "on_device_voice",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.92
+    },
+    {
+      "sourceAtomId": "ambient_computing",
+      "targetAtomId": "zero_ui",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.96
+    },
+    {
+      "sourceAtomId": "ambient_computing",
+      "targetAtomId": "bioluminescence",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.46
+    },
+    {
+      "sourceAtomId": "bioluminescence",
+      "targetAtomId": "deep_sea_ecology",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.82
+    },
+    {
+      "sourceAtomId": "bioluminescence",
+      "targetAtomId": "neon_noir",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.64
+    },
+    {
+      "sourceAtomId": "deep_sea_ecology",
+      "targetAtomId": "anonymous_exchange",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.47
+    },
+    {
+      "sourceAtomId": "deep_sea_ecology",
+      "targetAtomId": "offline_only",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.62
+    },
+    {
+      "sourceAtomId": "deep_sea_ecology",
+      "targetAtomId": "ancient_maps",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.38
+    },
+    {
+      "sourceAtomId": "deep_sea_ecology",
+      "targetAtomId": "weather_systems",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.53
+    },
+    {
+      "sourceAtomId": "brain_computer_interface",
+      "targetAtomId": "zero_ui",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.94
+    },
+    {
+      "sourceAtomId": "brain_computer_interface",
+      "targetAtomId": "collective_intelligence",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "brain_computer_interface",
+      "targetAtomId": "fragmented_identity",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.56
+    },
+    {
+      "sourceAtomId": "brain_computer_interface",
+      "targetAtomId": "generative_art",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.61
+    },
+    {
+      "sourceAtomId": "digital_nomadism",
+      "targetAtomId": "offline_only",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.73
+    },
+    {
+      "sourceAtomId": "digital_nomadism",
+      "targetAtomId": "location_memory",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "digital_nomadism",
+      "targetAtomId": "belonging",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.74
+    },
+    {
+      "sourceAtomId": "digital_nomadism",
+      "targetAtomId": "territory_capture",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.63
+    },
+    {
+      "sourceAtomId": "location_memory",
+      "targetAtomId": "ancient_maps",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.7
+    },
+    {
+      "sourceAtomId": "location_memory",
+      "targetAtomId": "territory_capture",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.77
+    },
+    {
+      "sourceAtomId": "location_memory",
+      "targetAtomId": "hyperlocal_radio",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.5
+    },
+    {
+      "sourceAtomId": "location_memory",
+      "targetAtomId": "ephemeral",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "generative_art",
+      "targetAtomId": "geometric_patterns",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.95
+    },
+    {
+      "sourceAtomId": "generative_art",
+      "targetAtomId": "collective_intelligence",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.64
+    },
+    {
+      "sourceAtomId": "generative_art",
+      "targetAtomId": "clockwork_universe",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.72
+    },
+    {
+      "sourceAtomId": "neon_noir",
+      "targetAtomId": "urban_noise",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.86
+    },
+    {
+      "sourceAtomId": "neon_noir",
+      "targetAtomId": "anonymous_exchange",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.8
+    },
+    {
+      "sourceAtomId": "neon_noir",
+      "targetAtomId": "brutalism",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "pay_it_forward",
+      "targetAtomId": "belonging",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.72
+    },
+    {
+      "sourceAtomId": "pay_it_forward",
+      "targetAtomId": "anonymous_exchange",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.56
+    },
+    {
+      "sourceAtomId": "pay_it_forward",
+      "targetAtomId": "micro_tipping",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.54
+    },
+    {
+      "sourceAtomId": "data_dividend",
+      "targetAtomId": "information_overload",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.53
+    },
+    {
+      "sourceAtomId": "data_dividend",
+      "targetAtomId": "status_signaling",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.41
+    },
+    {
+      "sourceAtomId": "data_dividend",
+      "targetAtomId": "collective_intelligence",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "interactive_fiction",
+      "targetAtomId": "clockwork_universe",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.71
+    },
+    {
+      "sourceAtomId": "interactive_fiction",
+      "targetAtomId": "ephemeral",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.64
+    },
+    {
+      "sourceAtomId": "interactive_fiction",
+      "targetAtomId": "private_ritual",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.65
+    },
+    {
+      "sourceAtomId": "micro_tipping",
+      "targetAtomId": "hyperlocal_radio",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.67
+    },
+    {
+      "sourceAtomId": "micro_tipping",
+      "targetAtomId": "weather_systems",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.72
+    }
+  ],
+  "discoveries": [
+    {
+      "id": "4509c1b7-f736-4284-88b0-7f64a5cf9d51",
+      "atomIds": [
+        "ambient_computing",
+        "bioluminescence"
+      ],
+      "title": "Organic Displays",
+      "pitch": "Living interfaces that glow based on data.",
+      "whyItWorks": "By genetically modifying bio-luminescent algae and housing them in micro-fluidic chambers, we can create ambient displays that consume zero electricity and react to environmental data naturally.",
+      "tags": [
+        "hardware",
+        "bio",
+        "future"
+      ],
+      "possibleForms": [
+        "Hardware",
+        "Art Installation",
+        "Architecture"
+      ],
+      "noveltyScore": 0.94,
+      "feasibilityScore": 0.35
+    },
+    {
+      "id": "a5a4478b-48f7-4aee-9b1d-e8191e945ca9",
+      "atomIds": [
+        "loneliness",
+        "hyperlocal_radio"
+      ],
+      "title": "Ghost Network",
+      "pitch": "Anonymous, localized audio broadcasts for the lonely.",
+      "whyItWorks": "People feel less isolated when they hear a live human voice. A hyper-local, short-range radio network allows anonymous venting and listening within a 1km radius, creating a sense of shared presence without social risk.",
+      "tags": [
+        "audio",
+        "social",
+        "community"
+      ],
+      "possibleForms": [
+        "App Feature",
+        "Physical Radio",
+        "Community Project"
+      ],
+      "noveltyScore": 0.7,
+      "feasibilityScore": 0.86
+    },
+    {
+      "id": "0db0f782-47e9-4631-9eb6-04282991b20d",
+      "atomIds": [
+        "sleep_debt",
+        "auction"
+      ],
+      "title": "Sleep Auction",
+      "pitch": "A marketplace for buying and selling undisturbed rest.",
+      "whyItWorks": "In a hyper-connected world, true rest is a premium asset. We create a 'do not disturb' bounty system where coworkers or family members bid to purchase a block of uninterrupted sleep time for someone else.",
+      "tags": [
+        "economics",
+        "health",
+        "time"
+      ],
+      "possibleForms": [
+        "Marketplace",
+        "Productivity Tool",
+        "Satirical Campaign"
+      ],
+      "noveltyScore": 0.8,
+      "feasibilityScore": 0.62
+    },
+    {
+      "id": "29deea85-1f9e-415b-ad27-51dfbdce150a",
+      "atomIds": [
+        "location_memory",
+        "ephemeral"
+      ],
+      "title": "Memory Anchors",
+      "pitch": "Digital messages tied to physical coordinates that decay over time.",
+      "whyItWorks": "Like digital sandcastles, users leave location-based AR messages. Because they are ephemeral, they encourage immediate presence and reduce data hoarding.",
+      "tags": [
+        "geo",
+        "ar",
+        "social"
+      ],
+      "possibleForms": [
+        "AR App",
+        "Social Media",
+        "Game"
+      ],
+      "noveltyScore": 0.73,
+      "feasibilityScore": 0.88
+    },
+    {
+      "id": "7b0f3412-8a21-408d-92d9-73079f5ed78b",
+      "atomIds": [
+        "brain_computer_interface",
+        "collective_intelligence"
+      ],
+      "title": "The Hive Mind Protocol",
+      "pitch": "Direct neural linking for problem-solving.",
+      "whyItWorks": "By syncing EEG states across a small group of users, we create a 'flow state' network. When one person solves a sub-problem, the emotional reward signal is broadcast to the group, accelerating collective intuition.",
+      "tags": [
+        "neuro",
+        "future",
+        "collaboration"
+      ],
+      "possibleForms": [
+        "Research Project",
+        "Hardware Prototype",
+        "Game Mechanic"
+      ],
+      "noveltyScore": 0.93,
+      "feasibilityScore": 0.3
+    },
+    {
+      "id": "8f659865-b04c-422b-9340-bc9b53bfafd6",
+      "atomIds": [
+        "private_ritual",
+        "offline_only"
+      ],
+      "title": "Ritual of Disconnection",
+      "pitch": "A physical object that forces devices offline.",
+      "whyItWorks": "A Faraday cage lockbox that requires a daily, deliberate ritual (like winding a spring or solving a puzzle) to open. It transforms 'going offline' from a deprivation into a celebrated act.",
+      "tags": [
+        "hardware",
+        "mindfulness",
+        "health"
+      ],
+      "possibleForms": [
+        "Physical Product",
+        "Art Piece",
+        "Habit Tracker"
+      ],
+      "noveltyScore": 0.6,
+      "feasibilityScore": 0.87
+    },
+    {
+      "id": "3ec4dc2a-5644-4422-93cf-fa10801d48ad",
+      "atomIds": [
+        "digital_nomadism",
+        "data_dividend"
+      ],
+      "title": "Nomadic Tax",
+      "pitch": "A micro-tax on remote workers to fund local communities.",
+      "whyItWorks": "Digital nomads often drive up local prices. By routing a small data dividend from their internet usage directly to local infrastructure funds, we align the incentives of global workers and local residents.",
+      "tags": [
+        "economics",
+        "policy",
+        "social"
+      ],
+      "possibleForms": [
+        "Policy Proposal",
+        "Fintech Feature",
+        "DAO"
+      ],
+      "noveltyScore": 0.61,
+      "feasibilityScore": 0.62
+    },
+    {
+      "id": "4786b3cc-5f8d-4a90-a3f6-a5fc3d8da728",
+      "atomIds": [
+        "legacy",
+        "generative_art"
+      ],
+      "title": "Algorithmic Heirloom",
+      "pitch": "An AI trained on a family's history to generate continuous art.",
+      "whyItWorks": "Instead of passing down static objects, families pass down an autonomous generative model trained on their letters, photos, and voice memos. The model continuously creates new, relevant art for future generations.",
+      "tags": [
+        "ai",
+        "family",
+        "art"
+      ],
+      "possibleForms": [
+        "Software Service",
+        "Digital Asset",
+        "Hardware Frame"
+      ],
+      "noveltyScore": 0.88,
+      "feasibilityScore": 0.81
+    },
+    {
+      "id": "79255987-be36-4b9f-9435-0429602413f5",
+      "atomIds": [
+        "on_device_voice",
+        "territory_capture"
+      ],
+      "title": "Vocal Territory",
+      "pitch": "A game where you claim physical space by speaking to it.",
+      "whyItWorks": "Using on-device voice recognition, users 'paint' a physical room with their voice. The device analyzes vocal unique signatures to grant control of smart home features only to the current 'owner' of the room.",
+      "tags": [
+        "voice",
+        "iot",
+        "game"
+      ],
+      "possibleForms": [
+        "Game Mechanic",
+        "Smart Home Protocol",
+        "Security Feature"
+      ],
+      "noveltyScore": 0.73,
+      "feasibilityScore": 0.71
+    },
+    {
+      "id": "f20912e0-1590-475c-bf36-0671a6af3ae5",
+      "atomIds": [
+        "brutalism",
+        "zero_ui"
+      ],
+      "title": "Brutalist UI",
+      "pitch": "Digital interfaces stripped of all pleasantries.",
+      "whyItWorks": "An operating system that uses only raw text and high-contrast, unstyled elements. By intentionally removing 'user-friendly' friction-reducing design, it prevents endless scrolling and information overload.",
+      "tags": [
+        "design",
+        "minimalism",
+        "productivity"
+      ],
+      "possibleForms": [
+        "OS Theme",
+        "App Design",
+        "Browser Extension"
+      ],
+      "noveltyScore": 0.53,
+      "feasibilityScore": 1.0
+    },
+    {
+      "id": "d969438e-26c5-4df3-a0b7-663feeb85285",
+      "atomIds": [
+        "fragmented_identity",
+        "interactive_fiction"
+      ],
+      "title": "Echo Chamber Escape",
+      "pitch": "A narrative game played across multiple social media accounts.",
+      "whyItWorks": "To progress the story, the player must switch between different personas, experiencing how the same information is framed differently. It teaches media literacy through fragmented identity.",
+      "tags": [
+        "narrative",
+        "media",
+        "social"
+      ],
+      "possibleForms": [
+        "ARG",
+        "Educational Tool",
+        "Game"
+      ],
+      "noveltyScore": 0.81,
+      "feasibilityScore": 0.94
+    },
+    {
+      "id": "bcbbd652-860c-4061-8f16-ced280e1ef0c",
+      "atomIds": [
+        "weather_systems",
+        "micro_tipping"
+      ],
+      "title": "Weather Tipping",
+      "pitch": "Micro-donations triggered by extreme local weather.",
+      "whyItWorks": "When a user's location experiences a severe storm or heatwave, a smart contract automatically micro-tips local relief funds or unhoused support networks.",
+      "tags": [
+        "climate",
+        "finance",
+        "charity"
+      ],
+      "possibleForms": [
+        "Fintech Feature",
+        "Smart Contract",
+        "Charity Platform"
+      ],
+      "noveltyScore": 0.77,
+      "feasibilityScore": 0.8
+    },
+    {
+      "id": "982c0a54-160b-4a4b-aa9f-b7edc2991a47",
+      "atomIds": [
+        "anonymous_exchange",
+        "neon_noir"
+      ],
+      "title": "The Shadow Exchange",
+      "pitch": "A secretive, aesthetically dark marketplace for favors.",
+      "whyItWorks": "Inspired by noir tropes, this is a peer-to-peer network where users trade favors rather than currency. Identity is completely obscured, relying entirely on a cryptographic reputation score.",
+      "tags": [
+        "crypto",
+        "social",
+        "dark"
+      ],
+      "possibleForms": [
+        "Marketplace",
+        "Game",
+        "Social Experiment"
+      ],
+      "noveltyScore": 0.89,
+      "feasibilityScore": 0.69
+    },
+    {
+      "id": "372a1a63-2442-49c7-95b0-b5c275b37cc5",
+      "atomIds": [
+        "clockwork_universe",
+        "compound_growth"
+      ],
+      "title": "Clockwork Economy",
+      "pitch": "A highly deterministic, predictable financial simulation.",
+      "whyItWorks": "A game or learning environment where every economic action has a visible, guaranteed, compounding reaction. It demystifies compound growth by presenting it as visible, interlocking physical gears.",
+      "tags": [
+        "finance",
+        "education",
+        "design"
+      ],
+      "possibleForms": [
+        "Educational Game",
+        "Visualization Tool",
+        "App"
+      ],
+      "noveltyScore": 0.66,
+      "feasibilityScore": 0.85
+    },
+    {
+      "id": "66164759-4097-401c-89b9-79aea1be96ae",
+      "atomIds": [
+        "status_signaling",
+        "ambient_computing"
+      ],
+      "title": "Silent Signaling",
+      "pitch": "Status indicators that are only visible to specific sensors.",
+      "whyItWorks": "Wearables that emit infrared or RF signals indicating professional or social status, readable only by augmented reality glasses or smart environments. It creates an invisible layer of social hierarchy.",
+      "tags": [
+        "wearables",
+        "social",
+        "ar"
+      ],
+      "possibleForms": [
+        "Hardware Concept",
+        "Fashion Tech",
+        "Sci-Fi Pitch"
+      ],
+      "noveltyScore": 0.93,
+      "feasibilityScore": 0.42
+    },
+    {
+      "id": "38e849c6-cad1-4725-92f2-f0c9de4f953f",
+      "atomIds": [
+        "pay_it_forward",
+        "belonging"
+      ],
+      "title": "Pay It Forward Protocol",
+      "pitch": "A social network built entirely on giving gifts.",
+      "whyItWorks": "You cannot post about yourself. You can only post when you are gifting a digital or physical item to someone else in the network. It enforces belonging through continuous generosity.",
+      "tags": [
+        "social",
+        "community",
+        "app"
+      ],
+      "possibleForms": [
+        "Social Network",
+        "Community App",
+        "Movement"
+      ],
+      "noveltyScore": 0.74,
+      "feasibilityScore": 0.84
+    },
+    {
+      "id": "e01cae27-3789-40b0-8aa6-5c3cd060e6bd",
+      "atomIds": [
+        "urban_noise",
+        "geometric_patterns"
+      ],
+      "title": "Geometry of Noise",
+      "pitch": "Visualizing city soundscapes as generative architecture.",
+      "whyItWorks": "A tool that takes live audio feeds from city intersections and translates the frequency and volume into complex, shifting geometric patterns, turning pollution into art.",
+      "tags": [
+        "art",
+        "data",
+        "city"
+      ],
+      "possibleForms": [
+        "Data Viz",
+        "Public Art",
+        "App"
+      ],
+      "noveltyScore": 0.69,
+      "feasibilityScore": 0.98
+    },
+    {
+      "id": "161a891c-5031-429b-9a39-9dc43993da54",
+      "atomIds": [
+        "fragmented_identity",
+        "ephemeral"
+      ],
+      "title": "The Ephemeral Self",
+      "pitch": "Social media profiles that delete themselves every 24 hours.",
+      "whyItWorks": "To relieve the pressure of maintaining a permanent digital identity, users create a completely new profile, avatar, and persona every day. Yesterday's identity is permanently erased.",
+      "tags": [
+        "social",
+        "psychology",
+        "app"
+      ],
+      "possibleForms": [
+        "Social App",
+        "Art Project",
+        "Mental Health Tool"
+      ],
+      "noveltyScore": 0.75,
+      "feasibilityScore": 0.9
+    },
+    {
+      "id": "b6b071b4-46a5-49a4-b51f-3972afdec158",
+      "atomIds": [
+        "data_dividend",
+        "collective_intelligence"
+      ],
+      "title": "Data Strike",
+      "pitch": "A coordinated withholding of user data to negotiate dividends.",
+      "whyItWorks": "A browser extension that pools users together. When a threshold is met, the extension collectively blocks all data sharing with a specific platform until the platform agrees to pay a data dividend.",
+      "tags": [
+        "privacy",
+        "tech",
+        "activism"
+      ],
+      "possibleForms": [
+        "Activism Tool",
+        "Browser Extension",
+        "DAO"
+      ],
+      "noveltyScore": 0.89,
+      "feasibilityScore": 0.68
+    }
+  ]
+}
