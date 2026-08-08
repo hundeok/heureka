@@ -95,15 +95,21 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Save Idea'));
+    expect(find.byKey(const Key('discovery-title')), findsOneWidget);
+    expect(find.byKey(const Key('discovery-pitch')), findsOneWidget);
+    expect(find.byKey(const Key('discovery-why')), findsOneWidget);
+    final saveButton = find.byKey(const Key('save-discovery'));
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(container.read(universeSessionProvider).currentDiscovery, isNull);
+    await tester.pump(const Duration(seconds: 5));
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Constellation'), findsOneWidget);
+    expect(find.text('CONSTELLATION'), findsOneWidget);
     expect(find.text('Organic Displays'), findsOneWidget);
   });
 }

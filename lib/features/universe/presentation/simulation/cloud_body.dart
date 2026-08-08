@@ -12,11 +12,15 @@ class CloudBody {
     this.scale = 1.0,
     this.isDragging = false,
     this.isRemoving = false,
+    this.categoryIndex = 0,
+    this.rarityLevel = 0,
   });
 
   final String id;
   final String atomId;
   final String label;
+  final int categoryIndex;
+  final int rarityLevel;
 
   Offset position;
   Offset velocity;

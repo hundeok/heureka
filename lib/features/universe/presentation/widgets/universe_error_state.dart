@@ -1,36 +1,42 @@
 import 'package:flutter/material.dart';
-import '../../../../core/errors/app_failure.dart';
+
+import '../../../../app/theme/universe_theme.dart';
 
 class UniverseErrorState extends StatelessWidget {
-  const UniverseErrorState({super.key, required this.error});
+  const UniverseErrorState({super.key, required this.onRetry});
 
-  final Object error;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: Colors.white70, size: 48),
-            const SizedBox(height: 16),
+            const Icon(
+              Icons.cloud_off_outlined,
+              color: HeurekaTokens.inkSoft,
+              size: 38,
+            ),
+            const SizedBox(height: 18),
             const Text(
-              'Failed to awaken universe.',
-              style: TextStyle(color: Colors.white, fontSize: 18),
+              'The sky went quiet.',
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
-            Text(
-              error is AppFailure
-                  ? (error as AppFailure).message
-                  : 'Please restart the app and try again.',
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+            const Text(
+              'We could not gather your thoughts. Try opening the sky again.',
               textAlign: TextAlign.center,
+              style: TextStyle(color: HeurekaTokens.inkSoft, height: 1.45),
             ),
+            const SizedBox(height: 16),
+            TextButton(onPressed: onRetry, child: const Text('Try again')),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

@@ -17,9 +17,13 @@ class UniversePainter extends CustomPainter {
 
     _bgPaint = Paint()..style = PaintingStyle.fill;
 
+    _atmospherePaint = Paint()
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 45);
+
     _cloudPaint = Paint()
       ..color = theme.cloudFillColors.first
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10.0);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
 
     _corePaint = Paint()
       ..color = theme.cloudFillColors.last
@@ -35,6 +39,7 @@ class UniversePainter extends CustomPainter {
   final UniverseThemeData theme;
   late final Paint _linePaint;
   late final Paint _bgPaint;
+  late final Paint _atmospherePaint;
 
   late final Paint _cloudPaint;
   late final Paint _corePaint;
@@ -47,9 +52,28 @@ class UniversePainter extends CustomPainter {
     // 1. Draw Background
     _bgPaint.shader = theme.backgroundGradient.createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, _bgPaint);
+    _atmospherePaint.color = theme.horizonColor.withValues(alpha: 0.42);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.5, size.height * 0.78),
+        width: size.width * 1.35,
+        height: size.height * 0.26,
+      ),
+      _atmospherePaint,
+    );
+    _atmospherePaint.color = theme.atmosphereColor.withValues(alpha: 0.08);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.16, size.height * 0.28),
+        width: size.width * 0.72,
+        height: size.height * 0.18,
+      ),
+      _atmospherePaint,
+    );
 
     // 2. Draw Edges
     // Using pre-computed activeEdgePairs from the simulation.
+    final denseGraph = simulation.bodies.length > 24;
     for (final edgeKey in simulation.activeEdgePairs) {
       final parts = edgeKey.split('::');
       if (parts.length != 2) continue;
@@ -61,6 +85,12 @@ class UniversePainter extends CustomPainter {
         final selected =
             body1.atomId == simulation.selectedAtomId ||
             body2.atomId == simulation.selectedAtomId;
+        if (denseGraph && !selected) {
+          if (simulation.selectedAtomId != null ||
+              edgeKey.hashCode.abs() % 4 != 0) {
+            continue;
+          }
+        }
         _linePaint
           ..color = selected
               ? theme.selectedGlowColor.withValues(alpha: 0.52)
@@ -81,9 +111,13 @@ class UniversePainter extends CustomPainter {
 
       if (currentOpacity <= 0) continue;
 
-      _cloudPaint.color = theme.cloudFillColors.first.withValues(
-        alpha: currentOpacity,
-      );
+      final tint =
+          theme.categoryTints[body.categoryIndex % theme.categoryTints.length];
+      _cloudPaint.color = Color.lerp(
+        theme.cloudFillColors.first,
+        tint,
+        0.1,
+      )!.withValues(alpha: currentOpacity);
       if (body.atomId == simulation.selectedAtomId) {
         _selectedPaint.color = theme.selectedGlowColor.withValues(
           alpha: currentOpacity * 0.42,
@@ -94,21 +128,52 @@ class UniversePainter extends CustomPainter {
           _selectedPaint,
         );
       }
-      canvas.drawCircle(body.position, body.radius * body.scale, _cloudPaint);
+      final lobeAngle = (body.id.hashCode % 24 - 12) * pi / 180;
+      final horizontal = Offset(cos(lobeAngle), sin(lobeAngle));
+      final vertical = Offset(-horizontal.dy, horizontal.dx);
+      canvas.drawCircle(
+        body.position - horizontal * body.radius * body.scale * 0.46,
+        body.radius * body.scale * 0.68,
+        _cloudPaint,
+      );
+      canvas.drawCircle(
+        body.position + horizontal * body.radius * body.scale * 0.48,
+        body.radius * body.scale * 0.61,
+        _cloudPaint,
+      );
+      canvas.drawCircle(
+        body.position - vertical * body.radius * body.scale * 0.30,
+        body.radius * body.scale * 0.72,
+        _cloudPaint,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: body.position + vertical * body.radius * body.scale * 0.14,
+          width: body.radius * body.scale * 1.72,
+          height: body.radius * body.scale * 1.08,
+        ),
+        _cloudPaint,
+      );
 
-      final lobeRadius = body.radius * body.scale * 0.58;
-      final lobeAngle = (body.id.hashCode % 360) * pi / 180;
-      final lobeOffset = body.radius * body.scale * 0.42;
-      canvas.drawCircle(
-        body.position + Offset(cos(lobeAngle), sin(lobeAngle)) * lobeOffset,
-        lobeRadius,
-        _cloudPaint,
-      );
-      canvas.drawCircle(
-        body.position - Offset(cos(lobeAngle), sin(lobeAngle)) * lobeOffset,
-        lobeRadius * 0.86,
-        _cloudPaint,
-      );
+      if (body.rarityLevel > 0) {
+        final rarityPaint = _linePaint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = body.rarityLevel == 2 ? 1.5 : 0.8
+          ..color = theme.rareParticleStyle.withValues(
+            alpha: currentOpacity * (body.rarityLevel == 2 ? 0.55 : 0.28),
+          );
+        canvas.drawArc(
+          Rect.fromCircle(
+            center: body.position,
+            radius: body.radius * body.scale * 0.9,
+          ),
+          -pi * 0.9,
+          pi * 0.5,
+          false,
+          rarityPaint,
+        );
+        _linePaint.style = PaintingStyle.stroke;
+      }
 
       _corePaint.color = theme.cloudFillColors.last.withValues(
         alpha: currentOpacity,
@@ -126,7 +191,7 @@ class UniversePainter extends CustomPainter {
           text: body.label,
           style: TextStyle(
             color: theme.textColor,
-            fontSize: 14.0,
+            fontSize: 12.5,
             fontWeight: FontWeight.w600,
           ),
         );
@@ -135,7 +200,7 @@ class UniversePainter extends CustomPainter {
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.center,
         );
-        textPainter.layout(maxWidth: body.radius * 2);
+        textPainter.layout(maxWidth: body.radius * 2.35);
         _textPainters[body.label] = textPainter;
       }
 

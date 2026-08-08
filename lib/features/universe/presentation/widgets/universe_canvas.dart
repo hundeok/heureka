@@ -87,6 +87,9 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           atomId: atom.id,
           label: atom.label,
           position: position,
+          radius: 47 + atom.rarity.index * 3,
+          categoryIndex: atom.category.index,
+          rarityLevel: atom.rarity.index,
         ),
       );
       initialAtomIds.add(atom.id);
@@ -132,6 +135,9 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           label: atom.label,
           position: origin + outward * distance,
           velocity: outward * _simulation.tuning.spawnOutwardSpeed,
+          radius: 47 + atom.rarity.index * 3,
+          categoryIndex: atom.category.index,
+          rarityLevel: atom.rarity.index,
         ),
       );
     }
@@ -312,7 +318,9 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
               const UniverseLoadingShell(),
             ],
           ),
-          error: (error, stack) => UniverseErrorState(error: error),
+          error: (error, stack) => UniverseErrorState(
+            onRetry: () => ref.invalidate(universePackProvider),
+          ),
           data: (pack) {
             _spawnInitialAtoms(pack, size);
             return GestureDetector(
