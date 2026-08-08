@@ -14,11 +14,7 @@ enum IdeaCategory {
   constraint,
 }
 
-enum AtomRarity {
-  common,
-  rare,
-  legendary,
-}
+enum AtomRarity { common, rare, legendary }
 
 class IdeaAtom extends Equatable {
   const IdeaAtom({
@@ -73,15 +69,15 @@ class IdeaAtom extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        label,
-        summary,
-        category,
-        sourceName,
-        sourceUrl,
-        tags,
-        relatedAtomIds,
-        rarity,
-        novelty,
-      ];
+    id,
+    label,
+    summary,
+    category,
+    sourceName,
+    sourceUrl,
+    tags,
+    relatedAtomIds,
+    rarity,
+    novelty,
+  ];
 }

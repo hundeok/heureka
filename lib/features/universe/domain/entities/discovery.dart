@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-
 class Discovery extends Equatable {
   const Discovery({
     required this.id,
@@ -50,14 +49,14 @@ class Discovery extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        atomIds,
-        title,
-        pitch,
-        whyItWorks,
-        tags,
-        possibleForms,
-        noveltyScore,
-        feasibilityScore,
-      ];
+    id,
+    atomIds,
+    title,
+    pitch,
+    whyItWorks,
+    tags,
+    possibleForms,
+    noveltyScore,
+    feasibilityScore,
+  ];
 }

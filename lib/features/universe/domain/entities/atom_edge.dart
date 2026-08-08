@@ -11,10 +11,7 @@ enum AtomRelationType {
   reflects,
 }
 
-enum EdgeDirectionality {
-  directed,
-  bidirectional,
-}
+enum EdgeDirectionality { directed, bidirectional }
 
 class AtomEdge extends Equatable {
   const AtomEdge({
@@ -49,10 +46,10 @@ class AtomEdge extends Equatable {
 
   @override
   List<Object?> get props => [
-        sourceAtomId,
-        targetAtomId,
-        type,
-        directionality,
-        weight,
-      ];
+    sourceAtomId,
+    targetAtomId,
+    type,
+    directionality,
+    weight,
+  ];
 }

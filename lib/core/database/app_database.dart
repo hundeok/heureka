@@ -8,6 +8,8 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  AppDatabase.forTesting(super.executor);
+
   @override
   int get schemaVersion => 2;
 
@@ -19,13 +21,11 @@ class AppDatabase extends _$AppDatabase {
       },
       onUpgrade: (Migrator m, int from, int to) async {
         if (from < 2) {
-          // Schema v2 migration: we might have added new columns or dropped things.
-          // For now, if we drop tables or re-create, we can just let it create missing ones,
-          // but since it's just an MVP upgrade, we can drop and recreate all if needed,
-          // or run specific alters. Since it's MVP, clearing might be acceptable if strictly needed,
-          // but standard is just empty block if tables haven't changed structurally in DB.
-          // The instruction says "Database Migration Strategy". 
-          // Let's assume no structural changes in DB columns yet, just version bump for safety.
+          // The archived v1 generated schema in heureka_full_review.txt contains
+          // exactly the same columns and serialization as v2. Version 2 was a
+          // metadata-only bump, so preserving every row requires no SQL changes.
+          // test/constellation_repository_test.dart creates that v1 schema and
+          // proves it remains readable after this upgrade.
         }
       },
     );

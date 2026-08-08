@@ -44,12 +44,12 @@ class UniversePack extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        description,
-        version,
-        atoms,
-        edges,
-        discoveries,
-      ];
+    id,
+    name,
+    description,
+    version,
+    atoms,
+    edges,
+    discoveries,
+  ];
 }

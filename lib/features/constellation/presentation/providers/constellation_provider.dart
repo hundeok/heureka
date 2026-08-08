@@ -4,7 +4,9 @@ import '../../data/repositories/constellation_repository_impl.dart';
 import '../../domain/repositories/constellation_repository.dart';
 import '../../../universe/domain/entities/discovery.dart';
 
-final constellationRepositoryProvider = Provider<ConstellationRepository>((ref) {
+final constellationRepositoryProvider = Provider<ConstellationRepository>((
+  ref,
+) {
   final db = ref.watch(databaseProvider);
   return ConstellationRepositoryImpl(db);
 });

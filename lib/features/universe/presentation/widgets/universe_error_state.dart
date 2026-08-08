@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../../core/errors/app_failure.dart';
 
 class UniverseErrorState extends StatelessWidget {
   const UniverseErrorState({super.key, required this.error});
-  
+
   final Object error;
 
   @override
@@ -21,7 +22,9 @@ class UniverseErrorState extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              error.toString(),
+              error is AppFailure
+                  ? (error as AppFailure).message
+                  : 'Please restart the app and try again.',
               style: const TextStyle(color: Colors.white54, fontSize: 12),
               textAlign: TextAlign.center,
             ),

@@ -6,7 +6,7 @@ class SavedAtoms extends Table {
   TextColumn get summary => text()();
   TextColumn get category => text()();
   TextColumn get rarity => text()();
-  
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -22,7 +22,7 @@ class SavedDiscoveries extends Table {
   RealColumn get noveltyScore => real()();
   RealColumn get feasibilityScore => real()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-  
+
   @override
   Set<Column> get primaryKey => {id};
 }

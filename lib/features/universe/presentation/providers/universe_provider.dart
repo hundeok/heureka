@@ -66,9 +66,32 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
     final updated = Set<String>.from(state.visibleAtomIds)..remove(id);
     state = state.copyWith(visibleAtomIds: updated);
   }
-  
+
   void setVisibleAtoms(Set<String> ids) {
     state = state.copyWith(visibleAtomIds: ids);
+  }
+
+  Set<String> expandFrom(String atomId, {int limit = 2}) {
+    final repository = ref.read(universeRepositoryProvider);
+    final candidates = repository
+        .strongestNeighbors(atomId, limit: 1000)
+        .where((atom) => !state.visibleAtomIds.contains(atom.id))
+        .take(limit)
+        .map((atom) => atom.id)
+        .toSet();
+    state = state.copyWith(
+      selectedAtomId: atomId,
+      visibleAtomIds: {...state.visibleAtomIds, ...candidates},
+    );
+    return candidates;
+  }
+
+  Discovery? resolveCollision(String firstAtomId, String secondAtomId) {
+    final discovery = ref
+        .read(universeRepositoryProvider)
+        .findDiscovery(firstAtomId, secondAtomId);
+    if (discovery != null) setCurrentDiscovery(discovery);
+    return discovery;
   }
 
   void setCurrentDiscovery(Discovery discovery) {
@@ -86,6 +109,7 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
   }
 }
 
-final universeSessionProvider = NotifierProvider<UniverseSessionController, UniverseSessionState>(() {
-  return UniverseSessionController();
-});
+final universeSessionProvider =
+    NotifierProvider<UniverseSessionController, UniverseSessionState>(() {
+      return UniverseSessionController();
+    });

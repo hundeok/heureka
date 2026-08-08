@@ -1,7 +1,26 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
-import 'package:heureka/features/universe/presentation/simulation/universe_simulation.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:heureka/features/universe/presentation/simulation/cloud_body.dart';
+import 'package:heureka/features/universe/presentation/simulation/universe_simulation.dart';
+
+CloudBody body(
+  String id,
+  Offset position, {
+  Offset velocity = Offset.zero,
+  bool dragging = false,
+  double recentRelease = 0,
+}) {
+  final result = CloudBody(
+    id: id,
+    atomId: id,
+    label: id,
+    position: position,
+    velocity: velocity,
+    isDragging: dragging,
+  );
+  result.recentReleaseTimer = recentRelease;
+  return result;
+}
 
 void main() {
   group('UniverseSimulation', () {
@@ -14,79 +33,162 @@ void main() {
       collisions = [];
       simulation = UniverseSimulation(
         screenSize: const Size(400, 800),
-        onBodyRemoved: (id) => removedBodies.add(id),
-        onCollision: (event) => collisions.add(event),
+        onBodyRemoved: removedBodies.add,
+        onCollision: collisions.add,
       );
     });
 
-    test('addBody adds a body and rebuilds indexes', () {
-      simulation.addBody(CloudBody(id: '1', atomId: 'a1', label: 'A', position: Offset.zero));
-      expect(simulation.bodies.length, 1);
-      expect(simulation.bodyById['1'], isNotNull);
-      expect(simulation.bodyByAtomId['a1']?.length, 1);
+    test('addBody indexes bodies and active semantic relations', () {
+      simulation.setVisibleRelationPairs({'a::b'});
+      simulation.addBody(body('a', const Offset(100, 100)));
+      simulation.addBody(body('b', const Offset(300, 100)));
+
+      expect(simulation.bodyById['a'], isNotNull);
+      expect(simulation.activeEdgePairs, {'a::b'});
     });
 
-    test('update dt applies physics and boundary constraints', () {
-      final body = CloudBody(id: '1', atomId: 'a1', label: 'A', position: const Offset(10, 10));
-      // Give it velocity towards top-left to trigger boundary
-      body.velocity = const Offset(-500, -500);
-      simulation.addBody(body);
+    test('passive or held overlap does not fuse', () {
+      simulation.addBody(body('a', const Offset(100, 100)));
+      simulation.addBody(body('b', const Offset(160, 100)));
+      simulation.update(0.016);
+      expect(collisions, isEmpty);
 
-      // Simulation tick
-      simulation.update(0.016, {});
-      
-      // Should bounce off padding (radius + 20) = 40 + 20 = 60
-      expect(body.position.dx, greaterThanOrEqualTo(60.0));
-      expect(body.position.dy, greaterThanOrEqualTo(60.0));
-      // Velocity should be reversed
-      expect(body.velocity.dx, greaterThan(0));
-      expect(body.velocity.dy, greaterThan(0));
+      simulation.bodies.first
+        ..isDragging = true
+        ..velocity = Offset.zero
+        ..position = const Offset(100, 100);
+      simulation.bodies.last.position = const Offset(160, 100);
+      simulation.update(0.016);
+      expect(collisions, isEmpty);
     });
 
-    test('removal progress completes and fires callback', () {
-      final body = CloudBody(id: '1', atomId: 'a1', label: 'A', position: const Offset(100, 100));
-      body.isRemoving = true;
-      simulation.addBody(body);
+    test(
+      'closing intentional collision fuses but separating motion does not',
+      () {
+        final first = body(
+          'a',
+          const Offset(100, 100),
+          velocity: const Offset(100, 0),
+          dragging: true,
+        );
+        final second = body('b', const Offset(160, 100));
+        simulation
+          ..addBody(first)
+          ..addBody(second)
+          ..update(0.016);
+        expect(collisions, hasLength(1));
 
-      // Total removal time is 0.5 seconds
-      simulation.update(0.1, {});
-      simulation.update(0.1, {});
-      expect(body.removalProgress, closeTo(0.4, 0.01));
-      expect(simulation.bodies.length, 1);
+        final separatingSimulation = UniverseSimulation(
+          screenSize: const Size(400, 800),
+          onCollision: collisions.add,
+        );
+        separatingSimulation
+          ..addBody(
+            body(
+              'c',
+              const Offset(100, 100),
+              velocity: const Offset(-100, 0),
+              recentRelease: 0.5,
+            ),
+          )
+          ..addBody(body('d', const Offset(160, 100)))
+          ..update(0.016);
+        expect(collisions, hasLength(1));
+      },
+    );
 
-      simulation.update(0.1, {});
-      simulation.update(0.1, {});
-      simulation.update(0.1, {}); // total 0.5
-      expect(simulation.bodies.length, 0);
-      expect(removedBodies, ['a1']);
+    test('pair cooldown suppresses A+B without blocking A+C', () {
+      final first = body(
+        'a',
+        const Offset(100, 100),
+        velocity: const Offset(100, 0),
+        dragging: true,
+      );
+      final second = body('b', const Offset(160, 100));
+      final third = body('c', const Offset(300, 100));
+      simulation
+        ..addBody(first)
+        ..addBody(second)
+        ..addBody(third)
+        ..update(0.016);
+      expect(collisions, hasLength(1));
+      expect(simulation.activePairCooldownCount, 1);
+
+      first
+        ..position = const Offset(100, 100)
+        ..velocity = const Offset(100, 0);
+      second.position = const Offset(300, 100);
+      third.position = const Offset(160, 100);
+      simulation.update(0.016);
+
+      expect(collisions, hasLength(2));
+      expect(collisions.last.bodyB.id, 'c');
     });
 
-    test('flick out triggers removal', () {
-      final body = CloudBody(id: '1', atomId: 'a1', label: 'A', position: const Offset(50, 50));
-      body.velocity = const Offset(-2000, 0); // Fast velocity leftward
-      body.recentReleaseTimer = 0.5; // Simulate recent drop
-      simulation.addBody(body);
-
-      simulation.update(0.016, {});
-      expect(body.isRemoving, isTrue);
+    test('recent release expires deterministically', () {
+      final released = body('a', const Offset(200, 300), recentRelease: 0.05);
+      simulation.addBody(released);
+      simulation.update(0.05);
+      expect(released.recentReleaseTimer, 0);
     });
 
-    test('collision cooldown prevents multiple triggers', () {
-      final bodyA = CloudBody(id: '1', atomId: 'a1', label: 'A', position: const Offset(100, 100));
-      final bodyB = CloudBody(id: '2', atomId: 'a2', label: 'B', position: const Offset(102, 100));
-      
-      bodyA.recentReleaseTimer = 0.5; // One must be active to trigger semantic collision
-      simulation.addBody(bodyA);
-      simulation.addBody(bodyB);
+    test('spawn and removal progress are delta-time based', () {
+      final removing = body('a', const Offset(100, 100));
+      removing.isRemoving = true;
+      simulation.addBody(removing);
 
-      // Tick 1
-      simulation.update(0.016, {});
-      expect(collisions.length, 1);
-      expect(bodyA.collisionCooldown, greaterThan(0));
+      for (var i = 0; i < 5; i++) {
+        simulation.update(0.1);
+      }
 
-      // Tick 2
-      simulation.update(0.016, {});
-      expect(collisions.length, 1, reason: 'Cooldown should prevent multiple collisions');
+      expect(simulation.bodies, isEmpty);
+      expect(removedBodies, ['a']);
+    });
+
+    test('high-speed edge-directed flick starts removal', () {
+      final flicked = body(
+        'a',
+        const Offset(65, 100),
+        velocity: const Offset(-2000, 0),
+        recentRelease: 0.5,
+      );
+      simulation.addBody(flicked);
+      simulation.update(0.016);
+      expect(flicked.isRemoving, isTrue);
+    });
+
+    test('damping is approximately refresh-rate independent', () {
+      double speedAfter(int frames) {
+        final local = UniverseSimulation(screenSize: const Size(5000, 5000));
+        final moving = body(
+          'stable',
+          const Offset(2500, 2500),
+          velocity: const Offset(500, 0),
+        );
+        local.addBody(moving);
+        for (var i = 0; i < frames; i++) {
+          local.update(1 / frames);
+        }
+        return moving.velocity.distance;
+      }
+
+      expect(speedAfter(60), closeTo(speedAfter(120), 1.0));
+    });
+
+    test('bounds remain valid across small, phone, and tablet canvases', () {
+      for (final size in const [
+        Size(60, 60),
+        Size(390, 844),
+        Size(1024, 1366),
+      ]) {
+        final local = UniverseSimulation(screenSize: size);
+        final moving = body('a', const Offset(-10000, 10000));
+        local.addBody(moving);
+        local.moveDraggedBody(moving, const Offset(10000, -10000), Offset.zero);
+
+        expect(moving.position.dx, inInclusiveRange(0, size.width));
+        expect(moving.position.dy, inInclusiveRange(0, size.height));
+      }
     });
   });
 }

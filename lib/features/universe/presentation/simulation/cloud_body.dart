@@ -17,7 +17,7 @@ class CloudBody {
   final String id;
   final String atomId;
   final String label;
-  
+
   Offset position;
   Offset velocity;
   double radius;
@@ -27,13 +27,10 @@ class CloudBody {
   bool isRemoving;
   double spawnProgress = 0.0;
   double removalProgress = 0.0;
-  
+
   // Physics properties
   double mass = 1.0;
-  
-  // Cooldown for collision so we don't trigger 60 times a second
-  double collisionCooldown = 0.0;
-  
+
   bool wasRecentlyDragged = false;
   double recentReleaseTimer = 0.0;
 }

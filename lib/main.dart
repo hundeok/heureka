@@ -4,12 +4,8 @@ import 'app/router/app_router.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  runApp(
-    const ProviderScope(
-      child: HeurekaApp(),
-    ),
-  );
+
+  runApp(const ProviderScope(child: HeurekaApp()));
 }
 
 class HeurekaApp extends StatelessWidget {
@@ -19,10 +15,7 @@ class HeurekaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'HEUREKA',
-      theme: ThemeData(
-        useMaterial3: true,
-
-      ),
+      theme: ThemeData(useMaterial3: true),
       routerConfig: appRouter,
       debugShowCheckedModeBanner: false,
     );

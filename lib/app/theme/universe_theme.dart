@@ -28,15 +28,9 @@ class UniverseThemeData {
     backgroundGradient: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [
-        Color(0xFFE3F2FD),
-        Color(0xFFBBDEFB),
-      ],
+      colors: [Color(0xFFE3F2FD), Color(0xFFBBDEFB)],
     ),
-    cloudFillColors: [
-      Color(0x88FFFFFF),
-      Color(0x44FFFFFF),
-    ],
+    cloudFillColors: [Color(0x88FFFFFF), Color(0x44FFFFFF)],
     selectedGlowColor: Color(0xFF64B5F6),
     relationLineColor: Color(0x6664B5F6),
     rareParticleStyle: Color(0xFFFFD54F),
