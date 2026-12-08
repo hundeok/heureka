@@ -1,17 +1,74 @@
-# heureka
+# HEUREKA
 
-A new Flutter project.
+> **Play First, Produce Later.**
+>
+> A living universe where ideas collide — a mobile-first creativity game built with Flutter.
 
-## Getting Started
+HEUREKA turns fragments of human desire, technology, culture, science, and design into floating **Idea Clouds**. Instead of asking you to write prompts or manage tasks, you simply wander, touch to expand related thoughts, drag and collide clouds to spark unexpected discoveries, and keep the ones worth building in your **Constellation**.
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+## Current Status
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+| Field | Value |
+| :--- | :--- |
+| **Latest Completed Pass** | Pass 5 — Physics / Spatial Engine V2 (`61239b5`) |
+| **Next Active Pass** | **Pass 6 — Data Architecture v2** |
+| **Stage** | Stage 1 — Thought Playground (Local MVP) |
+| **Bundled Dataset** | `assets/data/universe_pack_v1.json` (36 atoms, 77 edges, 19 discoveries) |
+| **Persistence** | Drift SQLite (`schemaVersion = 2`, v1→v2 lossless migration verified) |
+| **Automated Tests** | 42 tests across 6 suites (`flutter test`) |
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+---
+
+## Documentation Map (3-Minute Catch-Up Order)
+
+If you are opening this repository fresh (human or AI agent), read these **4 core documents** in order:
+
+1. **[`docs/CURRENT_STATE.md`](./docs/CURRENT_STATE.md)** *(Living)* — Exact codebase map, verified invariants, dataset/test numbers, and honest list of known limitations.
+2. **[`docs/ROADMAP.md`](./docs/ROADMAP.md)** *(Living)* — Complete Pass 0–11+ roadmap, active pass scope, and living-doc update protocol.
+3. **[`docs/ARCHITECTURE_DIRECTIVE.md`](./docs/ARCHITECTURE_DIRECTIVE.md)** — Non-negotiable engineering boundaries (Riverpod↔Simulation split, pure `CustomPainter`, banned legacy packages, Drift migration rules).
+4. **[`docs/PRODUCT_BLUEPRINT.md`](./docs/PRODUCT_BLUEPRINT.md)** — Full product vision, core loop, combination grammar (§10), anti-goals (§25), and Stage 1–7 expansion thesis.
+
+### Historical Pass Reports (Immutable Audit Trail)
+- Pass 0: [`docs/CODEX_TAKEOVER_AUDIT.md`](./docs/CODEX_TAKEOVER_AUDIT.md)
+- Pass 1: [`docs/CODEX_CORE_INTEGRITY_REPORT.md`](./docs/CODEX_CORE_INTEGRITY_REPORT.md)
+- Pass 2: [`docs/CODEX_INTERACTION_POLISH_REPORT.md`](./docs/CODEX_INTERACTION_POLISH_REPORT.md)
+- Pass 3: [`docs/CODEX_VISUAL_UX_POLISH_REPORT.md`](./docs/CODEX_VISUAL_UX_POLISH_REPORT.md)
+- Pass 4: [`docs/CODEX_VISUAL_REFINEMENT_REPORT.md`](./docs/CODEX_VISUAL_REFINEMENT_REPORT.md)
+- Pass 5: [`docs/CODEX_SPATIAL_ENGINE_V2_REPORT.md`](./docs/CODEX_SPATIAL_ENGINE_V2_REPORT.md)
+- Visual snapshots: `docs/screenshots/`
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Flutter SDK (`dart >= 3.12.0 < 4.0.0`, tested with Flutter 3.32.x)
+- Xcode & iOS Simulator (for iOS runs)
+
+### Setup & Verification
+```bash
+# Install dependencies
+flutter pub get
+
+# Regenerate Drift database code (after any table/schema edits)
+dart run build_runner build --delete-conflicting-outputs
+
+# Static analysis & full test suite
+flutter analyze
+flutter test
+```
+
+### Run on iOS Simulator
+```bash
+open -a Simulator
+flutter run
+```
+
+---
+
+## Core Tech Stack & Guardrails
+
+- **Use**: Flutter + Material 3, manual `flutter_riverpod` providers, `go_router`, `drift` local SQLite, single `CustomPainter` (`UniversePainter`), lightweight custom fixed-step simulation (`UniverseSimulation`), manual immutable domain entities (`Equatable` + `copyWith`), Feature-first Clean Architecture.
+- **Never Introduce**: Flame, Forge2D, `glassmorphism`, `vibration`, client-side LLM/Gemini SDKs, per-frame Riverpod emissions, per-cloud `Positioned` widgets, or `paint()` state mutations.
