@@ -12,6 +12,8 @@ class CloudBody {
     this.scale = 1.0,
     this.isDragging = false,
     this.isRemoving = false,
+    this.isSynthesis = false,
+    this.isKept = false,
     this.categoryIndex = 0,
     this.rarityLevel = 0,
   });
@@ -19,6 +21,7 @@ class CloudBody {
   final String id;
   final String atomId;
   final String label;
+  final bool isSynthesis;
   final int categoryIndex;
   final int rarityLevel;
 
@@ -29,6 +32,7 @@ class CloudBody {
   double scale;
   bool isDragging;
   bool isRemoving;
+  bool isKept;
   double spawnProgress = 0.0;
   double removalProgress = 0.0;
   double successPulseRemaining = 0.0;

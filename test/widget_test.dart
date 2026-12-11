@@ -12,105 +12,126 @@ import 'package:heureka/features/universe/presentation/widgets/universe_canvas.d
 import 'package:heureka/main.dart';
 
 void main() {
-  testWidgets('real graph → Discovery → save → Constellation vertical slice', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(800, 1200);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    final database = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(database.close);
+  testWidgets(
+    'real graph → Discovery → Mutate → save → Constellation detail & delete vertical slice',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 1200);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(database)],
-        child: const HeurekaApp(),
-      ),
-    );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    final canvasContext = tester.element(find.byType(UniverseCanvas));
-    final container = ProviderScope.containerOf(canvasContext);
-    for (var attempt = 0; attempt < 10; attempt++) {
-      if (container.read(universeSessionProvider).visibleAtomIds.length == 12) {
-        break;
-      }
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(database)],
+          child: const HeurekaApp(),
+        ),
       );
-      await tester.pump();
-    }
-    expect(find.byType(UniverseCanvas), findsOneWidget);
-
-    final repository = container.read(universeRepositoryProvider);
-    final initialState = container.read(universeSessionProvider);
-    expect(initialState.visibleAtomIds, hasLength(12));
-
-    final pack = await repository.loadDefaultPack();
-    final initialAtoms = (pack.atoms.toList()..shuffle(Random(42)))
-        .take(12)
-        .toList();
-    var expandableIndex = -1;
-    for (var index = 0; index < initialAtoms.length; index++) {
-      final atomId = initialAtoms[index].id;
-      final hasHiddenNeighbor = repository
-          .strongestNeighbors(atomId, limit: 100)
-          .any((atom) => !initialState.visibleAtomIds.contains(atom.id));
-      if (hasHiddenNeighbor) {
-        expandableIndex = index;
-        break;
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      final canvasContext = tester.element(find.byType(UniverseCanvas));
+      final container = ProviderScope.containerOf(canvasContext);
+      for (var attempt = 0; attempt < 10; attempt++) {
+        if (container.read(universeSessionProvider).visibleAtomIds.length ==
+            12) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
       }
-    }
-    expect(expandableIndex, greaterThanOrEqualTo(0));
-    final selectedAtom = initialAtoms[expandableIndex];
-    final paintFinder = find.descendant(
-      of: find.byType(UniverseCanvas),
-      matching: find.byType(CustomPaint),
-    );
-    final placements = SpatialLayout.poissonLike(
-      viewport: tester.getSize(paintFinder),
-      count: 12,
-      seed: 42,
-    );
-    await tester.tapAt(
-      tester.getTopLeft(paintFinder) + placements[expandableIndex],
-    );
-    await tester.pump(const Duration(milliseconds: 20));
-    final expandedState = container.read(universeSessionProvider);
-    expect(expandedState.selectedAtomId, selectedAtom.id);
-    expect(
-      expandedState.visibleAtomIds.length,
-      greaterThan(initialState.visibleAtomIds.length),
-    );
+      expect(find.byType(UniverseCanvas), findsOneWidget);
 
-    container
-        .read(universeSessionProvider.notifier)
-        .resolveCollision('ambient_computing', 'bioluminescence');
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Organic Displays'), findsOneWidget);
-    expect(
-      find.text('Living interfaces that glow based on data.'),
-      findsOneWidget,
-    );
+      final repository = container.read(universeRepositoryProvider);
+      final initialState = container.read(universeSessionProvider);
+      expect(initialState.visibleAtomIds, hasLength(12));
 
-    expect(find.byKey(const Key('discovery-title')), findsOneWidget);
-    expect(find.byKey(const Key('discovery-pitch')), findsOneWidget);
-    expect(find.byKey(const Key('discovery-why')), findsOneWidget);
-    final saveButton = find.byKey(const Key('save-discovery'));
-    await tester.ensureVisible(saveButton);
-    await tester.tap(saveButton);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(container.read(universeSessionProvider).currentDiscovery, isNull);
-    await tester.pump(const Duration(seconds: 5));
+      final pack = await repository.loadDefaultPack();
+      final initialAtoms = (pack.atoms.toList()..shuffle(Random(42)))
+          .take(12)
+          .toList();
+      var expandableIndex = -1;
+      for (var index = 0; index < initialAtoms.length; index++) {
+        final atomId = initialAtoms[index].id;
+        final hasHiddenNeighbor = repository
+            .strongestNeighbors(atomId, limit: 100)
+            .any((atom) => !initialState.visibleAtomIds.contains(atom.id));
+        if (hasHiddenNeighbor) {
+          expandableIndex = index;
+          break;
+        }
+      }
+      expect(expandableIndex, greaterThanOrEqualTo(0));
+      final selectedAtom = initialAtoms[expandableIndex];
+      final paintFinder = find.descendant(
+        of: find.byType(UniverseCanvas),
+        matching: find.byType(CustomPaint),
+      );
+      final placements = SpatialLayout.poissonLike(
+        viewport: tester.getSize(paintFinder),
+        count: 12,
+        seed: 42,
+        topMargin: 150,
+        bottomMargin: 120,
+      );
+      await tester.tapAt(
+        tester.getTopLeft(paintFinder) + placements[expandableIndex],
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+      final expandedState = container.read(universeSessionProvider);
+      expect(expandedState.selectedAtomId, selectedAtom.id);
+      expect(
+        expandedState.visibleAtomIds.length,
+        greaterThan(initialState.visibleAtomIds.length),
+      );
 
-    await tester.tap(find.byKey(const Key('constellation-control')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('CONSTELLATION'), findsOneWidget);
-    expect(find.text('Organic Displays'), findsOneWidget);
-  });
+      // Trigger curated Tier-1 discovery
+      container
+          .read(universeSessionProvider.notifier)
+          .resolveCollision('ambient_computing', 'bioluminescence');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Organic Displays'), findsOneWidget);
+      expect(find.byKey(const Key('send-to-sky')), findsOneWidget);
+
+      // Mutate in-sheet (Gen 1 -> Gen 2: Desk Tide Vial)
+      final mutateChip = find.byKey(const Key('mutate-chip-smaller'));
+      await tester.ensureVisible(mutateChip);
+      await tester.tap(mutateChip);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Desk Tide Vial'), findsOneWidget);
+      expect(find.byKey(const Key('mutation-back')), findsOneWidget);
+
+      // Save mutated discovery (persists both root & child lineage)
+      final saveButton = find.byKey(const Key('save-discovery'));
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(container.read(universeSessionProvider).currentDiscovery, isNull);
+      await tester.pump(const Duration(seconds: 5));
+
+      // Navigate to Constellation and verify saved mutation + Idea DNA detail + delete
+      await tester.tap(find.byKey(const Key('constellation-control')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('CONSTELLATION'), findsOneWidget);
+      expect(find.text('Desk Tide Vial'), findsOneWidget);
+
+      await tester.tap(find.text('Desk Tide Vial'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('detail-title')), findsOneWidget);
+      expect(find.text('IDEA DNA'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('delete-discovery')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Desk Tide Vial'), findsNothing);
+    },
+  );
 }

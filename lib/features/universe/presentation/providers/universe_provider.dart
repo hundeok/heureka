@@ -6,9 +6,15 @@ import '../../domain/entities/discovery.dart';
 import '../../domain/entities/pack_manifest.dart';
 import '../../domain/entities/universe_pack.dart';
 import '../../domain/repositories/universe_repository.dart';
+import '../../domain/services/collision_grammar_resolver.dart';
+import '../../domain/services/taste_profile_tracker.dart';
 
 final universeRepositoryProvider = Provider<UniverseRepository>((ref) {
   return UniverseRepositoryImpl();
+});
+
+final tasteTrackerProvider = Provider<UserTasteTracker>((ref) {
+  return UserTasteTracker();
 });
 
 class ActivePackIdController extends Notifier<String?> {
@@ -39,19 +45,34 @@ final universePackProvider = FutureProvider<UniversePack>((ref) {
 });
 
 class UniverseSessionState {
-  final Set<String> visibleAtomIds;
-  final String? selectedAtomId;
-  final Discovery? currentDiscovery;
-  final UniverseThemeData activeTheme;
-  final int sessionSeed;
-
   UniverseSessionState({
     required this.visibleAtomIds,
     this.selectedAtomId,
     this.currentDiscovery,
     required this.activeTheme,
     required this.sessionSeed,
+    this.synthesisClouds = const {},
+    this.recencyOrder = const [],
+    this.keptAtomIds = const {},
+    this.maxVisibleClouds = 24,
   });
+
+  static const String synthesisPrefix = 'synth::';
+
+  final Set<String> visibleAtomIds;
+  final String? selectedAtomId;
+  final Discovery? currentDiscovery;
+  final UniverseThemeData activeTheme;
+  final int sessionSeed;
+  final Map<String, Discovery> synthesisClouds;
+  final List<String> recencyOrder;
+  final Set<String> keptAtomIds;
+  final int maxVisibleClouds;
+
+  static String synthesisCloudId(String discoveryId) =>
+      '$synthesisPrefix$discoveryId';
+
+  static bool isSynthesisCloudId(String id) => id.startsWith(synthesisPrefix);
 
   UniverseSessionState copyWith({
     Set<String>? visibleAtomIds,
@@ -59,6 +80,10 @@ class UniverseSessionState {
     Discovery? currentDiscovery,
     UniverseThemeData? activeTheme,
     int? sessionSeed,
+    Map<String, Discovery>? synthesisClouds,
+    List<String>? recencyOrder,
+    Set<String>? keptAtomIds,
+    int? maxVisibleClouds,
   }) {
     return UniverseSessionState(
       visibleAtomIds: visibleAtomIds ?? this.visibleAtomIds,
@@ -66,55 +91,192 @@ class UniverseSessionState {
       currentDiscovery: currentDiscovery ?? this.currentDiscovery,
       activeTheme: activeTheme ?? this.activeTheme,
       sessionSeed: sessionSeed ?? this.sessionSeed,
+      synthesisClouds: synthesisClouds ?? this.synthesisClouds,
+      recencyOrder: recencyOrder ?? this.recencyOrder,
+      keptAtomIds: keptAtomIds ?? this.keptAtomIds,
+      maxVisibleClouds: maxVisibleClouds ?? this.maxVisibleClouds,
     );
   }
 }
 
 class UniverseSessionController extends Notifier<UniverseSessionState> {
+  static const CollisionGrammarResolver _recursiveResolver =
+      CollisionGrammarResolver();
+
   @override
   UniverseSessionState build() {
     return UniverseSessionState(
-      visibleAtomIds: {},
+      visibleAtomIds: const {},
       activeTheme: UniverseThemeData.sky,
       sessionSeed: 42,
     );
   }
 
+  void setWindowCapacity(int maxClouds) {
+    final clamped = maxClouds.clamp(12, 60);
+    if (state.maxVisibleClouds == clamped) return;
+    state = state.copyWith(maxVisibleClouds: clamped);
+  }
+
+  void setKeptAtoms(Set<String> keptAtomIds) {
+    state = state.copyWith(keptAtomIds: Set<String>.unmodifiable(keptAtomIds));
+  }
+
   void addVisibleAtoms(Set<String> newIds) {
-    state = state.copyWith(
-      visibleAtomIds: {...state.visibleAtomIds, ...newIds},
+    final nextVisible = {...state.visibleAtomIds, ...newIds};
+    final nextRecency = _touchRecency(state.recencyOrder, newIds);
+    state = _applySlidingWindow(
+      state.copyWith(visibleAtomIds: nextVisible, recencyOrder: nextRecency),
+      protectedIds: newIds,
     );
   }
 
   void removeVisibleAtom(String id) {
-    final updated = Set<String>.from(state.visibleAtomIds)..remove(id);
-    state = state.copyWith(visibleAtomIds: updated);
+    final atom = ref.read(universeRepositoryProvider).atomById(id);
+    if (atom != null) {
+      ref.read(tasteTrackerProvider).recordFlick(atom);
+    }
+    final updatedVisible = Set<String>.from(state.visibleAtomIds)..remove(id);
+    final updatedRecency = state.recencyOrder.where((e) => e != id).toList();
+    final updatedSynthesis = Map<String, Discovery>.from(state.synthesisClouds)
+      ..remove(id);
+    state = state.copyWith(
+      visibleAtomIds: updatedVisible,
+      recencyOrder: updatedRecency,
+      synthesisClouds: updatedSynthesis,
+    );
   }
 
   void setVisibleAtoms(Set<String> ids) {
-    state = state.copyWith(visibleAtomIds: ids);
+    state = state.copyWith(
+      visibleAtomIds: Set<String>.unmodifiable(ids),
+      recencyOrder: ids.toList(growable: false),
+    );
   }
 
   Set<String> expandFrom(String atomId, {int limit = 2}) {
     final repository = ref.read(universeRepositoryProvider);
-    final candidates = repository
-        .strongestNeighbors(atomId, limit: 1000)
-        .where((atom) => !state.visibleAtomIds.contains(atom.id))
-        .take(limit)
-        .map((atom) => atom.id)
-        .toSet();
-    state = state.copyWith(
-      selectedAtomId: atomId,
-      visibleAtomIds: {...state.visibleAtomIds, ...candidates},
+    final taste = ref.read(tasteTrackerProvider);
+    final synthesis = state.synthesisClouds[atomId];
+
+    final candidateIds = <String>[];
+    if (synthesis != null) {
+      for (final constituentId in synthesis.atomIds) {
+        for (final neighbor in repository.strongestNeighbors(
+          constituentId,
+          limit: 6,
+        )) {
+          if (!state.visibleAtomIds.contains(neighbor.id) &&
+              !candidateIds.contains(neighbor.id)) {
+            candidateIds.add(neighbor.id);
+          }
+          if (candidateIds.length >= limit) break;
+        }
+        if (candidateIds.length >= limit) break;
+      }
+    } else {
+      final tapped = repository.atomById(atomId);
+      if (tapped != null) taste.recordTap(tapped);
+      for (final neighbor
+          in repository
+              .strongestNeighbors(atomId, limit: 1000)
+              .where((atom) => !state.visibleAtomIds.contains(atom.id))
+              .take(limit)) {
+        candidateIds.add(neighbor.id);
+      }
+    }
+
+    final candidates = candidateIds.toSet();
+    final nextVisible = {...state.visibleAtomIds, ...candidates};
+    final nextRecency = _touchRecency(state.recencyOrder, {
+      atomId,
+      ...candidates,
+    });
+
+    state = _applySlidingWindow(
+      state.copyWith(
+        selectedAtomId: atomId,
+        visibleAtomIds: nextVisible,
+        recencyOrder: nextRecency,
+      ),
+      protectedIds: {atomId, ...candidates},
     );
     return candidates;
   }
 
+  /// Sends a Discovery back into the Sky as a living Synthesis Cloud so it can
+  /// recursively collide with other clouds (Blueprint §7.3).
+  String sendDiscoveryToSky(Discovery discovery) {
+    final cloudId = UniverseSessionState.synthesisCloudId(discovery.id);
+    final nextSynthesis = Map<String, Discovery>.from(state.synthesisClouds)
+      ..[cloudId] = discovery;
+    final nextVisible = {...state.visibleAtomIds, cloudId};
+    final nextRecency = _touchRecency(state.recencyOrder, {cloudId});
+
+    final baseNext = UniverseSessionState(
+      visibleAtomIds: nextVisible,
+      selectedAtomId: cloudId,
+      activeTheme: state.activeTheme,
+      sessionSeed: state.sessionSeed,
+      synthesisClouds: Map<String, Discovery>.unmodifiable(nextSynthesis),
+      recencyOrder: nextRecency,
+      keptAtomIds: state.keptAtomIds,
+      maxVisibleClouds: state.maxVisibleClouds,
+    );
+    state = _applySlidingWindow(baseNext, protectedIds: {cloudId});
+    return cloudId;
+  }
+
   Discovery? resolveCollision(String firstAtomId, String secondAtomId) {
-    final discovery = ref
-        .read(universeRepositoryProvider)
-        .findDiscovery(firstAtomId, secondAtomId);
-    if (discovery != null) setCurrentDiscovery(discovery);
+    final repository = ref.read(universeRepositoryProvider);
+    final taste = ref.read(tasteTrackerProvider);
+    final synthA = state.synthesisClouds[firstAtomId];
+    final synthB = state.synthesisClouds[secondAtomId];
+
+    Discovery? discovery;
+    if (synthA != null && synthB != null) {
+      discovery = _recursiveResolver.resolveTwoDiscoveries(
+        first: synthA,
+        second: synthB,
+        sourcePackId: repository.activePack?.id,
+      );
+    } else if (synthA != null) {
+      final catalyst = repository.atomById(secondAtomId);
+      if (catalyst != null) {
+        discovery = _recursiveResolver.resolveRecursive(
+          discoveryCloud: synthA,
+          catalyst: catalyst,
+          sourcePackId: repository.activePack?.id,
+        );
+      }
+    } else if (synthB != null) {
+      final catalyst = repository.atomById(firstAtomId);
+      if (catalyst != null) {
+        discovery = _recursiveResolver.resolveRecursive(
+          discoveryCloud: synthB,
+          catalyst: catalyst,
+          sourcePackId: repository.activePack?.id,
+        );
+      }
+    } else {
+      discovery = repository.findDiscovery(firstAtomId, secondAtomId);
+      final atomA = repository.atomById(firstAtomId);
+      final atomB = repository.atomById(secondAtomId);
+      if (atomA != null && atomB != null) {
+        taste.recordCollision(atomA, atomB);
+      }
+    }
+
+    if (discovery != null) {
+      final nextRecency = _touchRecency(state.recencyOrder, {
+        firstAtomId,
+        secondAtomId,
+      });
+      state = state.copyWith(
+        currentDiscovery: discovery,
+        recencyOrder: nextRecency,
+      );
+    }
     return discovery;
   }
 
@@ -128,6 +290,56 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
       selectedAtomId: state.selectedAtomId,
       activeTheme: state.activeTheme,
       sessionSeed: state.sessionSeed,
+      synthesisClouds: state.synthesisClouds,
+      recencyOrder: state.recencyOrder,
+      keptAtomIds: state.keptAtomIds,
+      maxVisibleClouds: state.maxVisibleClouds,
+    );
+  }
+
+  List<String> _touchRecency(List<String> current, Iterable<String> touched) {
+    final touchedList = touched.toList(growable: false);
+    final touchedSet = touchedList.toSet();
+    return [...current.where((id) => !touchedSet.contains(id)), ...touchedList];
+  }
+
+  UniverseSessionState _applySlidingWindow(
+    UniverseSessionState candidate, {
+    required Set<String> protectedIds,
+  }) {
+    if (candidate.visibleAtomIds.length <= candidate.maxVisibleClouds) {
+      return candidate;
+    }
+
+    final visible = Set<String>.from(candidate.visibleAtomIds);
+    final synthesis = Map<String, Discovery>.from(candidate.synthesisClouds);
+    final recency = List<String>.from(candidate.recencyOrder);
+
+    final guard = {
+      ...protectedIds,
+      if (candidate.selectedAtomId != null) candidate.selectedAtomId!,
+      ...candidate.keptAtomIds,
+    };
+
+    // First evict oldest non-protected standard atoms; if still over cap,
+    // allow evicting oldest non-protected synthesis clouds too.
+    for (final allowSynthesis in [false, true]) {
+      for (final id in List<String>.from(recency)) {
+        if (visible.length <= candidate.maxVisibleClouds) break;
+        if (guard.contains(id)) continue;
+        if (!allowSynthesis && UniverseSessionState.isSynthesisCloudId(id)) {
+          continue;
+        }
+        visible.remove(id);
+        recency.remove(id);
+        synthesis.remove(id);
+      }
+    }
+
+    return candidate.copyWith(
+      visibleAtomIds: Set<String>.unmodifiable(visible),
+      synthesisClouds: Map<String, Discovery>.unmodifiable(synthesis),
+      recencyOrder: List<String>.unmodifiable(recency),
     );
   }
 }

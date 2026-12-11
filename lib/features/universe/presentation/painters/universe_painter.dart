@@ -1,15 +1,15 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../../app/theme/universe_theme.dart';
 import '../simulation/universe_simulation.dart';
 
-// Moved text cache out to allow reuse across painter instances if needed.
-// For now, it lives in the painter, but we do not clear it on repaint unless explicitly needed.
 class UniversePainter extends CustomPainter {
   UniversePainter({required this.simulation, required this.theme})
-    : super(repaint: simulation) {
+    : _semanticsVersion = simulation.membershipVersion,
+      super(repaint: simulation) {
     _linePaint = Paint()
       ..color = theme.relationLineColor
       ..strokeWidth = 2.0
@@ -33,6 +33,7 @@ class UniversePainter extends CustomPainter {
 
   final UniverseSimulation simulation;
   final UniverseThemeData theme;
+  final int _semanticsVersion;
   late final Paint _linePaint;
   late final Paint _bgPaint;
   late final Paint _atmospherePaint;
@@ -69,7 +70,6 @@ class UniversePainter extends CustomPainter {
     );
 
     // 2. Draw Edges
-    // Using pre-computed activeEdgePairs from the simulation.
     final denseGraph = simulation.bodies.length >= 20;
     for (final edgeKey in simulation.activeEdgePairs) {
       final parts = edgeKey.split('::');
@@ -99,25 +99,28 @@ class UniversePainter extends CustomPainter {
 
     // 3. Draw Cloud Bodies
     for (final body in simulation.bodies) {
-      // Compute visual properties based on progress (read-only)
       final fadeOpacity = body.isRemoving
           ? max(0.0, 1.0 - body.removalProgress)
           : body.spawnProgress;
 
       final currentOpacity = body.opacity * fadeOpacity;
-
       if (currentOpacity <= 0) continue;
 
-      final tint =
-          theme.categoryTints[body.categoryIndex % theme.categoryTints.length];
-      _cloudPaint.color = Color.lerp(
-        theme.cloudFillColors.first,
-        tint,
-        0.07,
-      )!.withValues(alpha: currentOpacity);
-      _cloudShadowPaint.color = theme.cloudShadowColor.withValues(
-        alpha: currentOpacity * 0.24,
-      );
+      final baseFill = body.isSynthesis
+          ? Color.lerp(theme.cloudFillColors.first, HeurekaTokens.warm, 0.16)!
+          : Color.lerp(
+              theme.cloudFillColors.first,
+              theme.categoryTints[body.categoryIndex %
+                  theme.categoryTints.length],
+              0.07,
+            )!;
+      _cloudPaint.color = baseFill.withValues(alpha: currentOpacity);
+      _cloudShadowPaint.color =
+          (body.isSynthesis ? HeurekaTokens.warm : theme.cloudShadowColor)
+              .withValues(
+                alpha: currentOpacity * (body.isSynthesis ? 0.28 : 0.24),
+              );
+
       if (body.atomId == simulation.selectedAtomId) {
         _selectedPaint.color = theme.selectedGlowColor.withValues(
           alpha: currentOpacity * 0.42,
@@ -131,6 +134,7 @@ class UniversePainter extends CustomPainter {
           _selectedPaint,
         );
       }
+
       final cloudPath = _cloudPaths.putIfAbsent(
         body.id,
         () => _buildCloudPath(body.id, body.label),
@@ -144,7 +148,21 @@ class UniversePainter extends CustomPainter {
       canvas.restore();
       canvas.drawPath(cloudPath, _cloudPaint);
 
-      if (body.rarityLevel > 0) {
+      if (body.isSynthesis) {
+        final synthRim = _linePaint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.036
+          ..color = HeurekaTokens.warm.withValues(alpha: currentOpacity * 0.72);
+        canvas.drawPath(cloudPath, synthRim);
+      } else if (body.isKept) {
+        final keptRim = _linePaint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.028
+          ..color = HeurekaTokens.accent.withValues(
+            alpha: currentOpacity * 0.58,
+          );
+        canvas.drawPath(cloudPath, keptRim);
+      } else if (body.rarityLevel > 0) {
         final rarityPaint = _linePaint
           ..style = PaintingStyle.stroke
           ..strokeWidth = body.rarityLevel == 2 ? 0.032 : 0.018
@@ -158,8 +176,8 @@ class UniversePainter extends CustomPainter {
           false,
           rarityPaint,
         );
-        _linePaint.style = PaintingStyle.stroke;
       }
+      _linePaint.style = PaintingStyle.stroke;
 
       canvas.restore();
 
@@ -183,8 +201,6 @@ class UniversePainter extends CustomPainter {
         _textPainters[body.label] = textPainter;
       }
 
-      // Reuse the cached label layout. During the first half of spawn and final
-      // half of removal the label stays hidden instead of allocating per frame.
       if (currentOpacity >= 0.5) {
         final textOffset = Offset(
           body.position.dx - textPainter.width / 2,
@@ -257,7 +273,9 @@ class UniversePainter extends CustomPainter {
               radius: body.radius + 10,
             ),
             properties: SemanticsProperties(
-              label: body.label,
+              label: body.isSynthesis
+                  ? 'Discovery cloud: ${body.label}'
+                  : body.label,
               button: true,
               textDirection: TextDirection.ltr,
             ),
@@ -267,5 +285,8 @@ class UniversePainter extends CustomPainter {
   };
 
   @override
-  bool shouldRebuildSemantics(covariant UniversePainter oldDelegate) => true;
+  bool shouldRebuildSemantics(covariant UniversePainter oldDelegate) {
+    return oldDelegate._semanticsVersion != _semanticsVersion ||
+        oldDelegate.simulation != simulation;
+  }
 }

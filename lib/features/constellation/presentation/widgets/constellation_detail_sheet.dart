@@ -1,0 +1,386 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/providers/feedback_provider.dart';
+import '../../../universe/domain/entities/discovery.dart';
+import '../../../universe/domain/entities/discovery_lineage.dart';
+import '../../../universe/presentation/providers/universe_provider.dart';
+import '../providers/constellation_provider.dart';
+
+class ConstellationDetailSheet extends ConsumerStatefulWidget {
+  const ConstellationDetailSheet({
+    super.key,
+    required this.discovery,
+    required this.onDeleted,
+    required this.onSendToSky,
+  });
+
+  final Discovery discovery;
+  final VoidCallback onDeleted;
+  final ValueChanged<Discovery> onSendToSky;
+
+  @override
+  ConsumerState<ConstellationDetailSheet> createState() =>
+      _ConstellationDetailSheetState();
+}
+
+class _ConstellationDetailSheetState
+    extends ConsumerState<ConstellationDetailSheet> {
+  bool _busy = false;
+
+  Future<void> _delete() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await ref
+        .read(constellationRepositoryProvider)
+        .deleteDiscovery(widget.discovery.id);
+    ref.invalidate(savedDiscoveriesProvider);
+    if (!mounted) return;
+    ref.read(feedbackServiceProvider).grabCloud();
+    Navigator.of(context).pop();
+    widget.onDeleted();
+  }
+
+  Future<void> _mutateAndSave(DiscoveryMutation mutation) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final child = widget.discovery.deriveMutation(mutation);
+    await ref.read(constellationRepositoryProvider).saveDiscovery(child);
+    ref.invalidate(savedDiscoveriesProvider);
+    if (!mounted) return;
+    ref.read(feedbackServiceProvider).mutateIdea();
+    Navigator.of(context).pop();
+  }
+
+  String _originLabel(DiscoveryOriginType origin) {
+    return switch (origin) {
+      DiscoveryOriginType.curated => 'Curated spark',
+      DiscoveryOriginType.synthesized => 'Grammar synthesis',
+      DiscoveryOriginType.mutated => 'Evolved mutation',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final discovery = widget.discovery;
+    final screen = MediaQuery.sizeOf(context);
+    final wide = screen.width >= 700;
+    final repo = ref.read(universeRepositoryProvider);
+    final lineageAsync = ref.watch(discoveryLineageProvider(discovery.id));
+    final ingredientLabels = discovery.atomIds
+        .map((id) => repo.atomById(id)?.label ?? id.replaceAll('_', ' '))
+        .toList(growable: false);
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: wide ? 680 : double.infinity,
+          maxHeight: screen.height * (wide ? 0.86 : 0.92),
+        ),
+        child: Material(
+          color: HeurekaTokens.paper,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(HeurekaTokens.radiusLarge),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                wide ? 48 : 24,
+                12,
+                wide ? 48 : 24,
+                32,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: HeurekaTokens.line,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 16,
+                        color: HeurekaTokens.accent,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${_originLabel(discovery.originType).toUpperCase()} · GEN ${discovery.lineage?.generation ?? 1}',
+                          style: const TextStyle(
+                            color: HeurekaTokens.inkFaint,
+                            fontSize: 11,
+                            letterSpacing: 1.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('delete-discovery'),
+                        tooltip: 'Remove from Constellation',
+                        onPressed: _busy ? null : _delete,
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: HeurekaTokens.inkSoft,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  if (ingredientLabels.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      ingredientLabels.join('  ×  '),
+                      style: const TextStyle(
+                        color: HeurekaTokens.accent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Text(
+                    discovery.title,
+                    key: const Key('detail-title'),
+                    style: TextStyle(
+                      color: HeurekaTokens.ink,
+                      fontSize: wide ? 34 : 28,
+                      height: 1.1,
+                      letterSpacing: -0.7,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    discovery.pitch,
+                    style: const TextStyle(
+                      color: HeurekaTokens.inkSoft,
+                      fontSize: 17.5,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const _DetailSectionLabel('WHY IT HOLDS TOGETHER'),
+                  const SizedBox(height: 8),
+                  Text(
+                    discovery.whyItWorks,
+                    style: const TextStyle(
+                      color: HeurekaTokens.inkSoft,
+                      fontSize: 15,
+                      height: 1.6,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const _DetailSectionLabel('IDEA DNA'),
+                  const SizedBox(height: 10),
+                  lineageAsync.when(
+                    loading: () => const Text(
+                      'Tracing lineage...',
+                      style: TextStyle(
+                        color: HeurekaTokens.inkFaint,
+                        fontSize: 13,
+                      ),
+                    ),
+                    error: (_, _) => const SizedBox.shrink(),
+                    data: (chain) => _LineageTimeline(
+                      discovery: discovery,
+                      chain: chain,
+                      ingredientLabels: ingredientLabels,
+                    ),
+                  ),
+                  if (discovery.mutations.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    const _DetailSectionLabel('EVOLVE FURTHER'),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: discovery.mutations
+                          .map(
+                            (mutation) => ActionChip(
+                              key: Key('detail-mutate-${mutation.axis.name}'),
+                              avatar: const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 15,
+                                color: HeurekaTokens.warm,
+                              ),
+                              label: Text(
+                                mutation.label,
+                                style: const TextStyle(
+                                  color: HeurekaTokens.ink,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              backgroundColor: HeurekaTokens.surface,
+                              side: const BorderSide(color: HeurekaTokens.line),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _mutateAndSave(mutation),
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                  ],
+                  if (discovery.possibleForms.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    const _DetailSectionLabel('POSSIBLE FORMS'),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: discovery.possibleForms
+                          .map((form) => _DetailPill(label: form))
+                          .toList(growable: false),
+                    ),
+                  ],
+                  const SizedBox(height: 28),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const Key('detail-send-to-sky'),
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              Navigator.of(context).pop();
+                              widget.onSendToSky(discovery);
+                            },
+                      icon: const Icon(Icons.cloud_upload_outlined, size: 18),
+                      label: const Text('Return to Sky for New Collisions'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                        backgroundColor: HeurekaTokens.ink,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LineageTimeline extends StatelessWidget {
+  const _LineageTimeline({
+    required this.discovery,
+    required this.chain,
+    required this.ingredientLabels,
+  });
+
+  final Discovery discovery;
+  final List<DiscoveryLineage> chain;
+  final List<String> ingredientLabels;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = <String>[
+      if (ingredientLabels.isNotEmpty) 'Roots: ${ingredientLabels.join(' + ')}',
+      for (final node in chain)
+        node.mutationAxis != null
+            ? 'Gen ${node.generation} · Mutated (${node.mutationAxis!.name})'
+            : 'Gen ${node.generation} · ${node.originType.name}',
+      if (chain.isEmpty)
+        'Gen ${discovery.lineage?.generation ?? 1} · ${discovery.originType.name}',
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: HeurekaTokens.surface,
+        border: Border.all(color: HeurekaTokens.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var index = 0; index < steps.length; index++) ...[
+            Row(
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: index == steps.length - 1
+                        ? HeurekaTokens.warm
+                        : HeurekaTokens.accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    steps[index],
+                    style: const TextStyle(
+                      color: HeurekaTokens.inkSoft,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (index < steps.length - 1) const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailSectionLabel extends StatelessWidget {
+  const _DetailSectionLabel(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => Text(
+    label,
+    style: const TextStyle(
+      color: HeurekaTokens.inkFaint,
+      fontSize: 11,
+      letterSpacing: 1.3,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+}
+
+class _DetailPill extends StatelessWidget {
+  const _DetailPill({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: HeurekaTokens.surface,
+      border: Border.all(color: HeurekaTokens.line),
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(color: HeurekaTokens.inkSoft, fontSize: 12),
+    ),
+  );
+}

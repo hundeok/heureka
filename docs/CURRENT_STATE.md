@@ -2,14 +2,14 @@
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
 > - **Last Updated**: 2026-12-11
-> - **Completed Pass**: **Pass 6 — Data Architecture v2 (Commercial-Grade Hardened)** ([Report](./PASS_6_DATA_ARCHITECTURE_V2_REPORT.md))
-> - **Next Active Pass**: **Pass 7 — Core Loop Completion** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Completed Pass**: **Pass 7 — Core Loop Completion & Living Window** ([Report](./PASS_7_CORE_LOOP_COMPLETION_REPORT.md))
+> - **Next Active Pass**: **Pass 8 — Spatial & Productization Polish** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
 ## 1. Executive Summary
 
-HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). Through Passes 0–6, the application now pairs a proven V2 spatial engine and Sky visual identity with a commercial-grade **Data Architecture v2** — strict zero-lint static analysis (`strict-casts`, `strict-inference`, `strict-raw-types`), a 3-pack manifest (core v2 + Nocturne theme + legacy v1), 198 bespoke non-templated mutations, category-aware 2-tier Blueprint §10 collision resolution verified across all 3,160 pairs, and complete indexed Drift v3 persistence (`SavedAtoms`, `SavedDiscoveries`, `DiscoveryLineages`, `AppPreferences`).
+HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). Through Passes 0–7, the complete Stage 1 local core loop is live and verified: V2 spatial physics with safe-area chrome walls and Living Sliding Window evaporation, manifest-driven multi-pack Data Architecture v2, category-aware 2-tier collision synthesis, recursive Discovery Clouds (`Send to Sky` → Gen 2+ collisions), in-sheet Mutation evolution with Idea DNA lineage, Constellation detail/delete + `Hold — Keep` Saved Atoms orbit, on-device 60/25/15 taste tracking, and unified tactile/sound feedback — all with 0 strict lints and 59 passing tests.
 
 ---
 
@@ -105,15 +105,11 @@ assets/data/
 
 | Item | Impact | Planned Pass |
 | :--- | :--- | :--- |
-| `DiscoverySheet` does not yet render Mutation buttons/flow (domain & 198 mutations ready) | Users cannot yet mutate discoveries in UI | **Pass 7** (Core Loop Completion) |
-| Constellation cards do not yet open detail/Idea DNA sheet or delete (repo ready) | Saved ideas are list-only | **Pass 7** (Core Loop Completion) |
-| No `Hold — Keep` long-press gesture for saving atoms (`SavedAtoms` repo ready) | Partial Blueprint §7.4 | **Pass 7** (Core Loop Completion) |
-| No minimal sound layer (Blueprint §24) | Haptics only, no audio resonance | **Pass 7** (Core Loop Completion) |
-| Top/bottom chrome safe insets apply to placement/anchors, not physics walls (`_applyBounds`) | Dragged/drifted clouds can brush top title or bottom button | **Pass 8** (Spatial & Productization) |
 | Long English labels (e.g., `On-device Voice`) sit tight against cloud edges | Minor visual clipping on long labels | **Pass 8** (Spatial & Productization) |
 | Full-sleep scene still emits `notifyListeners()` while ambient field runs | Idle battery/raster overhead | **Pass 8** (Spatial & Productization) |
 | Launcher icon / native splash source PNGs in `pubspec.yaml` are missing | Blocks release packaging | **Pass 8** (Spatial & Productization) |
-| `/settings` (pack switcher / sound / haptics UI) & `/forge/:discoveryId` are placeholders | Deferred by design (`AppPreferences` repo ready) | **Pass 8** (Settings) / **Pass 11** (Forge) |
+| `/settings` (pack switcher for `pack_core_v2` / `pack_theme_nocturne`, haptics/sound toggles, reset sky) is placeholder | `AppPreferences` & `activePackIdProvider` ready for UI wiring | **Pass 8** (Spatial & Productization) |
+| `/forge/:discoveryId` is an honest `PlaceholderPage` stub | Deferred by design until Stage 5 | **Pass 11** (Forge / MAKE IT) |
 
 ---
 

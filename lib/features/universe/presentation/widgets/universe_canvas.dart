@@ -3,11 +3,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/debug/startup_profile_probe.dart';
+import '../../../../core/providers/feedback_provider.dart';
+import '../../../../core/providers/preferences_provider.dart';
+import '../../../constellation/presentation/providers/constellation_provider.dart';
 import '../../../discovery/presentation/widgets/discovery_sheet.dart';
 import '../../domain/entities/discovery.dart';
 import '../../domain/entities/universe_pack.dart';
@@ -43,6 +45,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   CloudBody? _draggedBody;
   UniversePack? _currentPack;
   bool _discoverySheetOpen = false;
+  int? _configuredWindowCapacity;
   Timer? _fusionPresentationTimer;
 
   @override
@@ -60,29 +63,58 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     _ticker = createTicker(_onTick)..start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       StartupProfileProbe.mark('sky_visible');
+      unawaited(_hydratePreferencesAndKeptAtoms());
     });
   }
 
+  Future<void> _hydratePreferencesAndKeptAtoms() async {
+    if (!mounted) return;
+    try {
+      final prefs = ref.read(appPreferencesRepositoryProvider);
+      final haptics = await prefs.isHapticsEnabled();
+      final sound = await prefs.isSoundEnabled();
+      ref
+          .read(feedbackServiceProvider)
+          .configure(hapticsEnabled: haptics, soundEnabled: sound);
+
+      final savedAtoms = await ref
+          .read(constellationRepositoryProvider)
+          .getSavedAtoms();
+      if (!mounted) return;
+      final keptIds = savedAtoms.map((a) => a.id).toSet();
+      ref.read(universeSessionProvider.notifier).setKeptAtoms(keptIds);
+      _simulation.setKeptAtoms(keptIds);
+    } catch (_) {
+      // Non-fatal: startup continues smoothly with defaults if storage is unavailable.
+    }
+  }
+
   void _handleBodyRemoved(String atomId) {
-    ref.read(universeSessionProvider.notifier).removeVisibleAtom(atomId);
+    if (!mounted) return;
+    final session = ref.read(universeSessionProvider);
+    if (session.visibleAtomIds.contains(atomId)) {
+      ref.read(universeSessionProvider.notifier).removeVisibleAtom(atomId);
+    }
   }
 
   void _spawnInitialAtoms(UniversePack pack, Size canvasSize) {
     _currentPack = pack;
     if (_simulation.bodies.isNotEmpty || canvasSize.isEmpty) return;
 
-    final sessionSeed = ref.read(universeSessionProvider).sessionSeed;
-    final random = Random(sessionSeed);
+    final session = ref.read(universeSessionProvider);
+    final sessionSeed = session.sessionSeed;
     final requestedCount = _initialBodyCount.clamp(1, pack.atoms.length);
-    final initialAtoms = (pack.atoms.toList()..shuffle(random)).take(
-      requestedCount,
-    );
+    final initialAtoms = ref
+        .read(tasteTrackerProvider)
+        .selectBalanced(pack.atoms, count: requestedCount, seed: sessionSeed);
     final initialAtomIds = <String>{};
 
     final placements = SpatialLayout.poissonLike(
       viewport: canvasSize,
       count: requestedCount,
       seed: sessionSeed,
+      topMargin: max(_simulation.safeInsets.top + 36, 150),
+      bottomMargin: max(_simulation.safeInsets.bottom + 36, 120),
     );
     var index = 0;
     for (final atom in initialAtoms) {
@@ -94,6 +126,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           label: atom.label,
           position: position,
           radius: 40 + atom.rarity.index * 3,
+          isKept: session.keptAtomIds.contains(atom.id),
           categoryIndex: atom.category.index,
           rarityLevel: atom.rarity.index,
         ),
@@ -118,8 +151,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     final existingIds = _simulation.bodies.map((body) => body.atomId).toSet();
 
     for (final atomId in session.visibleAtomIds.difference(existingIds)) {
-      final atom = repository.atomById(atomId);
-      if (atom == null) continue;
+      final synthesis = session.synthesisClouds[atomId];
       final anchorBodies = session.selectedAtomId == null
           ? null
           : _simulation.bodyByAtomId[session.selectedAtomId!];
@@ -135,6 +167,25 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           );
       final distance = (anchor?.radius ?? 40) + 80;
       final outward = Offset(cos(angle), sin(angle));
+
+      if (synthesis != null) {
+        _simulation.addBody(
+          CloudBody(
+            id: atomId,
+            atomId: atomId,
+            label: synthesis.title,
+            position: origin + outward * (distance * 0.6),
+            velocity: outward * (_simulation.tuning.spawnOutwardSpeed * 0.8),
+            radius: 46,
+            isSynthesis: true,
+            rarityLevel: 2,
+          ),
+        );
+        continue;
+      }
+
+      final atom = repository.atomById(atomId);
+      if (atom == null) continue;
       _simulation.addBody(
         CloudBody(
           id: atom.id,
@@ -143,6 +194,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           position: origin + outward * distance,
           velocity: outward * _simulation.tuning.spawnOutwardSpeed,
           radius: 40 + atom.rarity.index * 3,
+          isKept: session.keptAtomIds.contains(atom.id),
           categoryIndex: atom.category.index,
           rarityLevel: atom.rarity.index,
         ),
@@ -150,13 +202,29 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     }
 
     for (final body in List<CloudBody>.from(_simulation.bodies)) {
-      if (!session.visibleAtomIds.contains(body.atomId)) {
-        _simulation.removeBody(body.id);
+      if (!session.visibleAtomIds.contains(body.atomId) && !body.isRemoving) {
+        _simulation.beginGracefulRemoval(body.id);
       }
     }
-    _simulation.setVisibleRelationPairs(
+
+    final relationPairs = Set<String>.from(
       repository.visibleRelationPairs(session.visibleAtomIds),
     );
+    // Tether live Synthesis Clouds gently to their visible parent atoms.
+    for (final entry in session.synthesisClouds.entries) {
+      if (!session.visibleAtomIds.contains(entry.key)) continue;
+      for (final constituent in entry.value.atomIds) {
+        if (session.visibleAtomIds.contains(constituent)) {
+          final pair = entry.key.compareTo(constituent) < 0
+              ? '${entry.key}::$constituent'
+              : '$constituent::${entry.key}';
+          relationPairs.add(pair);
+        }
+      }
+    }
+
+    _simulation.setVisibleRelationPairs(relationPairs);
+    _simulation.setKeptAtoms(session.keptAtomIds);
     _simulation.setSelectedAtom(session.selectedAtomId);
   }
 
@@ -178,7 +246,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       successful: discovery != null,
     );
     if (discovery != null) {
-      HapticFeedback.mediumImpact();
+      ref.read(feedbackServiceProvider).collisionSpark();
     }
   }
 
@@ -198,12 +266,66 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
         onSaved: () {
           ref.read(universeSessionProvider.notifier).clearDiscovery();
         },
+        onSendToSky: (sent) {
+          ref.read(universeSessionProvider.notifier).sendDiscoveryToSky(sent);
+        },
       ),
     );
     _discoverySheetOpen = false;
     if (mounted && ref.read(universeSessionProvider).currentDiscovery != null) {
       ref.read(universeSessionProvider.notifier).clearDiscovery();
     }
+  }
+
+  Future<void> _handleLongPressStart(LongPressStartDetails details) async {
+    final body = _findBodyAt(details.localPosition);
+    if (body == null || body.isRemoving) return;
+
+    final session = ref.read(universeSessionProvider);
+    final constellation = ref.read(constellationRepositoryProvider);
+    final feedback = ref.read(feedbackServiceProvider);
+
+    final synthesis = session.synthesisClouds[body.atomId];
+    if (synthesis != null) {
+      await constellation.saveDiscovery(synthesis);
+      ref.invalidate(savedDiscoveriesProvider);
+      feedback.saveDiscovery();
+      _showQuietBanner('Saved "${synthesis.title}" to Constellation');
+      return;
+    }
+
+    final atom = ref.read(universeRepositoryProvider).atomById(body.atomId);
+    if (atom == null) return;
+    final alreadyKept = session.keptAtomIds.contains(atom.id);
+    if (alreadyKept) {
+      await constellation.deleteAtom(atom.id);
+      final updated = Set<String>.from(session.keptAtomIds)..remove(atom.id);
+      ref.read(universeSessionProvider.notifier).setKeptAtoms(updated);
+      ref.invalidate(savedAtomsProvider);
+      feedback.grabCloud();
+      _showQuietBanner('Released "${atom.label}" from orbit');
+    } else {
+      await constellation.saveAtom(atom);
+      final updated = {...session.keptAtomIds, atom.id};
+      ref.read(universeSessionProvider.notifier).setKeptAtoms(updated);
+      ref.invalidate(savedAtomsProvider);
+      ref.read(tasteTrackerProvider).recordSaveOrMutate([atom]);
+      feedback.keepOrbit();
+      _showQuietBanner('Anchored "${atom.label}" in your orbit');
+    }
+  }
+
+  void _showQuietBanner(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(milliseconds: 1600),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   void _onTick(Duration elapsed) {
@@ -245,7 +367,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     body.wasRecentlyDragged = true;
     body.recentReleaseTimer = 0;
     body.velocity = Offset.zero;
-    HapticFeedback.selectionClick();
+    ref.read(feedbackServiceProvider).grabCloud();
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
@@ -282,7 +404,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   void _onTapUp(TapUpDetails details) {
     final body = _findBodyAt(details.localPosition);
     if (body == null) return;
-    HapticFeedback.lightImpact();
+    ref.read(feedbackServiceProvider).tapCloud();
     ref.read(universeSessionProvider.notifier).expandFrom(body.atomId);
   }
 
@@ -290,7 +412,9 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   Widget build(BuildContext context) {
     ref.listen(universeSessionProvider, (previous, next) {
       if (previous?.visibleAtomIds != next.visibleAtomIds ||
-          previous?.selectedAtomId != next.selectedAtomId) {
+          previous?.selectedAtomId != next.selectedAtomId ||
+          previous?.keptAtomIds != next.keptAtomIds ||
+          previous?.synthesisClouds != next.synthesisClouds) {
         _synchronizeMembership(next);
       }
       final discovery = next.currentDiscovery;
@@ -299,7 +423,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
         _fusionPresentationTimer = Timer(
           _simulation.tuning.fusionDuration,
           () => WidgetsBinding.instance.addPostFrameCallback((_) {
-            _showDiscoverySheet(discovery);
+            unawaited(_showDiscoverySheet(discovery));
           }),
         );
       } else if (discovery == null) {
@@ -307,11 +431,28 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       }
     });
 
+    final mediaPadding = MediaQuery.paddingOf(context);
     final packAsync = ref.watch(universePackProvider);
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
         _simulation.screenSize = size;
+        _simulation.safeInsets = EdgeInsets.fromLTRB(
+          mediaPadding.left,
+          mediaPadding.top + 76,
+          mediaPadding.right,
+          mediaPadding.bottom + 76,
+        );
+        final desiredCapacity = size.width >= 700 ? 40 : 24;
+        if (_configuredWindowCapacity != desiredCapacity) {
+          _configuredWindowCapacity = desiredCapacity;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            ref
+                .read(universeSessionProvider.notifier)
+                .setWindowCapacity(desiredCapacity);
+          });
+        }
         return packAsync.when(
           loading: () => Stack(
             children: [
@@ -336,6 +477,8 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
               onPanEnd: _onPanEnd,
               onPanCancel: _onPanCancel,
               onTapUp: _onTapUp,
+              onLongPressStart: (details) =>
+                  unawaited(_handleLongPressStart(details)),
               child: CustomPaint(
                 size: size,
                 painter: UniversePainter(

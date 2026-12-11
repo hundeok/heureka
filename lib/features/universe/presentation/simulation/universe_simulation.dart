@@ -17,12 +17,14 @@ class CollisionEvent {
 class UniverseSimulation extends ChangeNotifier {
   UniverseSimulation({
     required this.screenSize,
+    this.safeInsets = EdgeInsets.zero,
     this.onCollision,
     this.onBodyRemoved,
     this.tuning = defaultInteractionTuning,
   });
 
   Size screenSize;
+  EdgeInsets safeInsets;
   final ValueChanged<CollisionEvent>? onCollision;
   final ValueChanged<String>? onBodyRemoved;
   final InteractionTuning tuning;
@@ -43,9 +45,12 @@ class UniverseSimulation extends ChangeNotifier {
   double _accumulator = 0;
   double _ambientWakeTimer = 0;
   Size _modeledScreenSize = Size.zero;
+  EdgeInsets _modeledSafeInsets = EdgeInsets.zero;
+  int _membershipVersion = 0;
   static const fixedStep = 1 / 120;
   String? selectedAtomId;
 
+  int get membershipVersion => _membershipVersion;
   int get activePairCooldownCount => _pairCooldowns.length;
   int get sleepingBodyCount => bodies.where((body) => body.isSleeping).length;
   SpatialMetrics get spatialMetrics =>
@@ -105,22 +110,55 @@ class UniverseSimulation extends ChangeNotifier {
     body.position = constrainPosition(body.position, body.radius);
     bodies.add(body);
     body.previousPosition = body.position;
+    _membershipVersion++;
     _wake(body);
     _rebuildIndexes();
     notifyListeners();
   }
 
   void removeBody(String bodyId) {
+    final before = bodies.length;
     bodies.removeWhere((body) => body.id == bodyId);
     _pairCooldowns.removeWhere((key, _) => key.split('::').contains(bodyId));
+    if (bodies.length != before) _membershipVersion++;
     _rebuildIndexes();
     notifyListeners();
   }
 
+  /// Gently evaporates a body out of the sky (used by Living Sliding Window).
+  void beginGracefulRemoval(String bodyId) {
+    final body = bodyById[bodyId];
+    if (body == null || body.isRemoving) return;
+    body.isRemoving = true;
+    _wake(body);
+    final center = screenSize.center(Offset.zero);
+    final outward = body.position - center;
+    if (outward.distance > 1) {
+      body.velocity += (outward / outward.distance) * 42;
+    }
+    notifyListeners();
+  }
+
+  void setKeptAtoms(Set<String> keptAtomIds) {
+    var changed = false;
+    for (final body in bodies) {
+      final kept = keptAtomIds.contains(body.atomId);
+      if (body.isKept != kept) {
+        body.isKept = kept;
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
   Offset constrainPosition(Offset position, double radius) {
     final padding = radius + 20;
-    final x = _constrainAxis(position.dx, padding, screenSize.width - padding);
-    final y = _constrainAxis(position.dy, padding, screenSize.height - padding);
+    final minX = safeInsets.left + padding;
+    final maxX = screenSize.width - safeInsets.right - padding;
+    final minY = safeInsets.top + padding;
+    final maxY = screenSize.height - safeInsets.bottom - padding;
+    final x = _constrainAxis(position.dx, minX, maxX);
+    final y = _constrainAxis(position.dy, minY, maxY);
     return Offset(x, y);
   }
 
@@ -181,8 +219,9 @@ class UniverseSimulation extends ChangeNotifier {
   }
 
   void _step(double dt) {
-    if (_modeledScreenSize != screenSize) {
+    if (_modeledScreenSize != screenSize || _modeledSafeInsets != safeInsets) {
       _modeledScreenSize = screenSize;
+      _modeledSafeInsets = safeInsets;
       _rebuildSpatialModel();
       _wakeAll();
     }
@@ -228,6 +267,7 @@ class UniverseSimulation extends ChangeNotifier {
           _pairCooldowns.removeWhere(
             (key, _) => key.split('::').contains(bodyId),
           );
+          _membershipVersion++;
           _rebuildIndexes();
           onBodyRemoved?.call(atomId);
           continue;
@@ -424,8 +464,14 @@ class UniverseSimulation extends ChangeNotifier {
       sqrt(cluster * screenSize.width / max(1, screenSize.height)).ceil(),
     );
     final rows = max(1, (cluster / columns).ceil());
-    final topInset = screenSize.height >= 1000 ? 125.0 : 205.0;
-    final bottomInset = screenSize.height >= 1000 ? 110.0 : 125.0;
+    final topInset = max(
+      safeInsets.top + 36,
+      screenSize.height >= 1000 ? 125.0 : 185.0,
+    );
+    final bottomInset = max(
+      safeInsets.bottom + 36,
+      screenSize.height >= 1000 ? 110.0 : 120.0,
+    );
     final usableHeight = max(1.0, screenSize.height - topInset - bottomInset);
     for (var index = 0; index < cluster; index++) {
       final column = index % columns;
@@ -484,25 +530,29 @@ class UniverseSimulation extends ChangeNotifier {
   }
 
   void _applyBounds(CloudBody body, double padding) {
-    if (screenSize.width < padding * 2) {
-      body.position = Offset(screenSize.width / 2, body.position.dy);
+    final minX = safeInsets.left + padding;
+    final maxX = screenSize.width - safeInsets.right - padding;
+    if (maxX < minX) {
+      body.position = Offset((minX + maxX) / 2, body.position.dy);
       body.velocity = Offset(0, body.velocity.dy);
-    } else if (body.position.dx < padding) {
-      body.position = Offset(padding, body.position.dy);
+    } else if (body.position.dx < minX) {
+      body.position = Offset(minX, body.position.dy);
       body.velocity = Offset(body.velocity.dx.abs(), body.velocity.dy);
-    } else if (body.position.dx > screenSize.width - padding) {
-      body.position = Offset(screenSize.width - padding, body.position.dy);
+    } else if (body.position.dx > maxX) {
+      body.position = Offset(maxX, body.position.dy);
       body.velocity = Offset(-body.velocity.dx.abs(), body.velocity.dy);
     }
 
-    if (screenSize.height < padding * 2) {
-      body.position = Offset(body.position.dx, screenSize.height / 2);
+    final minY = safeInsets.top + padding;
+    final maxY = screenSize.height - safeInsets.bottom - padding;
+    if (maxY < minY) {
+      body.position = Offset(body.position.dx, (minY + maxY) / 2);
       body.velocity = Offset(body.velocity.dx, 0);
-    } else if (body.position.dy < padding) {
-      body.position = Offset(body.position.dx, padding);
+    } else if (body.position.dy < minY) {
+      body.position = Offset(body.position.dx, minY);
       body.velocity = Offset(body.velocity.dx, body.velocity.dy.abs());
-    } else if (body.position.dy > screenSize.height - padding) {
-      body.position = Offset(body.position.dx, screenSize.height - padding);
+    } else if (body.position.dy > maxY) {
+      body.position = Offset(body.position.dx, maxY);
       body.velocity = Offset(body.velocity.dx, -body.velocity.dy.abs());
     }
   }

@@ -1,12 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/providers/feedback_provider.dart';
 import '../../../constellation/presentation/providers/constellation_provider.dart';
 import '../../../universe/domain/entities/discovery.dart';
+import '../../../universe/domain/entities/discovery_lineage.dart';
+import '../../../universe/presentation/providers/universe_provider.dart';
 
 class DiscoverySheet extends ConsumerStatefulWidget {
   const DiscoverySheet({
@@ -14,11 +14,13 @@ class DiscoverySheet extends ConsumerStatefulWidget {
     required this.discovery,
     required this.onClose,
     this.onSaved,
+    this.onSendToSky,
   });
 
   final Discovery discovery;
   final VoidCallback onClose;
   final VoidCallback? onSaved;
+  final ValueChanged<Discovery>? onSendToSky;
 
   @override
   ConsumerState<DiscoverySheet> createState() => _DiscoverySheetState();
@@ -26,6 +28,15 @@ class DiscoverySheet extends ConsumerStatefulWidget {
 
 class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
   bool _saving = false;
+  late final List<Discovery> _evolutionStack;
+
+  Discovery get _active => _evolutionStack.last;
+
+  @override
+  void initState() {
+    super.initState();
+    _evolutionStack = [widget.discovery];
+  }
 
   String _scoreLabel(double score) {
     if (score >= 0.78) return 'High';
@@ -33,30 +44,82 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
     return 'Grounded';
   }
 
+  String _originEyebrow(Discovery discovery) {
+    final gen = discovery.lineage?.generation ?? 1;
+    return switch (discovery.originType) {
+      DiscoveryOriginType.curated => 'A DISCOVERY EMERGED',
+      DiscoveryOriginType.synthesized => 'SYNTHESIZED SPARK',
+      DiscoveryOriginType.mutated => 'MUTATION · GEN $gen',
+    };
+  }
+
+  void _applyMutation(DiscoveryMutation mutation) {
+    final derived = _active.deriveMutation(mutation);
+    ref.read(feedbackServiceProvider).mutateIdea();
+    _recordTaste(_active);
+    setState(() {
+      _evolutionStack.add(derived);
+    });
+  }
+
+  void _stepBackGeneration() {
+    if (_evolutionStack.length <= 1) return;
+    ref.read(feedbackServiceProvider).grabCloud();
+    setState(() {
+      _evolutionStack.removeLast();
+    });
+  }
+
+  void _recordTaste(Discovery discovery) {
+    final repo = ref.read(universeRepositoryProvider);
+    final atoms = discovery.atomIds.map(repo.atomById).nonNulls.toList();
+    if (atoms.isNotEmpty) {
+      ref.read(tasteTrackerProvider).recordSaveOrMutate(atoms);
+    }
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
-    await ref
-        .read(constellationRepositoryProvider)
-        .saveDiscovery(widget.discovery);
+    final constellation = ref.read(constellationRepositoryProvider);
+    // Persist the full in-sheet evolution ancestry so Idea DNA lineage is complete.
+    for (final step in _evolutionStack) {
+      await constellation.saveDiscovery(step);
+    }
+    _recordTaste(_active);
     ref.invalidate(savedDiscoveriesProvider);
     if (!mounted) return;
     widget.onSaved?.call();
-    unawaited(HapticFeedback.lightImpact());
+    ref.read(feedbackServiceProvider).saveDiscovery();
+    Navigator.of(context).pop();
+  }
+
+  void _sendToSky() {
+    final callback = widget.onSendToSky;
+    if (callback == null) return;
+    _recordTaste(_active);
+    ref.read(feedbackServiceProvider).keepOrbit();
+    callback(_active);
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final discovery = widget.discovery;
+    final discovery = _active;
     final screen = MediaQuery.sizeOf(context);
     final wide = screen.width >= 700;
+    final canStepBack = _evolutionStack.length > 1;
+    final repo = ref.read(universeRepositoryProvider);
+    final ingredientLabels = discovery.atomIds
+        .map((id) => repo.atomById(id)?.label ?? id.replaceAll('_', ' '))
+        .toList(growable: false);
+
     return Align(
       alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: wide ? 680 : double.infinity,
-          maxHeight: screen.height * (wide ? 0.84 : 0.92),
+          maxHeight: screen.height * (wide ? 0.86 : 0.92),
         ),
         child: Material(
           color: HeurekaTokens.paper,
@@ -95,16 +158,31 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                         color: HeurekaTokens.warm,
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'A DISCOVERY EMERGED',
-                        style: TextStyle(
-                          color: HeurekaTokens.inkFaint,
-                          fontSize: 11,
-                          letterSpacing: 1.6,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          _originEyebrow(discovery),
+                          style: const TextStyle(
+                            color: HeurekaTokens.inkFaint,
+                            fontSize: 11,
+                            letterSpacing: 1.6,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                      const Spacer(),
+                      if (canStepBack)
+                        TextButton.icon(
+                          key: const Key('mutation-back'),
+                          onPressed: _stepBackGeneration,
+                          icon: const Icon(Icons.undo_rounded, size: 15),
+                          label: Text(
+                            'Gen ${_evolutionStack.length - 1}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: HeurekaTokens.accentDeep,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                        ),
                       IconButton(
                         tooltip: 'Close',
                         onPressed: widget.onClose,
@@ -112,92 +190,160 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  Text(
-                    discovery.title,
-                    key: const Key('discovery-title'),
-                    style: TextStyle(
-                      color: HeurekaTokens.ink,
-                      fontSize: wide ? 38 : 32,
-                      height: 1.08,
-                      letterSpacing: -0.8,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    discovery.pitch,
-                    key: const Key('discovery-pitch'),
-                    style: const TextStyle(
-                      color: HeurekaTokens.inkSoft,
-                      fontSize: 19,
-                      height: 1.5,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  Wrap(
-                    spacing: 18,
-                    runSpacing: 8,
-                    children: [
-                      _Score(
-                        label: 'Novelty',
-                        value: _scoreLabel(discovery.noveltyScore),
+                  if (ingredientLabels.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      ingredientLabels.join('  ×  '),
+                      style: const TextStyle(
+                        color: HeurekaTokens.accent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
-                      _Score(
-                        label: 'Feasibility',
-                        value: _scoreLabel(discovery.feasibilityScore),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-                  const _SectionLabel('WHY IT HOLDS TOGETHER'),
-                  const SizedBox(height: 10),
-                  Text(
-                    discovery.whyItWorks,
-                    key: const Key('discovery-why'),
-                    style: const TextStyle(
-                      color: HeurekaTokens.inkSoft,
-                      fontSize: 16,
-                      height: 1.65,
-                    ),
-                  ),
-                  if (discovery.possibleForms.isNotEmpty) ...[
-                    const SizedBox(height: 28),
-                    const _SectionLabel('POSSIBLE FORMS'),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: discovery.possibleForms
-                          .map((form) => _Pill(label: form))
-                          .toList(),
                     ),
                   ],
-                  const SizedBox(height: 22),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: discovery.tags
-                        .map((tag) => _Pill(label: '#$tag', quiet: true))
-                        .toList(),
+                  const SizedBox(height: 14),
+                  AnimatedSwitcher(
+                    duration: HeurekaTokens.motionShort,
+                    child: Column(
+                      key: ValueKey<String>(discovery.id),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          discovery.title,
+                          key: const Key('discovery-title'),
+                          style: TextStyle(
+                            color: HeurekaTokens.ink,
+                            fontSize: wide ? 36 : 30,
+                            height: 1.08,
+                            letterSpacing: -0.8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          discovery.pitch,
+                          key: const Key('discovery-pitch'),
+                          style: const TextStyle(
+                            color: HeurekaTokens.inkSoft,
+                            fontSize: 18,
+                            height: 1.5,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Wrap(
+                          spacing: 18,
+                          runSpacing: 8,
+                          children: [
+                            _Score(
+                              label: 'Novelty',
+                              value: _scoreLabel(discovery.noveltyScore),
+                            ),
+                            _Score(
+                              label: 'Feasibility',
+                              value: _scoreLabel(discovery.feasibilityScore),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 26),
+                        const _SectionLabel('WHY IT HOLDS TOGETHER'),
+                        const SizedBox(height: 10),
+                        Text(
+                          discovery.whyItWorks,
+                          key: const Key('discovery-why'),
+                          style: const TextStyle(
+                            color: HeurekaTokens.inkSoft,
+                            fontSize: 15.5,
+                            height: 1.62,
+                          ),
+                        ),
+                        if (discovery.mutations.isNotEmpty) ...[
+                          const SizedBox(height: 26),
+                          const _SectionLabel('MUTATE THIS SPARK'),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: discovery.mutations
+                                .map(
+                                  (mutation) => ActionChip(
+                                    key: Key(
+                                      'mutate-chip-${mutation.axis.name}',
+                                    ),
+                                    avatar: const Icon(
+                                      Icons.auto_awesome_rounded,
+                                      size: 15,
+                                      color: HeurekaTokens.warm,
+                                    ),
+                                    label: Text(
+                                      mutation.label,
+                                      style: const TextStyle(
+                                        color: HeurekaTokens.ink,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    backgroundColor: HeurekaTokens.surface,
+                                    side: const BorderSide(
+                                      color: HeurekaTokens.line,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    onPressed: () => _applyMutation(mutation),
+                                  ),
+                                )
+                                .toList(growable: false),
+                          ),
+                        ],
+                        if (discovery.possibleForms.isNotEmpty) ...[
+                          const SizedBox(height: 24),
+                          const _SectionLabel('POSSIBLE FORMS'),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: discovery.possibleForms
+                                .map((form) => _Pill(label: form))
+                                .toList(growable: false),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: discovery.tags
+                              .map((tag) => _Pill(label: '#$tag', quiet: true))
+                              .toList(growable: false),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 30),
                   Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: null,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 54),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
+                      if (widget.onSendToSky != null) ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const Key('send-to-sky'),
+                            onPressed: _saving ? null : _sendToSky,
+                            icon: const Icon(
+                              Icons.cloud_upload_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Send to Sky'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 54),
+                              foregroundColor: HeurekaTokens.ink,
+                              side: const BorderSide(color: HeurekaTokens.line),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
                             ),
                           ),
-                          child: const Text('Make it · Later'),
                         ),
-                      ),
-                      const SizedBox(width: 12),
+                        const SizedBox(width: 12),
+                      ],
                       Expanded(
                         flex: 2,
                         child: FilledButton.icon(

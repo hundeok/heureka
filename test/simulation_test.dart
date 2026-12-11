@@ -383,5 +383,62 @@ void main() {
         );
       },
     );
+
+    test(
+      'safeInsets physics walls prevent clouds from intruding into top or bottom chrome',
+      () {
+        final sim = UniverseSimulation(
+          screenSize: const Size(390, 844),
+          safeInsets: const EdgeInsets.fromLTRB(0, 130, 0, 110),
+        );
+        final topBody = body(
+          'top',
+          const Offset(180, 10),
+          velocity: const Offset(0, -400),
+        );
+        final bottomBody = body(
+          'bottom',
+          const Offset(260, 830),
+          velocity: const Offset(0, 400),
+        );
+        sim
+          ..addBody(topBody)
+          ..addBody(bottomBody);
+        for (var i = 0; i < 60; i++) {
+          sim.update(1 / 60);
+        }
+
+        expect(topBody.position.dy - topBody.radius, greaterThanOrEqualTo(130));
+        expect(
+          bottomBody.position.dy + bottomBody.radius,
+          lessThanOrEqualTo(844 - 110),
+        );
+      },
+    );
+
+    test(
+      'beginGracefulRemoval fades out body and updates membershipVersion cleanly',
+      () {
+        final removed = <String>[];
+        final sim = UniverseSimulation(
+          screenSize: const Size(390, 844),
+          onBodyRemoved: removed.add,
+        );
+        final target = body('fade_me', const Offset(200, 300));
+        sim.addBody(target);
+        final vAfterAdd = sim.membershipVersion;
+
+        sim.beginGracefulRemoval(target.id);
+        expect(target.isRemoving, isTrue);
+
+        for (var i = 0; i < 60; i++) {
+          sim.update(1 / 60);
+        }
+
+        expect(removed, ['fade_me']);
+        expect(sim.bodies, isEmpty);
+        expect(sim.membershipVersion, greaterThan(vAfterAdd));
+      },
+    );
   });
 }

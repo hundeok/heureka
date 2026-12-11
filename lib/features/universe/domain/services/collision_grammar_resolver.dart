@@ -124,6 +124,192 @@ class CollisionGrammarResolver {
     );
   }
 
+  /// Recursive Blueprint §7.3 collision: evolves a living Discovery Cloud when
+  /// collided with another Idea Atom, advancing Idea DNA generation.
+  Discovery resolveRecursive({
+    required Discovery discoveryCloud,
+    required IdeaAtom catalyst,
+    String? sourcePackId,
+  }) {
+    final parentGeneration = discoveryCloud.lineage?.generation ?? 1;
+    final ancestors = <String>{
+      ...(discoveryCloud.lineage?.ancestorAtomIds.isNotEmpty == true
+          ? discoveryCloud.lineage!.ancestorAtomIds
+          : discoveryCloud.atomIds),
+      catalyst.id,
+    }.toList(growable: false);
+
+    final evoId = '${discoveryCloud.id}::evo::${catalyst.id}';
+    final hash = _stableHash(evoId);
+    final cLabel = catalyst.label;
+    final cLead = _cleanClause(catalyst.summary);
+    final baseTitle = discoveryCloud.title;
+
+    final title = switch (catalyst.category) {
+      IdeaCategory.constraint => _pick(hash, [
+        '$cLabel $baseTitle',
+        '$baseTitle: $cLabel Cut',
+      ]),
+      IdeaCategory.businessModel => _pick(hash, [
+        '$baseTitle Commons',
+        '$cLabel $baseTitle',
+      ]),
+      IdeaCategory.medium => _pick(hash, [
+        '$baseTitle ($cLabel)',
+        '$cLabel: $baseTitle',
+      ]),
+      _ => _pick(hash, [
+        '$baseTitle × $cLabel',
+        '$cLabel $baseTitle',
+        'Evolved $baseTitle',
+      ]),
+    };
+
+    final pitch = switch (catalyst.category) {
+      IdeaCategory.constraint =>
+        'Evolves "$baseTitle" under a strict "$cLabel" boundary so every turn carries sharper weight.',
+      IdeaCategory.problem =>
+        'Redirects "$baseTitle" directly against $cLabel, turning a playful spark into tangible relief.',
+      IdeaCategory.businessModel =>
+        'Gives "$baseTitle" a self-sustaining $cLabel loop without ads or engagement traps.',
+      _ =>
+        'Mutates "$baseTitle" by weaving in $cLabel, opening a second-generation direction.',
+    };
+
+    final whyItWorks =
+        'Starting from "$baseTitle" and introducing $cLabel ($cLead) pushes the original idea into generation ${parentGeneration + 1}, compounding emotional resonance with a fresh layer.';
+
+    final tags = <String>{
+      ...discoveryCloud.tags.take(2),
+      ...catalyst.tags.take(2),
+      'gen-${parentGeneration + 1}',
+    }.take(4).toList(growable: false);
+
+    final forms = <String>{
+      if (catalyst.category == IdeaCategory.medium) catalyst.label,
+      ...discoveryCloud.possibleForms.take(2),
+      'Evolved Prototype',
+    }.take(3).toList(growable: false);
+
+    final novelty = _round2(
+      ((discoveryCloud.noveltyScore * 0.65) + (catalyst.novelty * 0.35) + 0.05)
+          .clamp(0.40, 0.98),
+    );
+    final feasibility = _round2(
+      (discoveryCloud.feasibilityScore -
+              0.03 +
+              (catalyst.rarity == AtomRarity.common ? 0.04 : 0.0))
+          .clamp(0.25, 0.95),
+    );
+
+    final syntheticRoot = IdeaAtom(
+      id: discoveryCloud.id,
+      label: baseTitle,
+      summary: discoveryCloud.pitch,
+      category: IdeaCategory.concept,
+      sourceName: 'HEUREKA Synthesis',
+      tags: discoveryCloud.tags,
+      relatedAtomIds: discoveryCloud.atomIds,
+      rarity: AtomRarity.rare,
+      novelty: discoveryCloud.noveltyScore,
+    );
+
+    final mutations = _buildContextualMutations(
+      primary: syntheticRoot,
+      secondary: catalyst,
+      baseTitle: title,
+      tags: tags,
+    );
+
+    return Discovery(
+      id: evoId,
+      atomIds: List<String>.unmodifiable(ancestors),
+      title: title,
+      pitch: pitch,
+      whyItWorks: whyItWorks,
+      tags: List<String>.unmodifiable(tags),
+      possibleForms: List<String>.unmodifiable(forms),
+      noveltyScore: novelty,
+      feasibilityScore: feasibility,
+      originType: DiscoveryOriginType.mutated,
+      lineage: DiscoveryLineage(
+        originType: DiscoveryOriginType.mutated,
+        parentDiscoveryId: discoveryCloud.id,
+        sourcePackId: sourcePackId ?? discoveryCloud.lineage?.sourcePackId,
+        generation: parentGeneration + 1,
+        ancestorAtomIds: List<String>.unmodifiable(ancestors),
+      ),
+      mutations: List<DiscoveryMutation>.unmodifiable(mutations),
+    );
+  }
+
+  /// Collides two living Discovery Clouds into a rare cross-bred synthesis.
+  Discovery resolveTwoDiscoveries({
+    required Discovery first,
+    required Discovery second,
+    String? sourcePackId,
+  }) {
+    final canonical = first.id.compareTo(second.id) < 0
+        ? (first, second)
+        : (second, first);
+    final a = canonical.$1;
+    final b = canonical.$2;
+    final gen =
+        ((a.lineage?.generation ?? 1) > (b.lineage?.generation ?? 1)
+            ? (a.lineage?.generation ?? 1)
+            : (b.lineage?.generation ?? 1)) +
+        1;
+    final ancestors = <String>{
+      ...(a.lineage?.ancestorAtomIds ?? a.atomIds),
+      ...(b.lineage?.ancestorAtomIds ?? b.atomIds),
+    }.toList(growable: false);
+    final id = 'fusion::${_stableHash('${a.id}::${b.id}')}';
+    final title = '${a.title} & ${b.title}';
+    final tags = <String>{
+      ...a.tags.take(2),
+      ...b.tags.take(2),
+    }.take(4).toList(growable: false);
+    final forms = <String>{
+      ...a.possibleForms.take(2),
+      ...b.possibleForms.take(2),
+    }.take(3).toList(growable: false);
+
+    return Discovery(
+      id: id,
+      atomIds: List<String>.unmodifiable(ancestors),
+      title: title,
+      pitch:
+          'Merges the worlds of "${a.title}" and "${b.title}" into one layered creative playground.',
+      whyItWorks:
+          'Combining "${a.title}" (${_cleanClause(a.pitch)}) with "${b.title}" (${_cleanClause(b.pitch)}) fuses two validated sparks into a deeper generation-$gen universe.',
+      tags: List<String>.unmodifiable(tags),
+      possibleForms: List<String>.unmodifiable(forms),
+      noveltyScore: _round2(
+        ((a.noveltyScore + b.noveltyScore) / 2 + 0.08).clamp(0.50, 0.99),
+      ),
+      feasibilityScore: _round2(
+        ((a.feasibilityScore + b.feasibilityScore) / 2 - 0.06).clamp(
+          0.22,
+          0.90,
+        ),
+      ),
+      originType: DiscoveryOriginType.mutated,
+      lineage: DiscoveryLineage(
+        originType: DiscoveryOriginType.mutated,
+        parentDiscoveryId: a.id,
+        sourcePackId: sourcePackId ?? a.lineage?.sourcePackId,
+        generation: gen,
+        ancestorAtomIds: List<String>.unmodifiable(ancestors),
+      ),
+      mutations: List<DiscoveryMutation>.unmodifiable([
+        ...a.mutations.take(2),
+        ...b.mutations
+            .where((m) => !a.mutations.take(2).any((x) => x.axis == m.axis))
+            .take(1),
+      ]),
+    );
+  }
+
   _SynthesizedCopy _synthesize({
     required IdeaAtom primary,
     required IdeaAtom secondary,
