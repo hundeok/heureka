@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,7 +42,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
     ref.invalidate(savedDiscoveriesProvider);
     if (!mounted) return;
     widget.onSaved?.call();
-    HapticFeedback.lightImpact();
+    unawaited(HapticFeedback.lightImpact());
     Navigator.of(context).pop();
   }
 

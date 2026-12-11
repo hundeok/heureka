@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heureka/features/universe/data/repositories/universe_repository_impl.dart';
 import 'package:heureka/features/universe/presentation/simulation/cloud_body.dart';
 import 'package:heureka/features/universe/presentation/simulation/spatial_grid.dart';
 import 'package:heureka/features/universe/presentation/simulation/universe_simulation.dart';
@@ -330,5 +331,57 @@ void main() {
       expect({pairs.single.$1.id, pairs.single.$2.id}, {'a', 'b'});
       expect(grid.near(const Offset(60, 50), 50), containsAll([first, second]));
     });
+
+    test(
+      '40 unique simultaneous v2 atoms settle cleanly without overlap or hitch',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final repo = UniverseRepositoryImpl();
+        final pack = await repo.loadDefaultPack();
+        final fortyAtoms = pack.atoms.take(40).toList(growable: false);
+        const viewport = Size(1024, 1366);
+        final sim = UniverseSimulation(screenSize: viewport);
+        final placements = SpatialLayout.poissonLike(
+          viewport: viewport,
+          count: 40,
+          seed: 42,
+        );
+        for (var index = 0; index < fortyAtoms.length; index++) {
+          final atom = fortyAtoms[index];
+          sim.addBody(
+            CloudBody(
+              id: atom.id,
+              atomId: atom.id,
+              label: atom.label,
+              position: placements[index],
+              radius: 40 + atom.rarity.index * 3,
+              categoryIndex: atom.category.index,
+              rarityLevel: atom.rarity.index,
+            ),
+          );
+        }
+        sim.setVisibleRelationPairs(
+          repo.visibleRelationPairs(fortyAtoms.map((a) => a.id).toSet()),
+        );
+
+        final stopwatch = Stopwatch()..start();
+        for (var frame = 0; frame < 180; frame++) {
+          sim.update(1 / 60);
+        }
+        stopwatch.stop();
+
+        final metrics = sim.spatialMetrics;
+        expect(sim.bodies, hasLength(40));
+        expect(metrics.overlapCount, lessThanOrEqualTo(2));
+        expect(metrics.occupancyRatio, greaterThan(0.35));
+        expect(metrics.centerConcentration, lessThan(0.75));
+        expect(
+          stopwatch.elapsedMilliseconds,
+          lessThan(500),
+          reason:
+              '180 frames at 40 unique bodies should stay well under budget.',
+        );
+      },
+    );
   });
 }

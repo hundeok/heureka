@@ -1,0 +1,42 @@
+{
+  "manifestVersion": 1,
+  "defaultPackId": "pack_core_v2",
+  "packs": [
+    {
+      "id": "pack_core_v2",
+      "name": "Core Living Universe",
+      "description": "Expanded curated universe spanning human desires, mechanisms, calm technologies, natural metaphors, and playful forms.",
+      "version": "2.0.0",
+      "schemaVersion": 2,
+      "kind": "core",
+      "assetPath": "assets/data/universe_pack_v2.json",
+      "atomCount": 80,
+      "edgeCount": 236,
+      "discoveryCount": 50
+    },
+    {
+      "id": "pack_theme_nocturne",
+      "name": "Nocturne & Quiet Craft",
+      "description": "A twilight theme universe exploring nocturnal clarity, analog craft, slow correspondence, and gentle acoustics.",
+      "version": "1.0.0",
+      "schemaVersion": 2,
+      "kind": "theme",
+      "assetPath": "assets/data/pack_theme_nocturne.json",
+      "atomCount": 24,
+      "edgeCount": 64,
+      "discoveryCount": 16
+    },
+    {
+      "id": "pack_core_01",
+      "name": "Core Human Experience",
+      "description": "The foundational set of ideas exploring desires, technologies, and mechanisms.",
+      "version": "1.0.0",
+      "schemaVersion": 1,
+      "kind": "core",
+      "assetPath": "assets/data/universe_pack_v1.json",
+      "atomCount": 36,
+      "edgeCount": 77,
+      "discoveryCount": 19
+    }
+  ]
+}

@@ -13,13 +13,13 @@ class UniversePage extends StatelessWidget {
       body: Stack(
         children: [
           const UniverseCanvas(),
-          SafeArea(
+          const SafeArea(
             child: IgnorePointer(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
+                padding: EdgeInsets.fromLTRB(22, 16, 22, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
                       'HEUREKA',
                       style: TextStyle(
@@ -91,7 +91,7 @@ class _ConstellationMark extends StatelessWidget {
   const _ConstellationMark();
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
+  Widget build(BuildContext context) => const SizedBox.square(
     dimension: 21,
     child: CustomPaint(painter: _ConstellationMarkPainter()),
   );

@@ -23,11 +23,7 @@ abstract final class HeurekaTokens {
   static const motionMedium = Duration(milliseconds: 320);
 
   static ThemeData materialTheme() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: accent,
-      brightness: Brightness.light,
-      surface: paper,
-    );
+    final scheme = ColorScheme.fromSeed(seedColor: accent, surface: paper);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,

@@ -15,6 +15,7 @@
 | **Pass 3** | Visual / UX Polish | ✅ Done | `3ce0f29` | Editorial Sky identity (`HeurekaTokens`, `UniverseThemeData.sky`), redesigned `DiscoverySheet`, `ConstellationPage`, branded loading/error states. ([Report](./CODEX_VISUAL_UX_POLISH_REPORT.md)) |
 | **Pass 4** | Visual Refinement | ✅ Done | `aaad0d1` | Procedural 5-lobe asymmetric clouds, removed per-path blur (27ms → 2–4ms iPad raster), adaptive initial layout, atmospheric Constellation capsule. ([Report](./CODEX_VISUAL_REFINEMENT_REPORT.md)) |
 | **Pass 5** | Physics / Spatial Engine V2 | ✅ Done | `61239b5` | Removed center collapse; bounded BFS cluster anchors, degree-normalized attraction, `SpatialGrid`, `1/120s` fixed timestep, Sleep/Wake, 42 tests green. ([Report](./CODEX_SPATIAL_ENGINE_V2_REPORT.md)) |
+| **Pass 6** | Data Architecture v2 | ✅ Done | *(current)* | Strict zero-lint analyzer (`--fatal-infos --fatal-warnings`), 3-pack manifest (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + legacy v1; 100% reachable), 198 bespoke mutations, category-aware 2-tier `CollisionGrammarResolver` (3,160-pair verified), modular parsers + in-flight dedup, indexed Drift v3 (`SavedAtoms`, `SavedDiscoveries`, `DiscoveryLineages`, `AppPreferences`), 40-body sim proof, 54 tests green. ([Report](./PASS_6_DATA_ARCHITECTURE_V2_REPORT.md)) |
 
 ---
 
@@ -22,19 +23,10 @@
 
 Aligned with [`PRODUCT_BLUEPRINT.md`](./PRODUCT_BLUEPRINT.md) §28 MVP criteria: prove that touching, expanding, colliding, mutating, and keeping ideas feels irresistibly alive using local data — with zero login, zero AI chat, and zero clutter.
 
-### 🔜 Pass 6 — Data Architecture v2 *(Next Active Pass)*
-- **Objective**: Upgrade from a single static 36-atom JSON bundle to a scalable, versioned, multi-pack data architecture with high-quality collision density and Idea DNA / Mutation foundations.
-- **Planned Scope**:
-  1. **Manifest & Pack Schema v2**: Decouple hardcoded single-file loading into a pack manifest + versioned pack schema (`schemaVersion: 2`) capable of loading core, theme, and future daily packs while keeping backward compatibility with v1 pack parsing.
-  2. **2-Tier Collision Resolution**:
-     - **Tier 1 — Curated Exact Discoveries**: Significantly expand curated, non-filler exact discoveries across expanded atoms & edges.
-     - **Tier 2 — Grammar-Based Compatible Synthesis**: Implement Blueprint §10 combination grammar (`Desire/Problem × Mechanism × Technology × Worldview/VisualMotif × Medium/Form`) so heterogeneous cross-layer collisions produce coherent, meaningful structured discoveries without mindless randomness.
-  3. **Idea DNA & Mutation Domain Model**: Extend `Discovery` with lineage/origin metadata (`originType`, `parentDiscoveryId`, `mutationAxis`, `createdAt`) and pre-structured mutation definitions so Pass 7 UI plugs in cleanly.
-  4. **Drift Schema v3 & Lossless Migration**: Add persistence support for Idea DNA lineage / mutations and `createdAt` preservation, with deterministic `v1 → v2 → v3` SQLite migration tests.
-  5. **Validation & Verification**: Semantic hygiene tests for v2 packs, 2-tier collision determinism tests, repository/migration tests, `flutter analyze`, `flutter test`, and iOS Simulator verification.
-- **Protected Boundaries**: Keep Riverpod↔Simulation separation, pure `UniversePainter`, V2 spatial engine tuning, Sky design tokens, and zero network/LLM dependencies.
+### ✅ Pass 6 — Data Architecture v2 *(Completed)*
+- Completed and verified in [`PASS_6_DATA_ARCHITECTURE_V2_REPORT.md`](./PASS_6_DATA_ARCHITECTURE_V2_REPORT.md).
 
-### ⬜ Pass 7 — Core Loop Completion (Play & Evolution)
+### 🔜 Pass 7 — Core Loop Completion (Play & Evolution) *(Next Active Pass)*
 - **Objective**: Close every remaining loop in Blueprint §27 (`Touch → Expand → Collide → Discover → Mutate or Save → Continue Wandering`).
 - **Planned Scope**:
   1. **Mutation Interaction**: Mutate button / mutation clouds from `DiscoverySheet` (e.g., *Smaller*, *As a Game*, *Stranger*, *Without AI*, *Solo-buildable*) creating derived discoveries with full Idea DNA lineage.

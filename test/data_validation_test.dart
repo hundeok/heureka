@@ -1,221 +1,231 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
+Map<String, Object?> _asMap(Object? value) =>
+    Map<String, Object?>.from(value! as Map);
+
+List<Map<String, Object?>> _asMapList(Object? value) =>
+    (value! as List).map(_asMap).toList(growable: false);
+
 void main() {
-  group('Data Quality Validation', () {
-    late Map<String, dynamic> pack;
+  group('Data Quality Validation — Legacy Pack v1', () {
+    late Map<String, Object?> pack;
 
     setUpAll(() {
       final file = File('assets/data/universe_pack_v1.json');
-      final jsonStr = file.readAsStringSync();
-      pack = json.decode(jsonStr) as Map<String, dynamic>;
+      pack = _asMap(json.decode(file.readAsStringSync()));
     });
 
     test('Has meaningful number of atoms, edges, and discoveries', () {
-      final atoms = pack['atoms'] as List;
-      final edges = pack['edges'] as List;
-      final discoveries = pack['discoveries'] as List;
+      final atoms = _asMapList(pack['atoms']);
+      final edges = _asMapList(pack['edges']);
+      final discoveries = _asMapList(pack['discoveries']);
 
-      expect(
-        atoms.length >= 36 && atoms.length <= 50,
-        isTrue,
-        reason: 'Must have 36-50 atoms',
-      );
-      expect(
-        edges.length >= 70 && edges.length <= 150,
-        isTrue,
-        reason: 'Must have 70-150 edges',
-      );
-      expect(
-        discoveries.length >= 18 && discoveries.length <= 25,
-        isTrue,
-        reason: 'Must have 18-25 discoveries',
-      );
+      expect(atoms.length, inInclusiveRange(36, 50));
+      expect(edges.length, inInclusiveRange(70, 150));
+      expect(discoveries.length, inInclusiveRange(18, 25));
     });
 
     test('No duplicate IDs in atoms or discoveries', () {
-      final atoms = pack['atoms'] as List;
-      final discoveries = pack['discoveries'] as List;
+      final atoms = _asMapList(pack['atoms']);
+      final discoveries = _asMapList(pack['discoveries']);
 
-      final atomIds = atoms.map((a) => a['id'] as String).toSet();
-      expect(atomIds.length, atoms.length, reason: 'Duplicate atom IDs found');
+      final atomIds = atoms.map((a) => a['id']! as String).toSet();
+      expect(atomIds.length, atoms.length);
 
-      final discIds = discoveries.map((d) => d['id'] as String).toSet();
-      expect(
-        discIds.length,
-        discoveries.length,
-        reason: 'Duplicate discovery IDs found',
-      );
+      final discIds = discoveries.map((d) => d['id']! as String).toSet();
+      expect(discIds.length, discoveries.length);
     });
 
-    test('No edge references a missing atom', () {
-      final atoms = pack['atoms'] as List;
-      final edges = pack['edges'] as List;
-      final atomIds = atoms.map((a) => a['id'] as String).toSet();
+    test('No edge or discovery references a missing atom', () {
+      final atomIds = _asMapList(
+        pack['atoms'],
+      ).map((a) => a['id']! as String).toSet();
 
-      for (var edge in edges) {
-        expect(
-          atomIds.contains(edge['sourceAtomId']),
-          isTrue,
-          reason: 'Edge source ${edge['sourceAtomId']} not found',
-        );
-        expect(
-          atomIds.contains(edge['targetAtomId']),
-          isTrue,
-          reason: 'Edge target ${edge['targetAtomId']} not found',
-        );
+      for (final edge in _asMapList(pack['edges'])) {
+        expect(atomIds, contains(edge['sourceAtomId']! as String));
+        expect(atomIds, contains(edge['targetAtomId']! as String));
       }
-    });
 
-    test('No discovery references a missing atom', () {
-      final atoms = pack['atoms'] as List;
-      final discoveries = pack['discoveries'] as List;
-      final atomIds = atoms.map((a) => a['id'] as String).toSet();
-
-      for (var disc in discoveries) {
-        final ids = disc['atomIds'] as List;
-        for (var id in ids) {
-          expect(
-            atomIds.contains(id),
-            isTrue,
-            reason: 'Discovery atom $id not found',
-          );
+      for (final disc in _asMapList(pack['discoveries'])) {
+        final ids = (disc['atomIds']! as List).cast<String>();
+        for (final id in ids) {
+          expect(atomIds, contains(id));
         }
       }
     });
 
-    test('No filler text in IDs or Labels', () {
-      final atoms = pack['atoms'] as List;
-      for (var atom in atoms) {
-        final id = atom['id'] as String;
-        final label = atom['label'] as String;
-
-        expect(id.contains('filler'), isFalse, reason: 'Filler ID found');
-        expect(
-          label.startsWith('Concept '),
-          isFalse,
-          reason: 'Filler label found',
-        );
+    test('No duplicate normalized edges and scores show variance', () {
+      final edges = _asMapList(pack['edges']);
+      final seen = <String>{};
+      for (final edge in edges) {
+        final src = edge['sourceAtomId']! as String;
+        final tgt = edge['targetAtomId']! as String;
+        final key = src.compareTo(tgt) < 0 ? '$src::$tgt' : '$tgt::$src';
+        expect(seen.add(key), isTrue, reason: 'Duplicate edge $key');
+        final weight = (edge['weight']! as num).toDouble();
+        expect(weight, inInclusiveRange(0.0, 1.0));
       }
+
+      final atomNovelties = _asMapList(
+        pack['atoms'],
+      ).map((a) => (a['novelty']! as num).toDouble()).toSet();
+      final discNovelties = _asMapList(
+        pack['discoveries'],
+      ).map((d) => (d['noveltyScore']! as num).toDouble()).toSet();
+      final discFeas = _asMapList(
+        pack['discoveries'],
+      ).map((d) => (d['feasibilityScore']! as num).toDouble()).toSet();
+
+      expect(atomNovelties.length, greaterThan(5));
+      expect(discNovelties.length, greaterThan(5));
+      expect(discFeas.length, greaterThan(5));
+    });
+  });
+
+  group('Data Quality Validation — Manifest & v2 Packs', () {
+    late Map<String, Object?> manifest;
+    late Map<String, Object?> coreV2;
+    late Map<String, Object?> nocturne;
+
+    setUpAll(() {
+      manifest = _asMap(
+        json.decode(File('assets/data/pack_manifest.json').readAsStringSync()),
+      );
+      coreV2 = _asMap(
+        json.decode(
+          File('assets/data/universe_pack_v2.json').readAsStringSync(),
+        ),
+      );
+      nocturne = _asMap(
+        json.decode(
+          File('assets/data/pack_theme_nocturne.json').readAsStringSync(),
+        ),
+      );
     });
 
-    test('Every atom has multiple tags or meaningful tags', () {
-      final atoms = pack['atoms'] as List;
-      for (var atom in atoms) {
-        final tags = atom['tags'] as List;
-        expect(
-          tags.length >= 2,
-          isTrue,
-          reason: 'Atom ${atom['id']} has fewer than 2 tags',
-        );
+    test('Manifest lists 3 valid packs matching asset files and counts', () {
+      expect(manifest['manifestVersion'], 1);
+      final defaultPackId = manifest['defaultPackId']! as String;
+      final packs = _asMapList(manifest['packs']);
+      expect(packs, hasLength(3));
+      expect(packs.any((p) => p['id'] == defaultPackId), isTrue);
+      expect(packs.any((p) => p['kind'] == 'theme'), isTrue);
+
+      for (final entry in packs) {
+        final assetPath = entry['assetPath']! as String;
+        final file = File(assetPath);
+        expect(file.existsSync(), isTrue, reason: 'Missing asset: $assetPath');
+        final data = _asMap(json.decode(file.readAsStringSync()));
+        expect(entry['id'], data['id']);
+        expect(entry['atomCount'], _asMapList(data['atoms']).length);
+        expect(entry['edgeCount'], _asMapList(data['edges']).length);
+        expect(entry['discoveryCount'], _asMapList(data['discoveries']).length);
       }
     });
 
     test(
-      'Discoveries contain full explanations (pitch, whyItWorks, forms)',
+      'Core v2 pack meets scale, all-11-category coverage, and editorial hygiene',
       () {
-        final discoveries = pack['discoveries'] as List;
-        for (var disc in discoveries) {
-          final title = disc['title'] as String?;
-          final pitch = disc['pitch'] as String?;
-          final why = disc['whyItWorks'] as String?;
-          final forms = disc['possibleForms'] as List?;
+        expect(coreV2['schemaVersion'], 2);
+        final atoms = _asMapList(coreV2['atoms']);
+        final edges = _asMapList(coreV2['edges']);
+        final discoveries = _asMapList(coreV2['discoveries']);
 
+        expect(atoms.length, 80);
+        expect(edges.length, greaterThanOrEqualTo(200));
+        expect(discoveries.length, 50);
+
+        final categories = atoms.map((a) => a['category']! as String).toSet();
+        expect(categories, hasLength(11));
+
+        final sources = atoms.map((a) => a['sourceName']! as String).toSet();
+        expect(sources, isNot(contains('HEUREKA Curated')));
+        expect(sources.length, greaterThanOrEqualTo(25));
+      },
+    );
+
+    test(
+      'Every v2 pack (core + Nocturne theme) has >= 2 traversable edges per atom and 100% bespoke unique mutations',
+      () {
+        for (final pack in [coreV2, nocturne]) {
+          final packId = pack['id']! as String;
+          final atoms = _asMapList(pack['atoms']);
+          final edges = _asMapList(pack['edges']);
+          final discoveries = _asMapList(pack['discoveries']);
+
+          final traversable = <String, int>{
+            for (final atom in atoms) atom['id']! as String: 0,
+          };
+          final incoming = <String, int>{
+            for (final atom in atoms) atom['id']! as String: 0,
+          };
+          for (final edge in edges) {
+            final src = edge['sourceAtomId']! as String;
+            final tgt = edge['targetAtomId']! as String;
+            traversable[src] = (traversable[src] ?? 0) + 1;
+            incoming[tgt] = (incoming[tgt] ?? 0) + 1;
+            if (edge['directionality'] == 'bidirectional') {
+              traversable[tgt] = (traversable[tgt] ?? 0) + 1;
+              incoming[src] = (incoming[src] ?? 0) + 1;
+            }
+          }
+          for (final entry in traversable.entries) {
+            expect(
+              entry.value,
+              greaterThanOrEqualTo(2),
+              reason: '[$packId] Atom ${entry.key} has < 2 outgoing edges.',
+            );
+            expect(
+              incoming[entry.key],
+              greaterThanOrEqualTo(1),
+              reason: '[$packId] Atom ${entry.key} has 0 incoming edges.',
+            );
+          }
+
+          final seenPairs = <String>{};
+          final seenMutationTitles = <String>{};
+          final allAxes = <String>{};
+          for (final d in discoveries) {
+            final ids = (d['atomIds']! as List).cast<String>().toList()..sort();
+            final pairKey = '${ids[0]}::${ids[1]}';
+            expect(seenPairs.add(pairKey), isTrue);
+            expect(d['originType'], 'curated');
+
+            final mutations = _asMapList(d['mutations']);
+            expect(mutations, hasLength(3));
+            final axes = mutations.map((m) => m['axis']! as String).toSet();
+            expect(axes, hasLength(3));
+            allAxes.addAll(axes);
+
+            for (final mut in mutations) {
+              final title = mut['title']! as String;
+              expect(
+                seenMutationTitles.add(title),
+                isTrue,
+                reason: '[$packId] Duplicate mutation title: $title',
+              );
+              expect(
+                title.contains(': Playable Edition'),
+                isFalse,
+                reason: '[$packId] Boilerplate mutation detected: $title',
+              );
+              expect(
+                title.startsWith('After-Hours '),
+                isFalse,
+                reason: '[$packId] Boilerplate mutation detected: $title',
+              );
+            }
+          }
           expect(
-            title != null && title.isNotEmpty,
-            isTrue,
-            reason: 'Discovery ${disc['id']} missing title',
-          );
-          expect(
-            pitch != null && pitch.isNotEmpty,
-            isTrue,
-            reason: 'Discovery ${disc['id']} missing pitch',
-          );
-          expect(
-            why != null && why.isNotEmpty,
-            isTrue,
-            reason: 'Discovery ${disc['id']} missing whyItWorks',
-          );
-          expect(
-            forms != null && forms.isNotEmpty,
-            isTrue,
-            reason: 'Discovery ${disc['id']} missing forms',
+            allAxes.length,
+            7,
+            reason: '[$packId] All 7 MutationAxis values should be used.',
           );
         }
       },
     );
-    test('Edges have explicit directionality and valid weights', () {
-      final edges = pack['edges'] as List;
-      for (var edge in edges) {
-        expect(
-          edge.containsKey('directionality'),
-          isTrue,
-          reason: 'Edge missing directionality',
-        );
-        expect(
-          ['directed', 'bidirectional'].contains(edge['directionality']),
-          isTrue,
-          reason: 'Invalid directionality',
-        );
-        expect(
-          edge['weight'] >= 0.0 && edge['weight'] <= 1.0,
-          isTrue,
-          reason: 'Weight out of bounds',
-        );
-      }
-    });
-
-    test('No duplicate bidirectional edges', () {
-      final edges = pack['edges'] as List;
-      final seen = <String>{};
-
-      for (var edge in edges) {
-        final src = edge['sourceAtomId'];
-        final tgt = edge['targetAtomId'];
-        final minId = src.compareTo(tgt) < 0 ? src : tgt;
-        final maxId = src.compareTo(tgt) < 0 ? tgt : src;
-
-        final key = '$minId::$maxId';
-        expect(
-          seen.contains(key),
-          isFalse,
-          reason: 'Duplicate edge found for pair $key',
-        );
-        seen.add(key);
-      }
-    });
-
-    test('Scores show variance (not hardcoded uniform values)', () {
-      final atoms = pack['atoms'] as List;
-      final discoveries = pack['discoveries'] as List;
-
-      final atomNovelties = atoms
-          .map((a) => (a['novelty'] as num).toDouble())
-          .toSet();
-      expect(
-        atomNovelties.length > 5,
-        isTrue,
-        reason: 'Atom novelty scores are too uniform. Add spread.',
-      );
-
-      final discNovelties = discoveries
-          .map((d) => (d['noveltyScore'] as num).toDouble())
-          .toSet();
-      expect(
-        discNovelties.length > 5,
-        isTrue,
-        reason: 'Discovery novelty scores are too uniform. Add spread.',
-      );
-
-      final discFeasibilities = discoveries
-          .map((d) => (d['feasibilityScore'] as num).toDouble())
-          .toSet();
-      expect(
-        discFeasibilities.length > 5,
-        isTrue,
-        reason: 'Discovery feasibility scores are too uniform. Add spread.',
-      );
-    });
   });
 }

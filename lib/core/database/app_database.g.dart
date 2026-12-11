@@ -467,6 +467,41 @@ class $SavedDiscoveriesTable extends SavedDiscoveries
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _originTypeMeta = const VerificationMeta(
+    'originType',
+  );
+  @override
+  late final GeneratedColumn<String> originType = GeneratedColumn<String>(
+    'origin_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('curated'),
+  );
+  static const VerificationMeta _sourcePackIdMeta = const VerificationMeta(
+    'sourcePackId',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePackId = GeneratedColumn<String>(
+    'source_pack_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mutationsJsonMeta = const VerificationMeta(
+    'mutationsJson',
+  );
+  @override
+  late final GeneratedColumn<String> mutationsJson = GeneratedColumn<String>(
+    'mutations_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -479,6 +514,9 @@ class $SavedDiscoveriesTable extends SavedDiscoveries
     noveltyScore,
     feasibilityScore,
     createdAt,
+    originType,
+    sourcePackId,
+    mutationsJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -582,6 +620,30 @@ class $SavedDiscoveriesTable extends SavedDiscoveries
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('origin_type')) {
+      context.handle(
+        _originTypeMeta,
+        originType.isAcceptableOrUnknown(data['origin_type']!, _originTypeMeta),
+      );
+    }
+    if (data.containsKey('source_pack_id')) {
+      context.handle(
+        _sourcePackIdMeta,
+        sourcePackId.isAcceptableOrUnknown(
+          data['source_pack_id']!,
+          _sourcePackIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('mutations_json')) {
+      context.handle(
+        _mutationsJsonMeta,
+        mutationsJson.isAcceptableOrUnknown(
+          data['mutations_json']!,
+          _mutationsJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -631,6 +693,18 @@ class $SavedDiscoveriesTable extends SavedDiscoveries
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      originType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin_type'],
+      )!,
+      sourcePackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_pack_id'],
+      ),
+      mutationsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mutations_json'],
+      )!,
     );
   }
 
@@ -651,6 +725,9 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
   final double noveltyScore;
   final double feasibilityScore;
   final DateTime createdAt;
+  final String originType;
+  final String? sourcePackId;
+  final String mutationsJson;
   const SavedDiscovery({
     required this.id,
     required this.atomIdsJson,
@@ -662,6 +739,9 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
     required this.noveltyScore,
     required this.feasibilityScore,
     required this.createdAt,
+    required this.originType,
+    this.sourcePackId,
+    required this.mutationsJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -676,6 +756,11 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
     map['novelty_score'] = Variable<double>(noveltyScore);
     map['feasibility_score'] = Variable<double>(feasibilityScore);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['origin_type'] = Variable<String>(originType);
+    if (!nullToAbsent || sourcePackId != null) {
+      map['source_pack_id'] = Variable<String>(sourcePackId);
+    }
+    map['mutations_json'] = Variable<String>(mutationsJson);
     return map;
   }
 
@@ -691,6 +776,11 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
       noveltyScore: Value(noveltyScore),
       feasibilityScore: Value(feasibilityScore),
       createdAt: Value(createdAt),
+      originType: Value(originType),
+      sourcePackId: sourcePackId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourcePackId),
+      mutationsJson: Value(mutationsJson),
     );
   }
 
@@ -710,6 +800,9 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
       noveltyScore: serializer.fromJson<double>(json['noveltyScore']),
       feasibilityScore: serializer.fromJson<double>(json['feasibilityScore']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      originType: serializer.fromJson<String>(json['originType']),
+      sourcePackId: serializer.fromJson<String?>(json['sourcePackId']),
+      mutationsJson: serializer.fromJson<String>(json['mutationsJson']),
     );
   }
   @override
@@ -726,6 +819,9 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
       'noveltyScore': serializer.toJson<double>(noveltyScore),
       'feasibilityScore': serializer.toJson<double>(feasibilityScore),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'originType': serializer.toJson<String>(originType),
+      'sourcePackId': serializer.toJson<String?>(sourcePackId),
+      'mutationsJson': serializer.toJson<String>(mutationsJson),
     };
   }
 
@@ -740,6 +836,9 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
     double? noveltyScore,
     double? feasibilityScore,
     DateTime? createdAt,
+    String? originType,
+    Value<String?> sourcePackId = const Value.absent(),
+    String? mutationsJson,
   }) => SavedDiscovery(
     id: id ?? this.id,
     atomIdsJson: atomIdsJson ?? this.atomIdsJson,
@@ -751,6 +850,9 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
     noveltyScore: noveltyScore ?? this.noveltyScore,
     feasibilityScore: feasibilityScore ?? this.feasibilityScore,
     createdAt: createdAt ?? this.createdAt,
+    originType: originType ?? this.originType,
+    sourcePackId: sourcePackId.present ? sourcePackId.value : this.sourcePackId,
+    mutationsJson: mutationsJson ?? this.mutationsJson,
   );
   SavedDiscovery copyWithCompanion(SavedDiscoveriesCompanion data) {
     return SavedDiscovery(
@@ -774,6 +876,15 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
           ? data.feasibilityScore.value
           : this.feasibilityScore,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      originType: data.originType.present
+          ? data.originType.value
+          : this.originType,
+      sourcePackId: data.sourcePackId.present
+          ? data.sourcePackId.value
+          : this.sourcePackId,
+      mutationsJson: data.mutationsJson.present
+          ? data.mutationsJson.value
+          : this.mutationsJson,
     );
   }
 
@@ -789,7 +900,10 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
           ..write('possibleFormsJson: $possibleFormsJson, ')
           ..write('noveltyScore: $noveltyScore, ')
           ..write('feasibilityScore: $feasibilityScore, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('originType: $originType, ')
+          ..write('sourcePackId: $sourcePackId, ')
+          ..write('mutationsJson: $mutationsJson')
           ..write(')'))
         .toString();
   }
@@ -806,6 +920,9 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
     noveltyScore,
     feasibilityScore,
     createdAt,
+    originType,
+    sourcePackId,
+    mutationsJson,
   );
   @override
   bool operator ==(Object other) =>
@@ -820,7 +937,10 @@ class SavedDiscovery extends DataClass implements Insertable<SavedDiscovery> {
           other.possibleFormsJson == this.possibleFormsJson &&
           other.noveltyScore == this.noveltyScore &&
           other.feasibilityScore == this.feasibilityScore &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.originType == this.originType &&
+          other.sourcePackId == this.sourcePackId &&
+          other.mutationsJson == this.mutationsJson);
 }
 
 class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
@@ -834,6 +954,9 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
   final Value<double> noveltyScore;
   final Value<double> feasibilityScore;
   final Value<DateTime> createdAt;
+  final Value<String> originType;
+  final Value<String?> sourcePackId;
+  final Value<String> mutationsJson;
   final Value<int> rowid;
   const SavedDiscoveriesCompanion({
     this.id = const Value.absent(),
@@ -846,6 +969,9 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
     this.noveltyScore = const Value.absent(),
     this.feasibilityScore = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.originType = const Value.absent(),
+    this.sourcePackId = const Value.absent(),
+    this.mutationsJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SavedDiscoveriesCompanion.insert({
@@ -859,6 +985,9 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
     required double noveltyScore,
     required double feasibilityScore,
     this.createdAt = const Value.absent(),
+    this.originType = const Value.absent(),
+    this.sourcePackId = const Value.absent(),
+    this.mutationsJson = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        atomIdsJson = Value(atomIdsJson),
@@ -880,6 +1009,9 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
     Expression<double>? noveltyScore,
     Expression<double>? feasibilityScore,
     Expression<DateTime>? createdAt,
+    Expression<String>? originType,
+    Expression<String>? sourcePackId,
+    Expression<String>? mutationsJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -893,6 +1025,9 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
       if (noveltyScore != null) 'novelty_score': noveltyScore,
       if (feasibilityScore != null) 'feasibility_score': feasibilityScore,
       if (createdAt != null) 'created_at': createdAt,
+      if (originType != null) 'origin_type': originType,
+      if (sourcePackId != null) 'source_pack_id': sourcePackId,
+      if (mutationsJson != null) 'mutations_json': mutationsJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -908,6 +1043,9 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
     Value<double>? noveltyScore,
     Value<double>? feasibilityScore,
     Value<DateTime>? createdAt,
+    Value<String>? originType,
+    Value<String?>? sourcePackId,
+    Value<String>? mutationsJson,
     Value<int>? rowid,
   }) {
     return SavedDiscoveriesCompanion(
@@ -921,6 +1059,9 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
       noveltyScore: noveltyScore ?? this.noveltyScore,
       feasibilityScore: feasibilityScore ?? this.feasibilityScore,
       createdAt: createdAt ?? this.createdAt,
+      originType: originType ?? this.originType,
+      sourcePackId: sourcePackId ?? this.sourcePackId,
+      mutationsJson: mutationsJson ?? this.mutationsJson,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -958,6 +1099,15 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (originType.present) {
+      map['origin_type'] = Variable<String>(originType.value);
+    }
+    if (sourcePackId.present) {
+      map['source_pack_id'] = Variable<String>(sourcePackId.value);
+    }
+    if (mutationsJson.present) {
+      map['mutations_json'] = Variable<String>(mutationsJson.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -977,6 +1127,825 @@ class SavedDiscoveriesCompanion extends UpdateCompanion<SavedDiscovery> {
           ..write('noveltyScore: $noveltyScore, ')
           ..write('feasibilityScore: $feasibilityScore, ')
           ..write('createdAt: $createdAt, ')
+          ..write('originType: $originType, ')
+          ..write('sourcePackId: $sourcePackId, ')
+          ..write('mutationsJson: $mutationsJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DiscoveryLineagesTable extends DiscoveryLineages
+    with TableInfo<$DiscoveryLineagesTable, DiscoveryLineage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DiscoveryLineagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _discoveryIdMeta = const VerificationMeta(
+    'discoveryId',
+  );
+  @override
+  late final GeneratedColumn<String> discoveryId = GeneratedColumn<String>(
+    'discovery_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _parentDiscoveryIdMeta = const VerificationMeta(
+    'parentDiscoveryId',
+  );
+  @override
+  late final GeneratedColumn<String> parentDiscoveryId =
+      GeneratedColumn<String>(
+        'parent_discovery_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _originTypeMeta = const VerificationMeta(
+    'originType',
+  );
+  @override
+  late final GeneratedColumn<String> originType = GeneratedColumn<String>(
+    'origin_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mutationAxisMeta = const VerificationMeta(
+    'mutationAxis',
+  );
+  @override
+  late final GeneratedColumn<String> mutationAxis = GeneratedColumn<String>(
+    'mutation_axis',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourcePackIdMeta = const VerificationMeta(
+    'sourcePackId',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePackId = GeneratedColumn<String>(
+    'source_pack_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _generationMeta = const VerificationMeta(
+    'generation',
+  );
+  @override
+  late final GeneratedColumn<int> generation = GeneratedColumn<int>(
+    'generation',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _ancestorAtomIdsJsonMeta =
+      const VerificationMeta('ancestorAtomIdsJson');
+  @override
+  late final GeneratedColumn<String> ancestorAtomIdsJson =
+      GeneratedColumn<String>(
+        'ancestor_atom_ids_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
+    'recordedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+    'recorded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    discoveryId,
+    parentDiscoveryId,
+    originType,
+    mutationAxis,
+    sourcePackId,
+    generation,
+    ancestorAtomIdsJson,
+    recordedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'discovery_lineages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DiscoveryLineage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('discovery_id')) {
+      context.handle(
+        _discoveryIdMeta,
+        discoveryId.isAcceptableOrUnknown(
+          data['discovery_id']!,
+          _discoveryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_discoveryIdMeta);
+    }
+    if (data.containsKey('parent_discovery_id')) {
+      context.handle(
+        _parentDiscoveryIdMeta,
+        parentDiscoveryId.isAcceptableOrUnknown(
+          data['parent_discovery_id']!,
+          _parentDiscoveryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('origin_type')) {
+      context.handle(
+        _originTypeMeta,
+        originType.isAcceptableOrUnknown(data['origin_type']!, _originTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originTypeMeta);
+    }
+    if (data.containsKey('mutation_axis')) {
+      context.handle(
+        _mutationAxisMeta,
+        mutationAxis.isAcceptableOrUnknown(
+          data['mutation_axis']!,
+          _mutationAxisMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source_pack_id')) {
+      context.handle(
+        _sourcePackIdMeta,
+        sourcePackId.isAcceptableOrUnknown(
+          data['source_pack_id']!,
+          _sourcePackIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('generation')) {
+      context.handle(
+        _generationMeta,
+        generation.isAcceptableOrUnknown(data['generation']!, _generationMeta),
+      );
+    }
+    if (data.containsKey('ancestor_atom_ids_json')) {
+      context.handle(
+        _ancestorAtomIdsJsonMeta,
+        ancestorAtomIdsJson.isAcceptableOrUnknown(
+          data['ancestor_atom_ids_json']!,
+          _ancestorAtomIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+        _recordedAtMeta,
+        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {discoveryId};
+  @override
+  DiscoveryLineage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DiscoveryLineage(
+      discoveryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}discovery_id'],
+      )!,
+      parentDiscoveryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_discovery_id'],
+      ),
+      originType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin_type'],
+      )!,
+      mutationAxis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mutation_axis'],
+      ),
+      sourcePackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_pack_id'],
+      ),
+      generation: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}generation'],
+      )!,
+      ancestorAtomIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ancestor_atom_ids_json'],
+      )!,
+      recordedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recorded_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DiscoveryLineagesTable createAlias(String alias) {
+    return $DiscoveryLineagesTable(attachedDatabase, alias);
+  }
+}
+
+class DiscoveryLineage extends DataClass
+    implements Insertable<DiscoveryLineage> {
+  final String discoveryId;
+  final String? parentDiscoveryId;
+  final String originType;
+  final String? mutationAxis;
+  final String? sourcePackId;
+  final int generation;
+  final String ancestorAtomIdsJson;
+  final DateTime recordedAt;
+  const DiscoveryLineage({
+    required this.discoveryId,
+    this.parentDiscoveryId,
+    required this.originType,
+    this.mutationAxis,
+    this.sourcePackId,
+    required this.generation,
+    required this.ancestorAtomIdsJson,
+    required this.recordedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['discovery_id'] = Variable<String>(discoveryId);
+    if (!nullToAbsent || parentDiscoveryId != null) {
+      map['parent_discovery_id'] = Variable<String>(parentDiscoveryId);
+    }
+    map['origin_type'] = Variable<String>(originType);
+    if (!nullToAbsent || mutationAxis != null) {
+      map['mutation_axis'] = Variable<String>(mutationAxis);
+    }
+    if (!nullToAbsent || sourcePackId != null) {
+      map['source_pack_id'] = Variable<String>(sourcePackId);
+    }
+    map['generation'] = Variable<int>(generation);
+    map['ancestor_atom_ids_json'] = Variable<String>(ancestorAtomIdsJson);
+    map['recorded_at'] = Variable<DateTime>(recordedAt);
+    return map;
+  }
+
+  DiscoveryLineagesCompanion toCompanion(bool nullToAbsent) {
+    return DiscoveryLineagesCompanion(
+      discoveryId: Value(discoveryId),
+      parentDiscoveryId: parentDiscoveryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentDiscoveryId),
+      originType: Value(originType),
+      mutationAxis: mutationAxis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mutationAxis),
+      sourcePackId: sourcePackId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourcePackId),
+      generation: Value(generation),
+      ancestorAtomIdsJson: Value(ancestorAtomIdsJson),
+      recordedAt: Value(recordedAt),
+    );
+  }
+
+  factory DiscoveryLineage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DiscoveryLineage(
+      discoveryId: serializer.fromJson<String>(json['discoveryId']),
+      parentDiscoveryId: serializer.fromJson<String?>(
+        json['parentDiscoveryId'],
+      ),
+      originType: serializer.fromJson<String>(json['originType']),
+      mutationAxis: serializer.fromJson<String?>(json['mutationAxis']),
+      sourcePackId: serializer.fromJson<String?>(json['sourcePackId']),
+      generation: serializer.fromJson<int>(json['generation']),
+      ancestorAtomIdsJson: serializer.fromJson<String>(
+        json['ancestorAtomIdsJson'],
+      ),
+      recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'discoveryId': serializer.toJson<String>(discoveryId),
+      'parentDiscoveryId': serializer.toJson<String?>(parentDiscoveryId),
+      'originType': serializer.toJson<String>(originType),
+      'mutationAxis': serializer.toJson<String?>(mutationAxis),
+      'sourcePackId': serializer.toJson<String?>(sourcePackId),
+      'generation': serializer.toJson<int>(generation),
+      'ancestorAtomIdsJson': serializer.toJson<String>(ancestorAtomIdsJson),
+      'recordedAt': serializer.toJson<DateTime>(recordedAt),
+    };
+  }
+
+  DiscoveryLineage copyWith({
+    String? discoveryId,
+    Value<String?> parentDiscoveryId = const Value.absent(),
+    String? originType,
+    Value<String?> mutationAxis = const Value.absent(),
+    Value<String?> sourcePackId = const Value.absent(),
+    int? generation,
+    String? ancestorAtomIdsJson,
+    DateTime? recordedAt,
+  }) => DiscoveryLineage(
+    discoveryId: discoveryId ?? this.discoveryId,
+    parentDiscoveryId: parentDiscoveryId.present
+        ? parentDiscoveryId.value
+        : this.parentDiscoveryId,
+    originType: originType ?? this.originType,
+    mutationAxis: mutationAxis.present ? mutationAxis.value : this.mutationAxis,
+    sourcePackId: sourcePackId.present ? sourcePackId.value : this.sourcePackId,
+    generation: generation ?? this.generation,
+    ancestorAtomIdsJson: ancestorAtomIdsJson ?? this.ancestorAtomIdsJson,
+    recordedAt: recordedAt ?? this.recordedAt,
+  );
+  DiscoveryLineage copyWithCompanion(DiscoveryLineagesCompanion data) {
+    return DiscoveryLineage(
+      discoveryId: data.discoveryId.present
+          ? data.discoveryId.value
+          : this.discoveryId,
+      parentDiscoveryId: data.parentDiscoveryId.present
+          ? data.parentDiscoveryId.value
+          : this.parentDiscoveryId,
+      originType: data.originType.present
+          ? data.originType.value
+          : this.originType,
+      mutationAxis: data.mutationAxis.present
+          ? data.mutationAxis.value
+          : this.mutationAxis,
+      sourcePackId: data.sourcePackId.present
+          ? data.sourcePackId.value
+          : this.sourcePackId,
+      generation: data.generation.present
+          ? data.generation.value
+          : this.generation,
+      ancestorAtomIdsJson: data.ancestorAtomIdsJson.present
+          ? data.ancestorAtomIdsJson.value
+          : this.ancestorAtomIdsJson,
+      recordedAt: data.recordedAt.present
+          ? data.recordedAt.value
+          : this.recordedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DiscoveryLineage(')
+          ..write('discoveryId: $discoveryId, ')
+          ..write('parentDiscoveryId: $parentDiscoveryId, ')
+          ..write('originType: $originType, ')
+          ..write('mutationAxis: $mutationAxis, ')
+          ..write('sourcePackId: $sourcePackId, ')
+          ..write('generation: $generation, ')
+          ..write('ancestorAtomIdsJson: $ancestorAtomIdsJson, ')
+          ..write('recordedAt: $recordedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    discoveryId,
+    parentDiscoveryId,
+    originType,
+    mutationAxis,
+    sourcePackId,
+    generation,
+    ancestorAtomIdsJson,
+    recordedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DiscoveryLineage &&
+          other.discoveryId == this.discoveryId &&
+          other.parentDiscoveryId == this.parentDiscoveryId &&
+          other.originType == this.originType &&
+          other.mutationAxis == this.mutationAxis &&
+          other.sourcePackId == this.sourcePackId &&
+          other.generation == this.generation &&
+          other.ancestorAtomIdsJson == this.ancestorAtomIdsJson &&
+          other.recordedAt == this.recordedAt);
+}
+
+class DiscoveryLineagesCompanion extends UpdateCompanion<DiscoveryLineage> {
+  final Value<String> discoveryId;
+  final Value<String?> parentDiscoveryId;
+  final Value<String> originType;
+  final Value<String?> mutationAxis;
+  final Value<String?> sourcePackId;
+  final Value<int> generation;
+  final Value<String> ancestorAtomIdsJson;
+  final Value<DateTime> recordedAt;
+  final Value<int> rowid;
+  const DiscoveryLineagesCompanion({
+    this.discoveryId = const Value.absent(),
+    this.parentDiscoveryId = const Value.absent(),
+    this.originType = const Value.absent(),
+    this.mutationAxis = const Value.absent(),
+    this.sourcePackId = const Value.absent(),
+    this.generation = const Value.absent(),
+    this.ancestorAtomIdsJson = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DiscoveryLineagesCompanion.insert({
+    required String discoveryId,
+    this.parentDiscoveryId = const Value.absent(),
+    required String originType,
+    this.mutationAxis = const Value.absent(),
+    this.sourcePackId = const Value.absent(),
+    this.generation = const Value.absent(),
+    this.ancestorAtomIdsJson = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : discoveryId = Value(discoveryId),
+       originType = Value(originType);
+  static Insertable<DiscoveryLineage> custom({
+    Expression<String>? discoveryId,
+    Expression<String>? parentDiscoveryId,
+    Expression<String>? originType,
+    Expression<String>? mutationAxis,
+    Expression<String>? sourcePackId,
+    Expression<int>? generation,
+    Expression<String>? ancestorAtomIdsJson,
+    Expression<DateTime>? recordedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (discoveryId != null) 'discovery_id': discoveryId,
+      if (parentDiscoveryId != null) 'parent_discovery_id': parentDiscoveryId,
+      if (originType != null) 'origin_type': originType,
+      if (mutationAxis != null) 'mutation_axis': mutationAxis,
+      if (sourcePackId != null) 'source_pack_id': sourcePackId,
+      if (generation != null) 'generation': generation,
+      if (ancestorAtomIdsJson != null)
+        'ancestor_atom_ids_json': ancestorAtomIdsJson,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DiscoveryLineagesCompanion copyWith({
+    Value<String>? discoveryId,
+    Value<String?>? parentDiscoveryId,
+    Value<String>? originType,
+    Value<String?>? mutationAxis,
+    Value<String?>? sourcePackId,
+    Value<int>? generation,
+    Value<String>? ancestorAtomIdsJson,
+    Value<DateTime>? recordedAt,
+    Value<int>? rowid,
+  }) {
+    return DiscoveryLineagesCompanion(
+      discoveryId: discoveryId ?? this.discoveryId,
+      parentDiscoveryId: parentDiscoveryId ?? this.parentDiscoveryId,
+      originType: originType ?? this.originType,
+      mutationAxis: mutationAxis ?? this.mutationAxis,
+      sourcePackId: sourcePackId ?? this.sourcePackId,
+      generation: generation ?? this.generation,
+      ancestorAtomIdsJson: ancestorAtomIdsJson ?? this.ancestorAtomIdsJson,
+      recordedAt: recordedAt ?? this.recordedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (discoveryId.present) {
+      map['discovery_id'] = Variable<String>(discoveryId.value);
+    }
+    if (parentDiscoveryId.present) {
+      map['parent_discovery_id'] = Variable<String>(parentDiscoveryId.value);
+    }
+    if (originType.present) {
+      map['origin_type'] = Variable<String>(originType.value);
+    }
+    if (mutationAxis.present) {
+      map['mutation_axis'] = Variable<String>(mutationAxis.value);
+    }
+    if (sourcePackId.present) {
+      map['source_pack_id'] = Variable<String>(sourcePackId.value);
+    }
+    if (generation.present) {
+      map['generation'] = Variable<int>(generation.value);
+    }
+    if (ancestorAtomIdsJson.present) {
+      map['ancestor_atom_ids_json'] = Variable<String>(
+        ancestorAtomIdsJson.value,
+      );
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DiscoveryLineagesCompanion(')
+          ..write('discoveryId: $discoveryId, ')
+          ..write('parentDiscoveryId: $parentDiscoveryId, ')
+          ..write('originType: $originType, ')
+          ..write('mutationAxis: $mutationAxis, ')
+          ..write('sourcePackId: $sourcePackId, ')
+          ..write('generation: $generation, ')
+          ..write('ancestorAtomIdsJson: $ancestorAtomIdsJson, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AppPreferencesTable extends AppPreferences
+    with TableInfo<$AppPreferencesTable, AppPreference> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppPreferencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_preferences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppPreference> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  AppPreference map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppPreference(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AppPreferencesTable createAlias(String alias) {
+    return $AppPreferencesTable(attachedDatabase, alias);
+  }
+}
+
+class AppPreference extends DataClass implements Insertable<AppPreference> {
+  final String key;
+  final String value;
+  final DateTime updatedAt;
+  const AppPreference({
+    required this.key,
+    required this.value,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  AppPreferencesCompanion toCompanion(bool nullToAbsent) {
+    return AppPreferencesCompanion(
+      key: Value(key),
+      value: Value(value),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AppPreference.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppPreference(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  AppPreference copyWith({String? key, String? value, DateTime? updatedAt}) =>
+      AppPreference(
+        key: key ?? this.key,
+        value: value ?? this.value,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  AppPreference copyWithCompanion(AppPreferencesCompanion data) {
+    return AppPreference(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppPreference(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppPreference &&
+          other.key == this.key &&
+          other.value == this.value &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const AppPreferencesCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppPreferencesCompanion.insert({
+    required String key,
+    required String value,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<AppPreference> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppPreferencesCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AppPreferencesCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppPreferencesCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -990,6 +1959,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SavedDiscoveriesTable savedDiscoveries = $SavedDiscoveriesTable(
     this,
   );
+  late final $DiscoveryLineagesTable discoveryLineages =
+      $DiscoveryLineagesTable(this);
+  late final $AppPreferencesTable appPreferences = $AppPreferencesTable(this);
+  late final Index idxSavedDiscoveriesCreatedAt = Index(
+    'idx_saved_discoveries_created_at',
+    'CREATE INDEX idx_saved_discoveries_created_at ON saved_discoveries (created_at)',
+  );
+  late final Index idxDiscoveryLineagesParentId = Index(
+    'idx_discovery_lineages_parent_id',
+    'CREATE INDEX idx_discovery_lineages_parent_id ON discovery_lineages (parent_discovery_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -997,6 +1977,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     savedAtoms,
     savedDiscoveries,
+    discoveryLineages,
+    appPreferences,
+    idxSavedDiscoveriesCreatedAt,
+    idxDiscoveryLineagesParentId,
   ];
 }
 
@@ -1209,6 +2193,9 @@ typedef $$SavedDiscoveriesTableCreateCompanionBuilder =
       required double noveltyScore,
       required double feasibilityScore,
       Value<DateTime> createdAt,
+      Value<String> originType,
+      Value<String?> sourcePackId,
+      Value<String> mutationsJson,
       Value<int> rowid,
     });
 typedef $$SavedDiscoveriesTableUpdateCompanionBuilder =
@@ -1223,6 +2210,9 @@ typedef $$SavedDiscoveriesTableUpdateCompanionBuilder =
       Value<double> noveltyScore,
       Value<double> feasibilityScore,
       Value<DateTime> createdAt,
+      Value<String> originType,
+      Value<String?> sourcePackId,
+      Value<String> mutationsJson,
       Value<int> rowid,
     });
 
@@ -1282,6 +2272,21 @@ class $$SavedDiscoveriesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originType => $composableBuilder(
+    column: $table.originType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePackId => $composableBuilder(
+    column: $table.sourcePackId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mutationsJson => $composableBuilder(
+    column: $table.mutationsJson,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1344,6 +2349,21 @@ class $$SavedDiscoveriesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get originType => $composableBuilder(
+    column: $table.originType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcePackId => $composableBuilder(
+    column: $table.sourcePackId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mutationsJson => $composableBuilder(
+    column: $table.mutationsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SavedDiscoveriesTableAnnotationComposer
@@ -1394,6 +2414,21 @@ class $$SavedDiscoveriesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get originType => $composableBuilder(
+    column: $table.originType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourcePackId => $composableBuilder(
+    column: $table.sourcePackId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mutationsJson => $composableBuilder(
+    column: $table.mutationsJson,
+    builder: (column) => column,
+  );
 }
 
 class $$SavedDiscoveriesTableTableManager
@@ -1443,6 +2478,9 @@ class $$SavedDiscoveriesTableTableManager
                 Value<double> noveltyScore = const Value.absent(),
                 Value<double> feasibilityScore = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String> originType = const Value.absent(),
+                Value<String?> sourcePackId = const Value.absent(),
+                Value<String> mutationsJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedDiscoveriesCompanion(
                 id: id,
@@ -1455,6 +2493,9 @@ class $$SavedDiscoveriesTableTableManager
                 noveltyScore: noveltyScore,
                 feasibilityScore: feasibilityScore,
                 createdAt: createdAt,
+                originType: originType,
+                sourcePackId: sourcePackId,
+                mutationsJson: mutationsJson,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1469,6 +2510,9 @@ class $$SavedDiscoveriesTableTableManager
                 required double noveltyScore,
                 required double feasibilityScore,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String> originType = const Value.absent(),
+                Value<String?> sourcePackId = const Value.absent(),
+                Value<String> mutationsJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedDiscoveriesCompanion.insert(
                 id: id,
@@ -1481,6 +2525,9 @@ class $$SavedDiscoveriesTableTableManager
                 noveltyScore: noveltyScore,
                 feasibilityScore: feasibilityScore,
                 createdAt: createdAt,
+                originType: originType,
+                sourcePackId: sourcePackId,
+                mutationsJson: mutationsJson,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1508,6 +2555,456 @@ typedef $$SavedDiscoveriesTableProcessedTableManager =
       SavedDiscovery,
       PrefetchHooks Function()
     >;
+typedef $$DiscoveryLineagesTableCreateCompanionBuilder =
+    DiscoveryLineagesCompanion Function({
+      required String discoveryId,
+      Value<String?> parentDiscoveryId,
+      required String originType,
+      Value<String?> mutationAxis,
+      Value<String?> sourcePackId,
+      Value<int> generation,
+      Value<String> ancestorAtomIdsJson,
+      Value<DateTime> recordedAt,
+      Value<int> rowid,
+    });
+typedef $$DiscoveryLineagesTableUpdateCompanionBuilder =
+    DiscoveryLineagesCompanion Function({
+      Value<String> discoveryId,
+      Value<String?> parentDiscoveryId,
+      Value<String> originType,
+      Value<String?> mutationAxis,
+      Value<String?> sourcePackId,
+      Value<int> generation,
+      Value<String> ancestorAtomIdsJson,
+      Value<DateTime> recordedAt,
+      Value<int> rowid,
+    });
+
+class $$DiscoveryLineagesTableFilterComposer
+    extends Composer<_$AppDatabase, $DiscoveryLineagesTable> {
+  $$DiscoveryLineagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get discoveryId => $composableBuilder(
+    column: $table.discoveryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get parentDiscoveryId => $composableBuilder(
+    column: $table.parentDiscoveryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originType => $composableBuilder(
+    column: $table.originType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mutationAxis => $composableBuilder(
+    column: $table.mutationAxis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePackId => $composableBuilder(
+    column: $table.sourcePackId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get generation => $composableBuilder(
+    column: $table.generation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ancestorAtomIdsJson => $composableBuilder(
+    column: $table.ancestorAtomIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DiscoveryLineagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $DiscoveryLineagesTable> {
+  $$DiscoveryLineagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get discoveryId => $composableBuilder(
+    column: $table.discoveryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get parentDiscoveryId => $composableBuilder(
+    column: $table.parentDiscoveryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originType => $composableBuilder(
+    column: $table.originType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mutationAxis => $composableBuilder(
+    column: $table.mutationAxis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcePackId => $composableBuilder(
+    column: $table.sourcePackId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get generation => $composableBuilder(
+    column: $table.generation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ancestorAtomIdsJson => $composableBuilder(
+    column: $table.ancestorAtomIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DiscoveryLineagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DiscoveryLineagesTable> {
+  $$DiscoveryLineagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get discoveryId => $composableBuilder(
+    column: $table.discoveryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get parentDiscoveryId => $composableBuilder(
+    column: $table.parentDiscoveryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originType => $composableBuilder(
+    column: $table.originType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mutationAxis => $composableBuilder(
+    column: $table.mutationAxis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourcePackId => $composableBuilder(
+    column: $table.sourcePackId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get generation => $composableBuilder(
+    column: $table.generation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ancestorAtomIdsJson => $composableBuilder(
+    column: $table.ancestorAtomIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$DiscoveryLineagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DiscoveryLineagesTable,
+          DiscoveryLineage,
+          $$DiscoveryLineagesTableFilterComposer,
+          $$DiscoveryLineagesTableOrderingComposer,
+          $$DiscoveryLineagesTableAnnotationComposer,
+          $$DiscoveryLineagesTableCreateCompanionBuilder,
+          $$DiscoveryLineagesTableUpdateCompanionBuilder,
+          (
+            DiscoveryLineage,
+            BaseReferences<
+              _$AppDatabase,
+              $DiscoveryLineagesTable,
+              DiscoveryLineage
+            >,
+          ),
+          DiscoveryLineage,
+          PrefetchHooks Function()
+        > {
+  $$DiscoveryLineagesTableTableManager(
+    _$AppDatabase db,
+    $DiscoveryLineagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DiscoveryLineagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DiscoveryLineagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DiscoveryLineagesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> discoveryId = const Value.absent(),
+                Value<String?> parentDiscoveryId = const Value.absent(),
+                Value<String> originType = const Value.absent(),
+                Value<String?> mutationAxis = const Value.absent(),
+                Value<String?> sourcePackId = const Value.absent(),
+                Value<int> generation = const Value.absent(),
+                Value<String> ancestorAtomIdsJson = const Value.absent(),
+                Value<DateTime> recordedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DiscoveryLineagesCompanion(
+                discoveryId: discoveryId,
+                parentDiscoveryId: parentDiscoveryId,
+                originType: originType,
+                mutationAxis: mutationAxis,
+                sourcePackId: sourcePackId,
+                generation: generation,
+                ancestorAtomIdsJson: ancestorAtomIdsJson,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String discoveryId,
+                Value<String?> parentDiscoveryId = const Value.absent(),
+                required String originType,
+                Value<String?> mutationAxis = const Value.absent(),
+                Value<String?> sourcePackId = const Value.absent(),
+                Value<int> generation = const Value.absent(),
+                Value<String> ancestorAtomIdsJson = const Value.absent(),
+                Value<DateTime> recordedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DiscoveryLineagesCompanion.insert(
+                discoveryId: discoveryId,
+                parentDiscoveryId: parentDiscoveryId,
+                originType: originType,
+                mutationAxis: mutationAxis,
+                sourcePackId: sourcePackId,
+                generation: generation,
+                ancestorAtomIdsJson: ancestorAtomIdsJson,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DiscoveryLineagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DiscoveryLineagesTable,
+      DiscoveryLineage,
+      $$DiscoveryLineagesTableFilterComposer,
+      $$DiscoveryLineagesTableOrderingComposer,
+      $$DiscoveryLineagesTableAnnotationComposer,
+      $$DiscoveryLineagesTableCreateCompanionBuilder,
+      $$DiscoveryLineagesTableUpdateCompanionBuilder,
+      (
+        DiscoveryLineage,
+        BaseReferences<
+          _$AppDatabase,
+          $DiscoveryLineagesTable,
+          DiscoveryLineage
+        >,
+      ),
+      DiscoveryLineage,
+      PrefetchHooks Function()
+    >;
+typedef $$AppPreferencesTableCreateCompanionBuilder =
+    AppPreferencesCompanion Function({
+      required String key,
+      required String value,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AppPreferencesTableUpdateCompanionBuilder =
+    AppPreferencesCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$AppPreferencesTableFilterComposer
+    extends Composer<_$AppDatabase, $AppPreferencesTable> {
+  $$AppPreferencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppPreferencesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppPreferencesTable> {
+  $$AppPreferencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppPreferencesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppPreferencesTable> {
+  $$AppPreferencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AppPreferencesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AppPreferencesTable,
+          AppPreference,
+          $$AppPreferencesTableFilterComposer,
+          $$AppPreferencesTableOrderingComposer,
+          $$AppPreferencesTableAnnotationComposer,
+          $$AppPreferencesTableCreateCompanionBuilder,
+          $$AppPreferencesTableUpdateCompanionBuilder,
+          (
+            AppPreference,
+            BaseReferences<_$AppDatabase, $AppPreferencesTable, AppPreference>,
+          ),
+          AppPreference,
+          PrefetchHooks Function()
+        > {
+  $$AppPreferencesTableTableManager(
+    _$AppDatabase db,
+    $AppPreferencesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppPreferencesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppPreferencesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppPreferencesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppPreferencesCompanion(
+                key: key,
+                value: value,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppPreferencesCompanion.insert(
+                key: key,
+                value: value,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppPreferencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AppPreferencesTable,
+      AppPreference,
+      $$AppPreferencesTableFilterComposer,
+      $$AppPreferencesTableOrderingComposer,
+      $$AppPreferencesTableAnnotationComposer,
+      $$AppPreferencesTableCreateCompanionBuilder,
+      $$AppPreferencesTableUpdateCompanionBuilder,
+      (
+        AppPreference,
+        BaseReferences<_$AppDatabase, $AppPreferencesTable, AppPreference>,
+      ),
+      AppPreference,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1516,4 +3013,8 @@ class $AppDatabaseManager {
       $$SavedAtomsTableTableManager(_db, _db.savedAtoms);
   $$SavedDiscoveriesTableTableManager get savedDiscoveries =>
       $$SavedDiscoveriesTableTableManager(_db, _db.savedDiscoveries);
+  $$DiscoveryLineagesTableTableManager get discoveryLineages =>
+      $$DiscoveryLineagesTableTableManager(_db, _db.discoveryLineages);
+  $$AppPreferencesTableTableManager get appPreferences =>
+      $$AppPreferencesTableTableManager(_db, _db.appPreferences);
 }

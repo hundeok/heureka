@@ -1,17 +1,41 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/repositories/universe_repository.dart';
-import '../../data/repositories/universe_repository_impl.dart';
-import '../../domain/entities/universe_pack.dart';
-import '../../domain/entities/discovery.dart';
+
 import '../../../../app/theme/universe_theme.dart';
+import '../../data/repositories/universe_repository_impl.dart';
+import '../../domain/entities/discovery.dart';
+import '../../domain/entities/pack_manifest.dart';
+import '../../domain/entities/universe_pack.dart';
+import '../../domain/repositories/universe_repository.dart';
 
 final universeRepositoryProvider = Provider<UniverseRepository>((ref) {
   return UniverseRepositoryImpl();
 });
 
-final universePackProvider = FutureProvider<UniversePack>((ref) async {
+class ActivePackIdController extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void selectPack(String? packId) {
+    state = packId;
+  }
+}
+
+final activePackIdProvider = NotifierProvider<ActivePackIdController, String?>(
+  ActivePackIdController.new,
+);
+
+final packManifestProvider = FutureProvider<PackManifest>((ref) {
   final repo = ref.watch(universeRepositoryProvider);
-  return await repo.loadPack('assets/data/universe_pack_v1.json');
+  return repo.loadManifest();
+});
+
+final universePackProvider = FutureProvider<UniversePack>((ref) {
+  final repo = ref.watch(universeRepositoryProvider);
+  final selectedPackId = ref.watch(activePackIdProvider);
+  if (selectedPackId != null) {
+    return repo.loadPackById(selectedPackId);
+  }
+  return repo.loadDefaultPack();
 });
 
 class UniverseSessionState {
@@ -102,7 +126,6 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
     state = UniverseSessionState(
       visibleAtomIds: state.visibleAtomIds,
       selectedAtomId: state.selectedAtomId,
-      currentDiscovery: null,
       activeTheme: state.activeTheme,
       sessionSeed: state.sessionSeed,
     );
@@ -110,6 +133,6 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
 }
 
 final universeSessionProvider =
-    NotifierProvider<UniverseSessionController, UniverseSessionState>(() {
-      return UniverseSessionController();
-    });
+    NotifierProvider<UniverseSessionController, UniverseSessionState>(
+      UniverseSessionController.new,
+    );

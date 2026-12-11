@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heureka/core/errors/app_failure.dart';
 import 'package:heureka/features/universe/data/repositories/universe_repository_impl.dart';
 import 'package:heureka/features/universe/domain/entities/atom_edge.dart';
+import 'package:heureka/features/universe/domain/entities/discovery_lineage.dart';
+import 'package:heureka/features/universe/domain/entities/pack_manifest.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -16,64 +19,178 @@ void main() {
       repository = UniverseRepositoryImpl();
     });
 
-    test('loadPack loads JSON correctly and caches it', () async {
-      final pack1 = await repository.loadPack(
-        'assets/data/universe_pack_v1.json',
-      );
-      expect(pack1.atoms.isNotEmpty, isTrue);
-      expect(pack1.edges.isNotEmpty, isTrue);
-      expect(pack1.discoveries.isNotEmpty, isTrue);
+    test('loadManifest parses 3-pack bundled manifest and caches it', () async {
+      final manifest1 = await repository.loadManifest();
+      expect(manifest1.manifestVersion, 1);
+      expect(manifest1.defaultPackId, 'pack_core_v2');
+      expect(manifest1.packs, hasLength(3));
+      expect(manifest1.defaultEntry.schemaVersion, 2);
+      expect(manifest1.defaultEntry.kind, PackKind.core);
+      expect(manifest1.entryById('pack_theme_nocturne')?.kind, PackKind.theme);
 
-      // Verify directionality was parsed
-      final hasBidirectional = pack1.edges.any(
-        (e) => e.directionality == EdgeDirectionality.bidirectional,
-      );
-      final hasDirected = pack1.edges.any(
-        (e) => e.directionality == EdgeDirectionality.directed,
-      );
-      expect(
-        hasBidirectional,
-        isTrue,
-        reason: 'Should have bidirectional edges',
-      );
-      expect(hasDirected, isTrue, reason: 'Should have directed edges');
-
-      // Test caching
-      final pack2 = await repository.loadPack(
-        'assets/data/universe_pack_v1.json',
-      );
-      expect(identical(pack1, pack2), isTrue);
+      final manifest2 = await repository.loadManifest();
+      expect(identical(manifest1, manifest2), isTrue);
     });
 
-    test('findDiscovery returns correct discovery or null', () async {
-      await repository.loadPack('assets/data/universe_pack_v1.json');
+    test(
+      'loadDefaultPack and loadPackById load core v2 and Nocturne theme pack cleanly',
+      () async {
+        final core = await repository.loadDefaultPack();
+        expect(core.id, 'pack_core_v2');
+        expect(core.schemaVersion, 2);
+        expect(core.atoms.length, 80);
+        expect(core.edges.length, greaterThanOrEqualTo(200));
+        expect(core.discoveries.length, 50);
+        expect(
+          core.discoveries.every(
+            (d) =>
+                d.originType == DiscoveryOriginType.curated &&
+                d.lineage?.sourcePackId == 'pack_core_v2' &&
+                d.mutations.length == 3,
+          ),
+          isTrue,
+        );
 
-      final discovery = repository.findDiscovery(
-        'ambient_computing',
-        'bioluminescence',
-      );
-      expect(discovery, isNotNull);
-      expect(discovery!.title, 'Organic Displays');
+        final nocturne = await repository.loadPackById('pack_theme_nocturne');
+        expect(nocturne.id, 'pack_theme_nocturne');
+        expect(nocturne.kind, PackKind.theme);
+        expect(nocturne.atoms.length, 24);
+        expect(nocturne.discoveries.length, 16);
+        expect(repository.activePack, same(nocturne));
+        expect(repository.atomById('night_clarity'), isNotNull);
+        expect(repository.atomById('pheromone_trails'), isNull);
 
-      // Order should not matter
-      final discoveryReverse = repository.findDiscovery(
-        'bioluminescence',
-        'ambient_computing',
-      );
-      expect(discoveryReverse, isNotNull);
-      expect(identical(discovery, discoveryReverse), isTrue);
+        await expectLater(
+          repository.loadPackById('nonexistent_pack'),
+          throwsA(
+            isA<AppFailure>().having(
+              (failure) => failure.code,
+              'code',
+              AppFailureCode.invalidPack,
+            ),
+          ),
+        );
+      },
+    );
 
-      final noDiscovery = repository.findDiscovery(
-        'ambient_computing',
-        'ancient_maps',
+    test('concurrent loadPack calls deduplicate in-flight I/O', () async {
+      var loadCalls = 0;
+      final rawPack = await File(
+        'assets/data/pack_theme_nocturne.json',
+      ).readAsString();
+      final completer = Completer<String>();
+      final dedupRepo = UniverseRepositoryImpl(
+        loadString: (_) {
+          loadCalls++;
+          return completer.future;
+        },
       );
-      expect(noDiscovery, isNull);
+
+      final futures = List.generate(
+        5,
+        (_) => dedupRepo.loadPack('assets/data/pack_theme_nocturne.json'),
+      );
+      completer.complete(rawPack);
+      final results = await Future.wait(futures);
+
+      expect(loadCalls, 1);
+      for (final pack in results) {
+        expect(identical(pack, results.first), isTrue);
+      }
+
+      dedupRepo.clearCache();
+      expect(dedupRepo.activePack, isNull);
     });
+
+    test(
+      'loadPack supports legacy v1 JSON and switches packs cleanly',
+      () async {
+        final packV1 = await repository.loadPack(
+          'assets/data/universe_pack_v1.json',
+        );
+        expect(packV1.schemaVersion, 1);
+        expect(packV1.atoms.length, 36);
+        expect(
+          packV1.edges.any(
+            (e) => e.directionality == EdgeDirectionality.bidirectional,
+          ),
+          isTrue,
+        );
+        expect(
+          packV1.edges.any(
+            (e) => e.directionality == EdgeDirectionality.directed,
+          ),
+          isTrue,
+        );
+
+        final packV1Cached = await repository.loadPack(
+          'assets/data/universe_pack_v1.json',
+        );
+        expect(identical(packV1, packV1Cached), isTrue);
+
+        final packV2 = await repository.loadPack(
+          'assets/data/universe_pack_v2.json',
+        );
+        expect(packV2.atoms.length, 80);
+        expect(repository.activePack, same(packV2));
+        expect(repository.atomById('pheromone_trails'), isNotNull);
+
+        final restoredV1 = await repository.loadPack(
+          'assets/data/universe_pack_v1.json',
+        );
+        expect(identical(packV1, restoredV1), isTrue);
+        expect(repository.atomById('pheromone_trails'), isNull);
+      },
+    );
+
+    test(
+      '2-tier findDiscovery resolves curated Tier 1, grammar Tier 2, and null bounce',
+      () async {
+        await repository.loadDefaultPack();
+
+        final exact = repository.findDiscovery(
+          'ambient_computing',
+          'bioluminescence',
+        );
+        final exactReverse = repository.findDiscovery(
+          'bioluminescence',
+          'ambient_computing',
+        );
+        expect(exact, isNotNull);
+        expect(exact!.title, 'Organic Displays');
+        expect(exact.originType, DiscoveryOriginType.curated);
+        expect(identical(exact, exactReverse), isTrue);
+        expect(
+          repository.findExactDiscovery('ambient_computing', 'bioluminescence'),
+          same(exact),
+        );
+
+        expect(
+          repository.findExactDiscovery('ambient_computing', 'ancient_maps'),
+          isNull,
+        );
+        final synthesized = repository.findDiscovery(
+          'ambient_computing',
+          'ancient_maps',
+        );
+        final synthesizedReverse = repository.findDiscovery(
+          'ancient_maps',
+          'ambient_computing',
+        );
+        expect(synthesized, isNotNull);
+        expect(synthesized!.originType, DiscoveryOriginType.synthesized);
+        expect(identical(synthesized, synthesizedReverse), isTrue);
+        expect(synthesized.mutations, hasLength(3));
+
+        final bounce = repository.findDiscovery('loneliness', 'sleep_debt');
+        expect(bounce, isNull);
+      },
+    );
 
     test('weighted traversal honors directionality', () async {
       await repository.loadPack('assets/data/universe_pack_v1.json');
 
-      final neighbors = repository.strongestNeighbors('loneliness', limit: 2);
+      final neighbors = repository.strongestNeighbors('loneliness');
       expect(neighbors.map((atom) => atom.id), [
         'belonging',
         'digital_nomadism',
@@ -100,7 +217,7 @@ void main() {
     );
 
     test(
-      'runtime loading rejects malformed pack data with AppFailure',
+      'runtime loading rejects malformed pack data and unsupported schema versions',
       () async {
         final source =
             jsonDecode(
@@ -122,6 +239,28 @@ void main() {
 
         await expectLater(
           invalidRepository.loadPack('ignored'),
+          throwsA(
+            isA<AppFailure>().having(
+              (failure) => failure.code,
+              'code',
+              AppFailureCode.invalidPack,
+            ),
+          ),
+        );
+
+        final futureSchemaSource =
+            jsonDecode(
+                  await File(
+                    'assets/data/universe_pack_v2.json',
+                  ).readAsString(),
+                )
+                as Map<String, dynamic>;
+        futureSchemaSource['schemaVersion'] = 99;
+        final unsupportedRepo = UniverseRepositoryImpl(
+          loadString: (_) async => jsonEncode(futureSchemaSource),
+        );
+        await expectLater(
+          unsupportedRepo.loadPack('ignored'),
           throwsA(
             isA<AppFailure>().having(
               (failure) => failure.code,

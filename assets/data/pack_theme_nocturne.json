@@ -1,0 +1,2056 @@
+{
+  "schemaVersion": 2,
+  "id": "pack_theme_nocturne",
+  "name": "Nocturne & Quiet Craft",
+  "description": "A twilight theme universe exploring nocturnal clarity, analog craft, slow correspondence, and gentle acoustics.",
+  "version": "1.0.0",
+  "kind": "theme",
+  "publishedAt": "2026-12-11T00:00:00Z",
+  "atoms": [
+    {
+      "id": "night_clarity",
+      "label": "Night Clarity",
+      "category": "emotion",
+      "rarity": "common",
+      "summary": "The calm sharpness that arrives when city noise drops after midnight.",
+      "sourceName": "Chronobiology",
+      "sourceUrl": "",
+      "tags": [
+        "night",
+        "focus"
+      ],
+      "relatedAtomIds": [
+        "night_sketchbook",
+        "observatory_dome",
+        "moonlight_window",
+        "insomnia_loop"
+      ],
+      "novelty": 0.34
+    },
+    {
+      "id": "unhurried_wonder",
+      "label": "Unhurried Wonder",
+      "category": "desire",
+      "rarity": "rare",
+      "summary": "Lingering with an intriguing puzzle without rushing to optimize it.",
+      "sourceName": "Contemplative Philosophy",
+      "sourceUrl": "",
+      "tags": [
+        "calm",
+        "curiosity"
+      ],
+      "relatedAtomIds": [
+        "observatory_dome",
+        "tea_ceremony",
+        "slow_correspondence",
+        "ink_wash"
+      ],
+      "novelty": 0.62
+    },
+    {
+      "id": "insomnia_loop",
+      "label": "Insomnia Loop",
+      "category": "problem",
+      "rarity": "common",
+      "summary": "Racing late-night thoughts amplified by glowing notification screens.",
+      "sourceName": "Sleep Psychology",
+      "sourceUrl": "",
+      "tags": [
+        "night",
+        "friction"
+      ],
+      "relatedAtomIds": [
+        "night_clarity",
+        "candle_timer",
+        "circadian_sync",
+        "vinyl_loop",
+        "tea_ceremony"
+      ],
+      "novelty": 0.31
+    },
+    {
+      "id": "creative_shyness",
+      "label": "Creative Shyness",
+      "category": "problem",
+      "rarity": "common",
+      "summary": "Hesitating to share early rough sketches in loud public feeds.",
+      "sourceName": "Creative Psychology",
+      "sourceUrl": "",
+      "tags": [
+        "creativity",
+        "social"
+      ],
+      "relatedAtomIds": [
+        "moonlight_window",
+        "night_sketchbook",
+        "slow_correspondence",
+        "studio_stewardship"
+      ],
+      "novelty": 0.38
+    },
+    {
+      "id": "kinship_in_silence",
+      "label": "Quiet Kinship",
+      "category": "desire",
+      "rarity": "rare",
+      "summary": "Feeling warm company with someone working peacefully nearby.",
+      "sourceName": "Social Psychology",
+      "sourceUrl": "",
+      "tags": [
+        "calm",
+        "social"
+      ],
+      "relatedAtomIds": [
+        "lantern_alley",
+        "night_shift_relay",
+        "tea_ceremony",
+        "pocket_lantern",
+        "creative_shyness"
+      ],
+      "novelty": 0.66
+    },
+    {
+      "id": "material_longing",
+      "label": "Tactile Longing",
+      "category": "emotion",
+      "rarity": "common",
+      "summary": "Craving grain, warmth, and physical weight after hours on smooth glass.",
+      "sourceName": "Industrial Design",
+      "sourceUrl": "",
+      "tags": [
+        "tactile",
+        "craft"
+      ],
+      "relatedAtomIds": [
+        "brass_patina",
+        "pocket_lantern",
+        "ink_wash",
+        "vinyl_loop"
+      ],
+      "novelty": 0.43
+    },
+    {
+      "id": "candle_timer",
+      "label": "Candle Timer",
+      "category": "constraint",
+      "rarity": "rare",
+      "summary": "Sessions bounded by a slow organic burn rather than harsh digital alarms.",
+      "sourceName": "Material Culture",
+      "sourceUrl": "",
+      "tags": [
+        "time",
+        "calm"
+      ],
+      "relatedAtomIds": [
+        "tea_ceremony",
+        "pocket_lantern",
+        "circadian_sync"
+      ],
+      "novelty": 0.68
+    },
+    {
+      "id": "night_shift_relay",
+      "label": "Night Relay",
+      "category": "mechanism",
+      "rarity": "rare",
+      "summary": "Passing an unfinished creation westward across time zones as night falls.",
+      "sourceName": "Global Collaboration",
+      "sourceUrl": "",
+      "tags": [
+        "async",
+        "time"
+      ],
+      "relatedAtomIds": [
+        "slow_correspondence",
+        "moonlight_window",
+        "night_sketchbook"
+      ],
+      "novelty": 0.77
+    },
+    {
+      "id": "whisper_auction",
+      "label": "Silent Bid",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "Sealed, calm exchange with zero loud countdown timers or bidding wars.",
+      "sourceName": "Mechanism Design",
+      "sourceUrl": "",
+      "tags": [
+        "economics",
+        "calm"
+      ],
+      "relatedAtomIds": [
+        "studio_stewardship",
+        "brass_patina",
+        "lantern_alley"
+      ],
+      "novelty": 0.49
+    },
+    {
+      "id": "moonlight_window",
+      "label": "Lunar Window",
+      "category": "constraint",
+      "rarity": "rare",
+      "summary": "Features or worlds that open strictly between local sunset and dawn.",
+      "sourceName": "Slow Computing",
+      "sourceUrl": "",
+      "tags": [
+        "night",
+        "pacing"
+      ],
+      "relatedAtomIds": [
+        "observatory_dome",
+        "starlight_optics"
+      ],
+      "novelty": 0.71
+    },
+    {
+      "id": "studio_stewardship",
+      "label": "Studio Commons",
+      "category": "businessModel",
+      "rarity": "rare",
+      "summary": "Small circle funding shared physical or digital craft tools together.",
+      "sourceName": "Civic Economics",
+      "sourceUrl": "",
+      "tags": [
+        "community",
+        "craft"
+      ],
+      "relatedAtomIds": [
+        "brass_patina",
+        "lantern_alley"
+      ],
+      "novelty": 0.64
+    },
+    {
+      "id": "slow_correspondence",
+      "label": "Slow Letters",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "Deliberate multi-hour transit delay built into messages to deepen care.",
+      "sourceName": "Communication History",
+      "sourceUrl": "",
+      "tags": [
+        "writing",
+        "pacing"
+      ],
+      "relatedAtomIds": [
+        "night_shift_relay",
+        "ink_wash",
+        "lantern_alley",
+        "tea_ceremony"
+      ],
+      "novelty": 0.45
+    },
+    {
+      "id": "starlight_optics",
+      "label": "Low-Light Optics",
+      "category": "technology",
+      "rarity": "rare",
+      "summary": "Capturing luminous detail in near-darkness without blinding flash.",
+      "sourceName": "Optical Engineering",
+      "sourceUrl": "",
+      "tags": [
+        "light",
+        "night"
+      ],
+      "relatedAtomIds": [
+        "observatory_dome",
+        "passive_radiance",
+        "night_sketchbook"
+      ],
+      "novelty": 0.74
+    },
+    {
+      "id": "bone_conduction",
+      "label": "Bone Conduction",
+      "category": "technology",
+      "rarity": "rare",
+      "summary": "Private intimate sound felt through resonance while ears stay open to the room.",
+      "sourceName": "Acoustic Engineering",
+      "sourceUrl": "",
+      "tags": [
+        "audio",
+        "tactile"
+      ],
+      "relatedAtomIds": [
+        "vinyl_loop",
+        "kinship_in_silence",
+        "insomnia_loop",
+        "lantern_alley"
+      ],
+      "novelty": 0.76
+    },
+    {
+      "id": "passive_radiance",
+      "label": "Phosphorescence",
+      "category": "technology",
+      "rarity": "legendary",
+      "summary": "Surfaces that quietly absorb daylight and breathe soft glow all night.",
+      "sourceName": "Materials Science",
+      "sourceUrl": "",
+      "tags": [
+        "light",
+        "materials"
+      ],
+      "relatedAtomIds": [
+        "starlight_optics",
+        "pocket_lantern",
+        "brass_patina",
+        "circadian_sync"
+      ],
+      "novelty": 0.91
+    },
+    {
+      "id": "circadian_sync",
+      "label": "Circadian Rhythm",
+      "category": "concept",
+      "rarity": "common",
+      "summary": "Biological clocks aligning human focus, rest, and imagination with daylight.",
+      "sourceName": "Chronobiology",
+      "sourceUrl": "",
+      "tags": [
+        "health",
+        "cycles"
+      ],
+      "relatedAtomIds": [
+        "tea_ceremony",
+        "observatory_dome",
+        "vinyl_loop"
+      ],
+      "novelty": 0.48
+    },
+    {
+      "id": "lantern_alley",
+      "label": "Lantern Alley",
+      "category": "worldview",
+      "rarity": "common",
+      "summary": "Warm paper-lit side streets sheltering late diners, bookshops, and workshops.",
+      "sourceName": "Urban Poetics",
+      "sourceUrl": "",
+      "tags": [
+        "night",
+        "city"
+      ],
+      "relatedAtomIds": [
+        "kinship_in_silence",
+        "whisper_auction",
+        "studio_stewardship",
+        "slow_correspondence",
+        "pocket_lantern",
+        "tea_ceremony",
+        "bone_conduction"
+      ],
+      "novelty": 0.44
+    },
+    {
+      "id": "observatory_dome",
+      "label": "Observatory Dome",
+      "category": "worldview",
+      "rarity": "rare",
+      "summary": "Quiet brass-and-glass sanctuaries built solely for patient sky-watching.",
+      "sourceName": "History of Astronomy",
+      "sourceUrl": "",
+      "tags": [
+        "space",
+        "architecture"
+      ],
+      "relatedAtomIds": [
+        "night_clarity",
+        "moonlight_window",
+        "circadian_sync",
+        "ink_wash"
+      ],
+      "novelty": 0.72
+    },
+    {
+      "id": "ink_wash",
+      "label": "Ink Wash",
+      "category": "visualMotif",
+      "rarity": "rare",
+      "summary": "Gradations of water and soot where negative space carries as much voice as ink.",
+      "sourceName": "East Asian Art",
+      "sourceUrl": "",
+      "tags": [
+        "art",
+        "minimal"
+      ],
+      "relatedAtomIds": [
+        "unhurried_wonder",
+        "material_longing",
+        "slow_correspondence",
+        "observatory_dome",
+        "night_sketchbook"
+      ],
+      "novelty": 0.67
+    },
+    {
+      "id": "brass_patina",
+      "label": "Brass Patina",
+      "category": "visualMotif",
+      "rarity": "common",
+      "summary": "Warm metallic surfaces that darken gracefully wherever human hands rest.",
+      "sourceName": "Craft Aesthetics",
+      "sourceUrl": "",
+      "tags": [
+        "craft",
+        "tactile"
+      ],
+      "relatedAtomIds": [
+        "whisper_auction",
+        "passive_radiance",
+        "tea_ceremony"
+      ],
+      "novelty": 0.52
+    },
+    {
+      "id": "night_sketchbook",
+      "label": "Night Sketchbook",
+      "category": "medium",
+      "rarity": "common",
+      "summary": "A dark-paged personal notebook reserved for half-formed nocturnal ideas.",
+      "sourceName": "Studio Practice",
+      "sourceUrl": "",
+      "tags": [
+        "drawing",
+        "night"
+      ],
+      "relatedAtomIds": [
+        "vinyl_loop",
+        "unhurried_wonder",
+        "material_longing"
+      ],
+      "novelty": 0.41
+    },
+    {
+      "id": "vinyl_loop",
+      "label": "Locked Groove",
+      "category": "medium",
+      "rarity": "rare",
+      "summary": "Short hypnotic acoustic loops etched to repeat peacefully without endings.",
+      "sourceName": "Sound Art",
+      "sourceUrl": "",
+      "tags": [
+        "audio",
+        "analog"
+      ],
+      "relatedAtomIds": [
+        "material_longing",
+        "night_sketchbook",
+        "circadian_sync"
+      ],
+      "novelty": 0.75
+    },
+    {
+      "id": "tea_ceremony",
+      "label": "Tea Ritual",
+      "category": "medium",
+      "rarity": "common",
+      "summary": "Deliberate brewing steps that anchor wandering attention in warmth.",
+      "sourceName": "Cultural Ritual",
+      "sourceUrl": "",
+      "tags": [
+        "calm",
+        "ritual"
+      ],
+      "relatedAtomIds": [
+        "circadian_sync",
+        "lantern_alley",
+        "brass_patina",
+        "night_clarity",
+        "slow_correspondence"
+      ],
+      "novelty": 0.46
+    },
+    {
+      "id": "pocket_lantern",
+      "label": "Pocket Lantern",
+      "category": "medium",
+      "rarity": "rare",
+      "summary": "A warm palm-sized light object built for evening walks and quiet desks.",
+      "sourceName": "Object Design",
+      "sourceUrl": "",
+      "tags": [
+        "light",
+        "hardware"
+      ],
+      "relatedAtomIds": [
+        "lantern_alley",
+        "night_clarity"
+      ],
+      "novelty": 0.7
+    }
+  ],
+  "edges": [
+    {
+      "sourceAtomId": "night_clarity",
+      "targetAtomId": "night_sketchbook",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.85
+    },
+    {
+      "sourceAtomId": "night_clarity",
+      "targetAtomId": "observatory_dome",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "night_clarity",
+      "targetAtomId": "moonlight_window",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.86
+    },
+    {
+      "sourceAtomId": "night_clarity",
+      "targetAtomId": "insomnia_loop",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.81
+    },
+    {
+      "sourceAtomId": "unhurried_wonder",
+      "targetAtomId": "observatory_dome",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.82
+    },
+    {
+      "sourceAtomId": "unhurried_wonder",
+      "targetAtomId": "tea_ceremony",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.78
+    },
+    {
+      "sourceAtomId": "unhurried_wonder",
+      "targetAtomId": "slow_correspondence",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.79
+    },
+    {
+      "sourceAtomId": "unhurried_wonder",
+      "targetAtomId": "ink_wash",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.77
+    },
+    {
+      "sourceAtomId": "insomnia_loop",
+      "targetAtomId": "candle_timer",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.85
+    },
+    {
+      "sourceAtomId": "insomnia_loop",
+      "targetAtomId": "circadian_sync",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.87
+    },
+    {
+      "sourceAtomId": "insomnia_loop",
+      "targetAtomId": "vinyl_loop",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.73
+    },
+    {
+      "sourceAtomId": "insomnia_loop",
+      "targetAtomId": "tea_ceremony",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.74
+    },
+    {
+      "sourceAtomId": "creative_shyness",
+      "targetAtomId": "moonlight_window",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "creative_shyness",
+      "targetAtomId": "night_sketchbook",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "creative_shyness",
+      "targetAtomId": "slow_correspondence",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "creative_shyness",
+      "targetAtomId": "studio_stewardship",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.71
+    },
+    {
+      "sourceAtomId": "kinship_in_silence",
+      "targetAtomId": "lantern_alley",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "kinship_in_silence",
+      "targetAtomId": "night_shift_relay",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.82
+    },
+    {
+      "sourceAtomId": "kinship_in_silence",
+      "targetAtomId": "tea_ceremony",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.84
+    },
+    {
+      "sourceAtomId": "kinship_in_silence",
+      "targetAtomId": "pocket_lantern",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.77
+    },
+    {
+      "sourceAtomId": "material_longing",
+      "targetAtomId": "brass_patina",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.91
+    },
+    {
+      "sourceAtomId": "material_longing",
+      "targetAtomId": "pocket_lantern",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "material_longing",
+      "targetAtomId": "ink_wash",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.77
+    },
+    {
+      "sourceAtomId": "material_longing",
+      "targetAtomId": "vinyl_loop",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "candle_timer",
+      "targetAtomId": "tea_ceremony",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.86
+    },
+    {
+      "sourceAtomId": "candle_timer",
+      "targetAtomId": "pocket_lantern",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.84
+    },
+    {
+      "sourceAtomId": "candle_timer",
+      "targetAtomId": "circadian_sync",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "night_shift_relay",
+      "targetAtomId": "slow_correspondence",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.81
+    },
+    {
+      "sourceAtomId": "night_shift_relay",
+      "targetAtomId": "moonlight_window",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "night_shift_relay",
+      "targetAtomId": "night_sketchbook",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.85
+    },
+    {
+      "sourceAtomId": "whisper_auction",
+      "targetAtomId": "studio_stewardship",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.78
+    },
+    {
+      "sourceAtomId": "whisper_auction",
+      "targetAtomId": "brass_patina",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "whisper_auction",
+      "targetAtomId": "lantern_alley",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "moonlight_window",
+      "targetAtomId": "observatory_dome",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "moonlight_window",
+      "targetAtomId": "starlight_optics",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "studio_stewardship",
+      "targetAtomId": "brass_patina",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.73
+    },
+    {
+      "sourceAtomId": "studio_stewardship",
+      "targetAtomId": "lantern_alley",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.79
+    },
+    {
+      "sourceAtomId": "slow_correspondence",
+      "targetAtomId": "ink_wash",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.73
+    },
+    {
+      "sourceAtomId": "slow_correspondence",
+      "targetAtomId": "lantern_alley",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.7
+    },
+    {
+      "sourceAtomId": "starlight_optics",
+      "targetAtomId": "observatory_dome",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.89
+    },
+    {
+      "sourceAtomId": "starlight_optics",
+      "targetAtomId": "passive_radiance",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.82
+    },
+    {
+      "sourceAtomId": "starlight_optics",
+      "targetAtomId": "night_sketchbook",
+      "type": "transforms",
+      "directionality": "directed",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "bone_conduction",
+      "targetAtomId": "vinyl_loop",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.84
+    },
+    {
+      "sourceAtomId": "bone_conduction",
+      "targetAtomId": "kinship_in_silence",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.78
+    },
+    {
+      "sourceAtomId": "bone_conduction",
+      "targetAtomId": "insomnia_loop",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "passive_radiance",
+      "targetAtomId": "pocket_lantern",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.87
+    },
+    {
+      "sourceAtomId": "passive_radiance",
+      "targetAtomId": "brass_patina",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.72
+    },
+    {
+      "sourceAtomId": "passive_radiance",
+      "targetAtomId": "circadian_sync",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "circadian_sync",
+      "targetAtomId": "tea_ceremony",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.73
+    },
+    {
+      "sourceAtomId": "circadian_sync",
+      "targetAtomId": "observatory_dome",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "lantern_alley",
+      "targetAtomId": "pocket_lantern",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.84
+    },
+    {
+      "sourceAtomId": "lantern_alley",
+      "targetAtomId": "tea_ceremony",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.75
+    },
+    {
+      "sourceAtomId": "observatory_dome",
+      "targetAtomId": "ink_wash",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.62
+    },
+    {
+      "sourceAtomId": "ink_wash",
+      "targetAtomId": "night_sketchbook",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.88
+    },
+    {
+      "sourceAtomId": "brass_patina",
+      "targetAtomId": "tea_ceremony",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.74
+    },
+    {
+      "sourceAtomId": "vinyl_loop",
+      "targetAtomId": "night_sketchbook",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.72
+    },
+    {
+      "sourceAtomId": "pocket_lantern",
+      "targetAtomId": "night_clarity",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.8
+    },
+    {
+      "sourceAtomId": "night_sketchbook",
+      "targetAtomId": "unhurried_wonder",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.8
+    },
+    {
+      "sourceAtomId": "night_sketchbook",
+      "targetAtomId": "material_longing",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.77
+    },
+    {
+      "sourceAtomId": "tea_ceremony",
+      "targetAtomId": "night_clarity",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.75
+    },
+    {
+      "sourceAtomId": "tea_ceremony",
+      "targetAtomId": "slow_correspondence",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "vinyl_loop",
+      "targetAtomId": "circadian_sync",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.75
+    },
+    {
+      "sourceAtomId": "lantern_alley",
+      "targetAtomId": "bone_conduction",
+      "type": "related",
+      "directionality": "bidirectional",
+      "weight": 0.79
+    },
+    {
+      "sourceAtomId": "kinship_in_silence",
+      "targetAtomId": "creative_shyness",
+      "type": "solves",
+      "directionality": "directed",
+      "weight": 0.83
+    }
+  ],
+  "discoveries": [
+    {
+      "id": "disc_noc_08fc5c69c079",
+      "atomIds": [
+        "night_shift_relay",
+        "night_sketchbook"
+      ],
+      "title": "Westward Sketch Relay",
+      "pitch": "A nocturnal canvas that unlocks only after dark and travels westward from Seoul to Lisbon by sunrise.",
+      "whyItWorks": "Each creator adds three unhurried minutes of ink during their own quiet night, waking up to see how distant night-owls continued the thought.",
+      "tags": [
+        "night",
+        "coop",
+        "drawing"
+      ],
+      "possibleForms": [
+        "Async Creative App",
+        "Global Sketchbook",
+        "Studio Toy"
+      ],
+      "noveltyScore": 0.87,
+      "feasibilityScore": 0.86,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Two-city duet",
+          "title": "Twin-Time-Zone Postcard",
+          "pitch": "Pair with one friend nine hours away so your midnight sketch becomes their morning coffee prompt.",
+          "whyItWorks": "Intimate two-person rhythm needs zero community moderation.",
+          "possibleForms": [
+            "Two-Player App",
+            "Daily Widget"
+          ],
+          "tags": [
+            "minimal",
+            "drawing"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Add story mystery",
+          "title": "Midnight Exquisite Corpse",
+          "pitch": "Only the bottom centimeter of the previous city's drawing peeks through before you extend it.",
+          "whyItWorks": "Playful visual surprise turns global time zones into surreal art.",
+          "possibleForms": [
+            "Art Game",
+            "Async Toy"
+          ],
+          "tags": [
+            "game",
+            "art"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Mail-art edition",
+          "title": "Passing Black Notebook",
+          "pitch": "A thick black-paper sketchbook mailed around twelve studios with one white gel pen.",
+          "whyItWorks": "Physical travel stamps add real provenance to every page.",
+          "possibleForms": [
+            "Mail Art",
+            "Analog Zine"
+          ],
+          "tags": [
+            "analog",
+            "craft"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_f86442d9b441",
+      "atomIds": [
+        "passive_radiance",
+        "pocket_lantern"
+      ],
+      "title": "Phosphor Dusk Lamp",
+      "pitch": "A pocket glass stone charged solely by afternoon window light that fades in sync with your natural sleep curve.",
+      "whyItWorks": "Zero cables or harsh blue LEDs\u2014natural phosphorescent decay nudges your eyes gently toward rest.",
+      "tags": [
+        "hardware",
+        "light",
+        "sleep"
+      ],
+      "possibleForms": [
+        "Bedside Hardware",
+        "Design Object",
+        "Sleep Aid"
+      ],
+      "noveltyScore": 0.84,
+      "feasibilityScore": 0.82,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Desk pebble",
+          "title": "Sunset Rest Stone",
+          "pitch": "A palm-sized ceramic pebble whose gentle glow fades out cleanly 45 minutes after sunset.",
+          "whyItWorks": "Simple physical wind-down anchor anyone can place beside a book.",
+          "possibleForms": [
+            "Desk Object",
+            "Minimal Hardware"
+          ],
+          "tags": [
+            "calm",
+            "minimal"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Shared lamp glow",
+          "title": "Distant Hearth Stones",
+          "pitch": "Tapping your stone before bed sends one soft warm pulse to a loved one's nightstand across the country.",
+          "whyItWorks": "Silent emotional warmth without opening a messaging app at night.",
+          "possibleForms": [
+            "Paired Hardware",
+            "Family Gift"
+          ],
+          "tags": [
+            "social",
+            "hardware"
+          ]
+        },
+        {
+          "axis": "withoutAi",
+          "label": "Pure mineral craft",
+          "title": "Sun-Baked Mineral Tile",
+          "pitch": "Cast strontium-aluminate ceramic tiles inlaid around doorways to light midnight hallways with zero wiring.",
+          "whyItWorks": "Architectural beauty with zero maintenance for decades.",
+          "possibleForms": [
+            "Architecture Tile",
+            "Craft Object"
+          ],
+          "tags": [
+            "analog",
+            "architecture"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_d61f9cc5e6c7",
+      "atomIds": [
+        "insomnia_loop",
+        "vinyl_loop"
+      ],
+      "title": "Locked-Groove Lullaby",
+      "pitch": "Create a warm 12-second analog-textured sound loop that gradually slows down over twenty minutes until silence.",
+      "whyItWorks": "Replacing endless playlists with a gently decelerating groove gives a racing mind something soft to ride down into sleep.",
+      "tags": [
+        "audio",
+        "sleep",
+        "analog"
+      ],
+      "possibleForms": [
+        "Sleep Audio App",
+        "Pocket Synth",
+        "Bedside Toy"
+      ],
+      "noveltyScore": 0.79,
+      "feasibilityScore": 0.93,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "physical",
+          "label": "Tabletop loop box",
+          "title": "Brass Groove Box",
+          "pitch": "A palm-sized walnut speaker with one rotary dial that slows a vinyl rain loop down to stillness.",
+          "whyItWorks": "Keeps smartphones completely outside the bedroom.",
+          "possibleForms": [
+            "Audio Hardware",
+            "Calm Object"
+          ],
+          "tags": [
+            "hardware",
+            "sleep"
+          ]
+        },
+        {
+          "axis": "soloBuildable",
+          "label": "Weekend mobile app",
+          "title": "Slowing Tape Timer",
+          "pitch": "A minimalist iOS timer that subtly pitches and softens ambient room tone as bedtime approaches.",
+          "whyItWorks": "Shippable in two days with pure DSP and zero cloud costs.",
+          "possibleForms": [
+            "iOS App",
+            "Minimal Utility"
+          ],
+          "tags": [
+            "minimal",
+            "audio"
+          ]
+        },
+        {
+          "axis": "stranger",
+          "label": "Architectural sound",
+          "title": "Breathing Ceiling Drone",
+          "pitch": "Subtle room-resonance harmonics tuned to your actual bedroom dimensions gently hush street hum.",
+          "whyItWorks": "Turns the room itself into a bespoke acoustic instrument.",
+          "possibleForms": [
+            "Sound Art",
+            "Experimental App"
+          ],
+          "tags": [
+            "experimental",
+            "audio"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_087806747073",
+      "atomIds": [
+        "creative_shyness",
+        "slow_correspondence"
+      ],
+      "title": "Ink-Wash Whisper Letters",
+      "pitch": "Share rough half-baked ideas as quiet ink-wash cards that take six hours to arrive with zero public likes.",
+      "whyItWorks": "Built-in transit time and private delivery dissolve stage fright so tentative ideas actually leave your notebook.",
+      "tags": [
+        "writing",
+        "calm",
+        "social"
+      ],
+      "possibleForms": [
+        "Quiet Letter App",
+        "Creator Salon",
+        "Writing Toy"
+      ],
+      "noveltyScore": 0.77,
+      "feasibilityScore": 0.92,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "One-line card",
+          "title": "Draft-in-an-Envelope",
+          "pitch": "Send one unpolished three-sentence hunch to a trusted mentor\u2014replies unlock only after a 2-hour pause.",
+          "whyItWorks": "Removes instant-reply pressure from both sender and reader.",
+          "possibleForms": [
+            "Minimal Web App",
+            "Email Ritual"
+          ],
+          "tags": [
+            "minimal",
+            "writing"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Paper kit",
+          "title": "Midnight Wax Folio",
+          "pitch": "A box of gray cotton cards and water-brush pens designed for sending rough sketches by post.",
+          "whyItWorks": "Tactile elegance honors unfinished thinking.",
+          "possibleForms": [
+            "Stationery Kit",
+            "Print Product"
+          ],
+          "tags": [
+            "analog",
+            "craft"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Anonymous studio swap",
+          "title": "Blind Critique Lantern",
+          "pitch": "Swap one rough idea anonymously every Sunday night and receive two generous 'what-if' sparks by Monday.",
+          "whyItWorks": "Constructive surprise lowers ego around early drafts.",
+          "possibleForms": [
+            "Creator Exchange",
+            "Weekly Toy"
+          ],
+          "tags": [
+            "game",
+            "community"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_e1e74b1e772a",
+      "atomIds": [
+        "unhurried_wonder",
+        "observatory_dome"
+      ],
+      "title": "Observatory of Small Hours",
+      "pitch": "A dome-shaped digital quiet room that opens strictly after local sunset for slow gazing at rare archival fragments.",
+      "whyItWorks": "Treating curiosity like stargazing replaces frantic daytime search with patient nocturnal wonder.",
+      "tags": [
+        "night",
+        "discovery",
+        "calm"
+      ],
+      "possibleForms": [
+        "Night Editorial App",
+        "iPad Experience",
+        "Slow Museum"
+      ],
+      "noveltyScore": 0.83,
+      "feasibilityScore": 0.89,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "One-artifact telescope",
+          "title": "Midnight Specimen Lens",
+          "pitch": "Open one high-resolution museum artifact each night and pan across its micro-textures by candlelight.",
+          "whyItWorks": "Deep attention on one object beats skimming fifty thumbnails.",
+          "possibleForms": [
+            "iPad Art App",
+            "Minimal Viewer"
+          ],
+          "tags": [
+            "art",
+            "minimal"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Silent dome companions",
+          "title": "Star-Dome Reading Room",
+          "pitch": "See faint constellation dots of other night readers exploring the same archive\u2014zero chat, only quiet presence.",
+          "whyItWorks": "Warm shared solitude for late-night thinkers.",
+          "possibleForms": [
+            "Ambient Web Room",
+            "Slow App"
+          ],
+          "tags": [
+            "social",
+            "calm"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Architectural pop-up",
+          "title": "Courtyard Listening Dome",
+          "pitch": "A lightweight timber pavilion hosting midnight archival projections and hot tea.",
+          "whyItWorks": "Brings museum depth into neighborhood evening life.",
+          "possibleForms": [
+            "Pop-up Pavilion",
+            "Civic Event"
+          ],
+          "tags": [
+            "city",
+            "art"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_aa2eba6289a7",
+      "atomIds": [
+        "candle_timer",
+        "tea_ceremony"
+      ],
+      "title": "Candle-Burn Tea Studio",
+      "pitch": "A serene focus ritual paced by steeping temperature and a shrinking wax flame\u2014zero digital digits.",
+      "whyItWorks": "Anchoring creative work sprints to physical warmth and tea aroma makes finishing feel restorative instead of exhausting.",
+      "tags": [
+        "calm",
+        "ritual",
+        "focus"
+      ],
+      "possibleForms": [
+        "Focus Ritual App",
+        "Tea + Timer Kit",
+        "Calm Companion"
+      ],
+      "noveltyScore": 0.74,
+      "feasibilityScore": 0.94,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "soloBuildable",
+          "label": "Minimal iOS companion",
+          "title": "Wax & Steep",
+          "pitch": "An understated candle flame that subtly dims as your 35-minute writing sprint settles.",
+          "whyItWorks": "Zero numbers or red countdowns\u2014just soft peripheral pacing.",
+          "possibleForms": [
+            "iOS Focus App",
+            "Widget"
+          ],
+          "tags": [
+            "minimal",
+            "focus"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Ceramic craft set",
+          "title": "Graduated Beeswax Timer",
+          "pitch": "Hand-dipped beeswax tapers molded to burn cleanly for exactly 30 minutes alongside a stoneware cup.",
+          "whyItWorks": "Pure offline craft that makes every deep-work block tangible.",
+          "possibleForms": [
+            "Craft Product",
+            "Gift Set"
+          ],
+          "tags": [
+            "analog",
+            "craft"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Shared tea sprint",
+          "title": "Quiet Kettle Hour",
+          "pitch": "Join four friends for one synchronized 40-minute silent studio sprint bookended by pouring tea together.",
+          "whyItWorks": "Gentle accountability without performative webcam monitoring.",
+          "possibleForms": [
+            "Co-working Ritual",
+            "Small Circle App"
+          ],
+          "tags": [
+            "social",
+            "calm"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_866e12d81766",
+      "atomIds": [
+        "bone_conduction",
+        "lantern_alley"
+      ],
+      "title": "Bone-Conducted Night Walk",
+      "pitch": "Evening neighborhood stories whispered gently through bone-conduction audio while your ears stay open to real footsteps and breeze.",
+      "whyItWorks": "Preserving real street awareness makes night audio storytelling safe, eerie, and deeply cinematic.",
+      "tags": [
+        "audio",
+        "city",
+        "night"
+      ],
+      "possibleForms": [
+        "Walking Audio App",
+        "Urban Festival Tour",
+        "Sound Story"
+      ],
+      "noveltyScore": 0.86,
+      "feasibilityScore": 0.85,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Five-minute corner tale",
+          "title": "Alleyway Micro-Lore",
+          "pitch": "Two-minute historical whispers triggered only when you stroll past old bakeries and stone bridges at dusk.",
+          "whyItWorks": "Short chapters fit effortlessly into an evening walk home.",
+          "possibleForms": [
+            "Geo Audio Toy",
+            "Walking App"
+          ],
+          "tags": [
+            "geo",
+            "minimal"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Interactive mystery",
+          "title": "Lantern Detective",
+          "pitch": "Follow subtle harmonic clues heard only through cheek resonance while observing real street signs.",
+          "whyItWorks": "Blends real urban observation with noir audio drama.",
+          "possibleForms": [
+            "Urban Mystery Game",
+            "Audio Tour"
+          ],
+          "tags": [
+            "game",
+            "noir"
+          ]
+        },
+        {
+          "axis": "stranger",
+          "label": "Binaural daydream",
+          "title": "Memory Resonance Walk",
+          "pitch": "Local elders record quiet memories of vanished shops that gently surface only on rainy nights.",
+          "whyItWorks": "Turns rain-slicked alleys into living oral history.",
+          "possibleForms": [
+            "Civic Sound Archive",
+            "Art Piece"
+          ],
+          "tags": [
+            "memory",
+            "audio"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_17d3a1acf9a9",
+      "atomIds": [
+        "studio_stewardship",
+        "brass_patina"
+      ],
+      "title": "Patina Craft Commons",
+      "pitch": "A neighborhood tool library where shared cameras, synths, and woodworking planes carry a digital log of everything they helped build.",
+      "whyItWorks": "Seeing the lineage of past projects turns borrowed tools into cherished community heirlooms.",
+      "tags": [
+        "craft",
+        "community",
+        "economics"
+      ],
+      "possibleForms": [
+        "Tool Library App",
+        "Civic Co-op",
+        "NFC Provenance Log"
+      ],
+      "noveltyScore": 0.82,
+      "feasibilityScore": 0.88,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Friend-group kit",
+          "title": "Borrow-Shelf Ledger",
+          "pitch": "Track shared camping gear, lenses, and books among ten friends with one photo memory per borrow.",
+          "whyItWorks": "Warm memory logging beats awkward spreadsheet reminders.",
+          "possibleForms": [
+            "Small-Group App",
+            "NFC Tags"
+          ],
+          "tags": [
+            "minimal",
+            "social"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Stamped brass tag",
+          "title": "Maker's Brass Tag",
+          "pitch": "Every shared studio tool wears a small brass plate stamped with symbols of past builds.",
+          "whyItWorks": "Physical patina makes shared ownership visibly proud.",
+          "possibleForms": [
+            "Studio Hardware",
+            "Craft Artifact"
+          ],
+          "tags": [
+            "craft",
+            "analog"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Tool-lineage map",
+          "title": "Wandering Plane Atlas",
+          "pitch": "Trace how one hand plane traveled through forty garages to shape chairs, shelves, and guitars.",
+          "whyItWorks": "Celebrates real-world creative ripple effects.",
+          "possibleForms": [
+            "Community Visualization",
+            "Web Archive"
+          ],
+          "tags": [
+            "maps",
+            "craft"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_c4ae4d6e213e",
+      "atomIds": [
+        "starlight_optics",
+        "ink_wash"
+      ],
+      "title": "Starlight Field Camera",
+      "pitch": "A nocturnal camera that renders moonlit streets purely as serene monochrome ink-wash studies.",
+      "whyItWorks": "Embracing low-light grain instead of fighting it with harsh HDR turns midnight walks into meditative sketching.",
+      "tags": [
+        "art",
+        "night",
+        "light"
+      ],
+      "possibleForms": [
+        "Mobile Camera App",
+        "Art Toy",
+        "Photo Zine Tool"
+      ],
+      "noveltyScore": 0.81,
+      "feasibilityScore": 0.91,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "One-shot night roll",
+          "title": "Twelve-Frame Moon Roll",
+          "pitch": "A camera limited to twelve ink-wash frames per lunar cycle that develop quietly at sunrise.",
+          "whyItWorks": "Deliberate scarcity restores joy to night photography.",
+          "possibleForms": [
+            "Minimal Camera App",
+            "Slow Photography"
+          ],
+          "tags": [
+            "minimal",
+            "night"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Instant thermal print",
+          "title": "Thermal Ink Pocket Cam",
+          "pitch": "A tiny monochrome camera printing charcoal-toned night studies onto receipt paper in two seconds.",
+          "whyItWorks": "Zero screen review\u2014pure playful street capture.",
+          "possibleForms": [
+            "Pocket Hardware",
+            "Toy Camera"
+          ],
+          "tags": [
+            "hardware",
+            "print"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Shared moon gallery",
+          "title": "New-Moon Contact Sheet",
+          "pitch": "Walkers worldwide contribute one unedited low-light frame each new moon to a silent monochrome folio.",
+          "whyItWorks": "Quiet aesthetic kinship across night cities.",
+          "possibleForms": [
+            "Curated Photo Folio",
+            "Web Gallery"
+          ],
+          "tags": [
+            "social",
+            "art"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_214ba6596681",
+      "atomIds": [
+        "circadian_sync",
+        "night_clarity"
+      ],
+      "title": "Circadian Workbench",
+      "pitch": "A creative workspace whose tools naturally shift with solar time\u2014gathering sparks by noon, pruning quietly at dusk, dreaming freely at night.",
+      "whyItWorks": "Aligning interface posture with biological energy stops fighting your own brain's natural creative seasons.",
+      "tags": [
+        "focus",
+        "cycles",
+        "calm"
+      ],
+      "possibleForms": [
+        "Creative Workspace",
+        "Calm OS Mode",
+        "Maker App"
+      ],
+      "noveltyScore": 0.78,
+      "feasibilityScore": 0.87,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Browser theme shift",
+          "title": "Solar Tab Palette",
+          "pitch": "Your workspace shifts gently from crisp daylight ink to warm amber night paper as local dusk settles.",
+          "whyItWorks": "Zero workflow disruption\u2014pure environmental alignment.",
+          "possibleForms": [
+            "Browser Theme",
+            "Desktop Utility"
+          ],
+          "tags": [
+            "minimal",
+            "calm"
+          ]
+        },
+        {
+          "axis": "soloBuildable",
+          "label": "One-screen planner",
+          "title": "Three-Season Day Card",
+          "pitch": "Split your day into Gather (morning), Make (afternoon), and Drift (night)\u2014three cards, zero hourly grid.",
+          "whyItWorks": "Honors energy rhythms over rigid calendar blocks.",
+          "possibleForms": [
+            "Minimal Planner",
+            "Mobile App"
+          ],
+          "tags": [
+            "focus",
+            "minimal"
+          ]
+        },
+        {
+          "axis": "stranger",
+          "label": "Seasonal interface",
+          "title": "Solstice Studio",
+          "pitch": "Your app's ambient sky, typography warmth, and sound density evolve subtly across all 365 days of local sunlight.",
+          "whyItWorks": "Makes software feel anchored to real seasons on Earth.",
+          "possibleForms": [
+            "Living UI Study",
+            "Design System"
+          ],
+          "tags": [
+            "experimental",
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_d8ced9a3c2c5",
+      "atomIds": [
+        "whisper_auction",
+        "studio_stewardship"
+      ],
+      "title": "Silent-Bid Studio Wall",
+      "pitch": "Independent artists release small studies into a calm 48-hour sealed-bid room with zero public hype or floor-price tickers.",
+      "whyItWorks": "Quiet patronage lets collectors support makers thoughtfully without speculative frenzy.",
+      "tags": [
+        "art",
+        "economics",
+        "calm"
+      ],
+      "possibleForms": [
+        "Art Patronage App",
+        "Studio Storefront",
+        "Web Platform"
+      ],
+      "noveltyScore": 0.76,
+      "feasibilityScore": 0.9,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Single-piece drop",
+          "title": "Sunday Desk Study",
+          "pitch": "One maker puts one hand-numbered sketch on a quiet webpage each Sunday; buyers leave a private note with their offer.",
+          "whyItWorks": "Simple personal patronage buildable in one weekend.",
+          "possibleForms": [
+            "Indie Web Shop",
+            "Creator Tool"
+          ],
+          "tags": [
+            "creator",
+            "minimal"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Collector circle",
+          "title": "Shared Wall Syndicate",
+          "pitch": "Five friends pool small bids to acquire a print together and rotate it across their living rooms every quarter.",
+          "whyItWorks": "Makes owning original art accessible and deeply social.",
+          "possibleForms": [
+            "Art Sharing Club",
+            "Community Model"
+          ],
+          "tags": [
+            "social",
+            "art"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Gallery envelope box",
+          "title": "Sealed Envelope Salon",
+          "pitch": "Gallery visitors slip handwritten bids and thank-you notes into a slotted oak box beside each work.",
+          "whyItWorks": "Brings dignity and quiet reflection back to buying local craft.",
+          "possibleForms": [
+            "Gallery Kit",
+            "Physical Ritual"
+          ],
+          "tags": [
+            "analog",
+            "community"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_f107ccdb4adb",
+      "atomIds": [
+        "moonlight_window",
+        "kinship_in_silence"
+      ],
+      "title": "Moonlight Courtyard Club",
+      "pitch": "A serene night-only app where makers open tiny glowing lantern icons while reading or sketching quietly together.",
+      "whyItWorks": "Zero feeds, zero status flexing\u2014just the comforting glow of twenty quiet lanterns burning late into the night.",
+      "tags": [
+        "night",
+        "calm",
+        "social"
+      ],
+      "possibleForms": [
+        "Ambient Co-presence App",
+        "Night Club",
+        "Minimal Toy"
+      ],
+      "noveltyScore": 0.85,
+      "feasibilityScore": 0.92,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Desk lamp sync",
+          "title": "Two-Lantern Window",
+          "pitch": "Link just your desk and one close friend's\u2014a tiny dot warms softly whenever both of you are up working late.",
+          "whyItWorks": "Pure quiet reassurance without a single message.",
+          "possibleForms": [
+            "Desktop Menu Bar",
+            "Minimal Toy"
+          ],
+          "tags": [
+            "minimal",
+            "social"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Warm glass lamp",
+          "title": "Nocturne Presence Bulb",
+          "pitch": "A frosted glass desk lamp that brightens subtly as more friends enter quiet study mode.",
+          "whyItWorks": "Physical light replaces glowing chat badges.",
+          "possibleForms": [
+            "Connected Lamp",
+            "Hardware Study"
+          ],
+          "tags": [
+            "hardware",
+            "calm"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Constellation drift",
+          "title": "Lantern Harbor",
+          "pitch": "Each night's silent participants form a temporary star map that dissolves gently at sunrise.",
+          "whyItWorks": "Turns solitary night work into a fleeting shared sky.",
+          "possibleForms": [
+            "Ambient Toy",
+            "Web Space"
+          ],
+          "tags": [
+            "game",
+            "night"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_317d1553767e",
+      "atomIds": [
+        "material_longing",
+        "ink_wash"
+      ],
+      "title": "Tactile Ink-Wash Pad",
+      "pitch": "An iPad sketching surface whose brushes behave like real wet ink bleeding slowly across textured mulberry paper.",
+      "whyItWorks": "Restores unpredictable physical craft resistance to sterile digital screens.",
+      "tags": [
+        "art",
+        "tactile",
+        "craft"
+      ],
+      "possibleForms": [
+        "iPad Art App",
+        "Creative Tool",
+        "Brush Engine"
+      ],
+      "noveltyScore": 0.73,
+      "feasibilityScore": 0.86,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Three-stroke daily card",
+          "title": "One-Ink Morning Card",
+          "pitch": "A single postcard-sized wet paper sheet each morning\u2014three brushstrokes only, then let it dry.",
+          "whyItWorks": "Extreme constraint invites daily play even for people who 'can't draw.'",
+          "possibleForms": [
+            "Daily Art Toy",
+            "Mobile App"
+          ],
+          "tags": [
+            "minimal",
+            "art"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Flow physics toy",
+          "title": "Raindrop Ink Garden",
+          "pitch": "Tilt the tablet to steer wet pigment around stone barriers into serene botanical patterns.",
+          "whyItWorks": "Merges tactile liquid physics with meditative play.",
+          "possibleForms": [
+            "Fluid Physics Toy",
+            "iPad Game"
+          ],
+          "tags": [
+            "game",
+            "tactile"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Paper-to-screen hybrid",
+          "title": "Conductive Brush Stylus",
+          "pitch": "A real bamboo bristle brush tipped with conductive fibers that feels genuinely soft on glass.",
+          "whyItWorks": "Eliminates hard plastic stylus clatter completely.",
+          "possibleForms": [
+            "Artist Hardware",
+            "Craft Tool"
+          ],
+          "tags": [
+            "hardware",
+            "craft"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_e17493152534",
+      "atomIds": [
+        "lantern_alley",
+        "slow_correspondence"
+      ],
+      "title": "Dusk Lantern Trail",
+      "pitch": "Leave unhurried written reflections at glowing neighborhood tea shops that the next evening's visitor unlocks after dusk.",
+      "whyItWorks": "Combines slow neighborhood hospitality with asynchronous storytelling across strangers.",
+      "tags": [
+        "city",
+        "writing",
+        "night"
+      ],
+      "possibleForms": [
+        "Local Story App",
+        "Cafe Partnership",
+        "Civic Project"
+      ],
+      "noveltyScore": 0.8,
+      "feasibilityScore": 0.88,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "physical",
+          "label": "Real shop ledger",
+          "title": "Tea-Counter Lantern Book",
+          "pitch": "Every participating night cafe keeps a bound guestbook opened only after 8 PM for honest evening notes.",
+          "whyItWorks": "Zero battery, timeless neighborhood charm.",
+          "possibleForms": [
+            "Physical Guestbook",
+            "Local Ritual"
+          ],
+          "tags": [
+            "analog",
+            "city"
+          ]
+        },
+        {
+          "axis": "smaller",
+          "label": "Single-bench edition",
+          "title": "Evening Bench Note",
+          "pitch": "One QR brass plaque on a favorite hill overlook unlocking tonight's quiet reflection from last night's visitor.",
+          "whyItWorks": "Starts with one magical bench before scaling anywhere.",
+          "possibleForms": [
+            "Micro-Installation",
+            "Web Page"
+          ],
+          "tags": [
+            "minimal",
+            "geo"
+          ]
+        },
+        {
+          "axis": "stranger",
+          "label": "Folklore chain",
+          "title": "Ghost Lantern Chronicle",
+          "pitch": "Each night's reader may change only three words of the alley's ongoing myth before passing it on.",
+          "whyItWorks": "Slow collective folklore evolves across seasons.",
+          "possibleForms": [
+            "Collaborative Story",
+            "Slow Game"
+          ],
+          "tags": [
+            "story",
+            "experimental"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_10d9f3f072b9",
+      "atomIds": [
+        "brass_patina",
+        "candle_timer"
+      ],
+      "title": "Brass Patina Timer",
+      "pitch": "A heavy machined brass desk hourglass that darkens along the exact thumb groove where you flip it every day.",
+      "whyItWorks": "Turns years of quiet creative sessions into a visible, glowing record etched by your own hands.",
+      "tags": [
+        "hardware",
+        "craft",
+        "focus"
+      ],
+      "possibleForms": [
+        "Industrial Product",
+        "Desk Artifact",
+        "Focus Object"
+      ],
+      "noveltyScore": 0.79,
+      "feasibilityScore": 0.84,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "soloBuildable",
+          "label": "Digital patina study",
+          "title": "Worn-Brass Focus Dial",
+          "pitch": "A clean focus dial whose subtle metallic sheen deepens across every 10 hours of completed quiet sessions.",
+          "whyItWorks": "Carries the warmth of aging craft into a pocket app.",
+          "possibleForms": [
+            "Minimal Timer App",
+            "Craft UI"
+          ],
+          "tags": [
+            "minimal",
+            "design"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Studio heirloom",
+          "title": "Workshop Relay Glass",
+          "pitch": "A shared studio brass hourglass signed underneath by every maker who finishes a prototype beside it.",
+          "whyItWorks": "Builds tangible craft lineage across a workspace.",
+          "possibleForms": [
+            "Studio Artifact",
+            "Team Ritual"
+          ],
+          "tags": [
+            "community",
+            "craft"
+          ]
+        },
+        {
+          "axis": "withoutAi",
+          "label": "Pure sand & brass",
+          "title": "Silent 40-Minute Glass",
+          "pitch": "Zero Bluetooth, zero companion app\u2014just precision sand flow inside brushed raw brass.",
+          "whyItWorks": "Endures for fifty years without a single firmware update.",
+          "possibleForms": [
+            "Physical Object",
+            "Craft Edition"
+          ],
+          "tags": [
+            "analog",
+            "hardware"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_noc_377c554d0424",
+      "atomIds": [
+        "bone_conduction",
+        "circadian_sync"
+      ],
+      "title": "Resonant Sleep Bell",
+      "pitch": "A silent pillow transducer that wakes you gently at the lightest sleep phase through warm wooden-bell vibrations only you feel.",
+      "whyItWorks": "Eliminates jarring morning alarms while letting a sleeping partner rest completely undisturbed.",
+      "tags": [
+        "hardware",
+        "sleep",
+        "tactile"
+      ],
+      "possibleForms": [
+        "Sleep Hardware",
+        "Bedside Product",
+        "Acoustic Design"
+      ],
+      "noveltyScore": 0.85,
+      "feasibilityScore": 0.78,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Watch tap sequence",
+          "title": "Sunrise Pulse Alarm",
+          "pitch": "A smartwatch routine using three gradually warming wrist-tap waves synced to local dawn.",
+          "whyItWorks": "Zero new hardware required\u2014pure gentle haptic choreography.",
+          "possibleForms": [
+            "Watch App",
+            "Calm Alarm"
+          ],
+          "tags": [
+            "tactile",
+            "minimal"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Shared dawn bell",
+          "title": "Partner-Safe Morning Tap",
+          "pitch": "Lets early risers wake calmly with gentle bone resonance while the bedroom stays library-quiet.",
+          "whyItWorks": "Solves one of the most common household sleep frictions gracefully.",
+          "possibleForms": [
+            "Home Hardware",
+            "Couple Product"
+          ],
+          "tags": [
+            "social",
+            "sleep"
+          ]
+        },
+        {
+          "axis": "stranger",
+          "label": "Acoustic dream cue",
+          "title": "Twilight Tide Hum",
+          "pitch": "Subtle ultra-low ocean swells beneath your pillow fade out as you drift asleep and swell softly at sunrise.",
+          "whyItWorks": "Frames the entire night inside one continuous coastal tide.",
+          "possibleForms": [
+            "Ambient Hardware",
+            "Sound Art"
+          ],
+          "tags": [
+            "audio",
+            "calm"
+          ]
+        }
+      ]
+    }
+  ]
+}

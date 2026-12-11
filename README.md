@@ -12,12 +12,12 @@ HEUREKA turns fragments of human desire, technology, culture, science, and desig
 
 | Field | Value |
 | :--- | :--- |
-| **Latest Completed Pass** | Pass 5 — Physics / Spatial Engine V2 (`61239b5`) |
-| **Next Active Pass** | **Pass 6 — Data Architecture v2** |
+| **Latest Completed Pass** | Pass 6 — Data Architecture v2 ([Report](./docs/PASS_6_DATA_ARCHITECTURE_V2_REPORT.md)) |
+| **Next Active Pass** | **Pass 7 — Core Loop Completion** |
 | **Stage** | Stage 1 — Thought Playground (Local MVP) |
-| **Bundled Dataset** | `assets/data/universe_pack_v1.json` (36 atoms, 77 edges, 19 discoveries) |
-| **Persistence** | Drift SQLite (`schemaVersion = 2`, v1→v2 lossless migration verified) |
-| **Automated Tests** | 42 tests across 6 suites (`flutter test`) |
+| **Bundled Dataset** | `assets/data/pack_manifest.json` → 3 packs (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + legacy v1; 198 bespoke mutations + Tier-2 grammar synthesis) |
+| **Persistence** | Drift SQLite (`schemaVersion = 3`: `SavedAtoms`, `SavedDiscoveries`, `DiscoveryLineages`, `AppPreferences`; indexed, lossless v1→v2→v3 verified) |
+| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 54 tests across 7 suites (`flutter test`) |
 
 ---
 
@@ -37,6 +37,7 @@ If you are opening this repository fresh (human or AI agent), read these **4 cor
 - Pass 3: [`docs/CODEX_VISUAL_UX_POLISH_REPORT.md`](./docs/CODEX_VISUAL_UX_POLISH_REPORT.md)
 - Pass 4: [`docs/CODEX_VISUAL_REFINEMENT_REPORT.md`](./docs/CODEX_VISUAL_REFINEMENT_REPORT.md)
 - Pass 5: [`docs/CODEX_SPATIAL_ENGINE_V2_REPORT.md`](./docs/CODEX_SPATIAL_ENGINE_V2_REPORT.md)
+- Pass 6: [`docs/PASS_6_DATA_ARCHITECTURE_V2_REPORT.md`](./docs/PASS_6_DATA_ARCHITECTURE_V2_REPORT.md)
 - Visual snapshots: `docs/screenshots/`
 
 ---

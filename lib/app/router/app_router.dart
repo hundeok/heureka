@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'app_routes.dart';
-import '../../features/universe/presentation/pages/universe_page.dart';
+
 import '../../features/constellation/presentation/pages/constellation_page.dart';
+import '../../features/universe/presentation/pages/universe_page.dart';
+import 'app_routes.dart';
 
 // Placeholder widgets until implemented
 class PlaceholderPage extends StatelessWidget {

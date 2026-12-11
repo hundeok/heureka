@@ -1,56 +1,163 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
-
-import '../../../../core/errors/app_failure.dart';
 import '../../../../core/debug/startup_profile_probe.dart';
+import '../../../../core/errors/app_failure.dart';
 import '../../domain/entities/atom_edge.dart';
 import '../../domain/entities/discovery.dart';
 import '../../domain/entities/idea_atom.dart';
+import '../../domain/entities/pack_manifest.dart';
 import '../../domain/entities/universe_pack.dart';
 import '../../domain/repositories/universe_repository.dart';
+import '../../domain/services/collision_grammar_resolver.dart';
+import '../datasources/universe_asset_datasource.dart';
+import '../parsers/pack_manifest_parser.dart';
+import '../parsers/universe_pack_parser.dart';
 
-typedef PackStringLoader = Future<String> Function(String assetPath);
+export '../datasources/universe_asset_datasource.dart' show PackStringLoader;
 
 class UniverseRepositoryImpl implements UniverseRepository {
-  UniverseRepositoryImpl({PackStringLoader? loadString})
-    : _loadString = loadString ?? rootBundle.loadString;
+  UniverseRepositoryImpl({
+    PackStringLoader? loadString,
+    UniverseAssetDataSource? dataSource,
+    this.manifestParser = const PackManifestParser(),
+    this.packParser = const UniversePackParser(),
+    this.grammarResolver = const CollisionGrammarResolver(),
+  }) : _dataSource =
+           dataSource ?? UniverseAssetDataSource(loadString: loadString);
 
-  final PackStringLoader _loadString;
+  final UniverseAssetDataSource _dataSource;
+  final PackManifestParser manifestParser;
+  final UniversePackParser packParser;
+  final CollisionGrammarResolver grammarResolver;
 
-  UniversePack? _cachedPack;
+  final Map<String, PackManifest> _manifestCacheByPath = {};
+  final Map<String, Future<PackManifest>> _inFlightManifests = {};
+  final Map<String, UniversePack> _packCacheByPath = {};
+  final Map<String, Future<UniversePack>> _inFlightPacks = {};
+
+  String? _activePackPath;
+  UniversePack? _activePack;
+
   final Map<String, IdeaAtom> _atomById = {};
   final Map<String, List<AtomEdge>> _outgoingEdgesByAtomId = {};
   final Map<String, List<_WeightedNeighbor>> _neighborsByAtomId = {};
+  final Map<String, AtomEdge> _edgeByPair = {};
   final Map<String, Discovery> _discoveryByPair = {};
+  final Map<String, Discovery?> _synthesizedDiscoveryByPair = {};
 
   @override
-  Future<UniversePack> loadPack(String assetPath) async {
-    if (_cachedPack != null) return _cachedPack!;
+  UniversePack? get activePack => _activePack;
 
-    final String jsonString;
+  @override
+  void clearCache() {
+    _manifestCacheByPath.clear();
+    _packCacheByPath.clear();
+    _activePackPath = null;
+    _activePack = null;
+    _atomById.clear();
+    _outgoingEdgesByAtomId.clear();
+    _neighborsByAtomId.clear();
+    _edgeByPair.clear();
+    _discoveryByPair.clear();
+    _synthesizedDiscoveryByPair.clear();
+  }
+
+  @override
+  Future<PackManifest> loadManifest([
+    String manifestPath = UniverseRepository.defaultManifestPath,
+  ]) {
+    final cached = _manifestCacheByPath[manifestPath];
+    if (cached != null) return Future<PackManifest>.value(cached);
+
+    final inFlight = _inFlightManifests[manifestPath];
+    if (inFlight != null) return inFlight;
+
+    final future = _readAndParseManifest(manifestPath);
+    _inFlightManifests[manifestPath] = future;
+    return future.whenComplete(() => _inFlightManifests.remove(manifestPath));
+  }
+
+  Future<PackManifest> _readAndParseManifest(String manifestPath) async {
+    final jsonString = await _dataSource.readAsset(
+      manifestPath,
+      label: 'universe pack manifest',
+    );
     try {
-      jsonString = await _loadString(assetPath);
-      StartupProfileProbe.mark('pack_read');
+      final Object? decoded = json.decode(jsonString);
+      final manifest = manifestParser.parse(decoded);
+      _manifestCacheByPath[manifestPath] = manifest;
+      return manifest;
+    } on AppFailure {
+      rethrow;
     } catch (error) {
       throw AppFailure(
-        AppFailureCode.packRead,
-        'The bundled universe pack could not be read.',
+        AppFailureCode.packParse,
+        'The universe pack manifest has an invalid structure.',
         cause: error,
       );
     }
+  }
+
+  @override
+  Future<UniversePack> loadDefaultPack([
+    String manifestPath = UniverseRepository.defaultManifestPath,
+  ]) async {
+    final manifest = await loadManifest(manifestPath);
+    return loadPack(manifest.defaultEntry.assetPath);
+  }
+
+  @override
+  Future<UniversePack> loadPackById(
+    String packId, [
+    String manifestPath = UniverseRepository.defaultManifestPath,
+  ]) async {
+    final manifest = await loadManifest(manifestPath);
+    final entry = manifest.entryById(packId);
+    if (entry == null) {
+      throw AppFailure(
+        AppFailureCode.invalidPack,
+        'Pack "$packId" was not found in the manifest.',
+      );
+    }
+    return loadPack(entry.assetPath);
+  }
+
+  @override
+  Future<UniversePack> loadPack(String assetPath) {
+    final cached = _packCacheByPath[assetPath];
+    if (cached != null) {
+      _activatePack(assetPath, cached);
+      return Future<UniversePack>.value(cached);
+    }
+
+    final inFlight = _inFlightPacks[assetPath];
+    if (inFlight != null) {
+      return inFlight.then((pack) {
+        _activatePack(assetPath, pack);
+        return pack;
+      });
+    }
+
+    final future = _readAndParsePack(assetPath);
+    _inFlightPacks[assetPath] = future;
+    return future.whenComplete(() => _inFlightPacks.remove(assetPath));
+  }
+
+  Future<UniversePack> _readAndParsePack(String assetPath) async {
+    final jsonString = await _dataSource.readAsset(
+      assetPath,
+      label: 'bundled universe pack',
+    );
+    StartupProfileProbe.mark('pack_read');
 
     try {
-      final decoded = json.decode(jsonString);
+      final Object? decoded = json.decode(jsonString);
       StartupProfileProbe.mark('pack_decoded');
-      if (decoded is! Map<String, dynamic>) {
-        _invalid('Pack root must be a JSON object.');
-      }
-      final pack = _parseAndValidate(decoded);
+      final pack = packParser.parse(decoded);
       StartupProfileProbe.mark('pack_validated');
-      _buildIndexes(pack);
+      _packCacheByPath[assetPath] = pack;
+      _activatePack(assetPath, pack);
       StartupProfileProbe.mark('graph_indexes_ready');
-      _cachedPack = pack;
       return pack;
     } on AppFailure {
       rethrow;
@@ -63,112 +170,11 @@ class UniverseRepositoryImpl implements UniverseRepository {
     }
   }
 
-  UniversePack _parseAndValidate(Map<String, dynamic> data) {
-    final rawAtoms = _list(data, 'atoms');
-    final rawEdges = _list(data, 'edges');
-    final rawDiscoveries = _list(data, 'discoveries');
-
-    final atomIds = <String>{};
-    final atoms = <IdeaAtom>[];
-    for (final raw in rawAtoms) {
-      final atom = _map(raw, 'atom');
-      final id = _string(atom, 'id');
-      if (!atomIds.add(id)) _invalid('Duplicate atom ID: $id');
-      final novelty = _score(atom, 'novelty');
-      atoms.add(
-        IdeaAtom(
-          id: id,
-          label: _nonEmpty(atom, 'label'),
-          summary: _nonEmpty(atom, 'summary'),
-          category: _enumByName(IdeaCategory.values, atom, 'category'),
-          sourceName: _nonEmpty(atom, 'sourceName'),
-          sourceUrl: atom['sourceUrl'] as String?,
-          tags: _strings(atom, 'tags'),
-          relatedAtomIds: _strings(atom, 'relatedAtomIds'),
-          rarity: _enumByName(AtomRarity.values, atom, 'rarity'),
-          novelty: novelty,
-        ),
-      );
-    }
-
-    for (final atom in atoms) {
-      for (final relatedId in atom.relatedAtomIds) {
-        if (!atomIds.contains(relatedId)) {
-          _invalid(
-            'Atom ${atom.id} references missing related atom $relatedId.',
-          );
-        }
-      }
-    }
-
-    final relationPairs = <String>{};
-    final edges = <AtomEdge>[];
-    for (final raw in rawEdges) {
-      final edge = _map(raw, 'edge');
-      final source = _string(edge, 'sourceAtomId');
-      final target = _string(edge, 'targetAtomId');
-      if (!atomIds.contains(source) || !atomIds.contains(target)) {
-        _invalid('Edge $source -> $target references a missing atom.');
-      }
-      if (source == target) _invalid('Self edge is not allowed: $source.');
-      final pair = _pairKey(source, target);
-      if (!relationPairs.add(pair)) {
-        _invalid('Duplicate normalized relation: $pair.');
-      }
-      edges.add(
-        AtomEdge(
-          sourceAtomId: source,
-          targetAtomId: target,
-          type: _enumByName(AtomRelationType.values, edge, 'type'),
-          directionality: _enumByName(
-            EdgeDirectionality.values,
-            edge,
-            'directionality',
-          ),
-          weight: _score(edge, 'weight'),
-        ),
-      );
-    }
-
-    final discoveryIds = <String>{};
-    final discoveryPairs = <String>{};
-    final discoveries = <Discovery>[];
-    for (final raw in rawDiscoveries) {
-      final discovery = _map(raw, 'discovery');
-      final id = _string(discovery, 'id');
-      if (!discoveryIds.add(id)) _invalid('Duplicate discovery ID: $id.');
-      final ids = _strings(discovery, 'atomIds');
-      if (ids.length != 2 || ids.any((atomId) => !atomIds.contains(atomId))) {
-        _invalid('Discovery $id must reference exactly two valid atoms.');
-      }
-      final pair = _pairKey(ids[0], ids[1]);
-      if (!discoveryPairs.add(pair)) {
-        _invalid('Duplicate discovery pair: $pair.');
-      }
-      discoveries.add(
-        Discovery(
-          id: id,
-          atomIds: ids,
-          title: _nonEmpty(discovery, 'title'),
-          pitch: _nonEmpty(discovery, 'pitch'),
-          whyItWorks: _nonEmpty(discovery, 'whyItWorks'),
-          tags: _strings(discovery, 'tags'),
-          possibleForms: _strings(discovery, 'possibleForms'),
-          noveltyScore: _score(discovery, 'noveltyScore'),
-          feasibilityScore: _score(discovery, 'feasibilityScore'),
-        ),
-      );
-    }
-
-    return UniversePack(
-      id: _nonEmpty(data, 'id'),
-      name: _nonEmpty(data, 'name'),
-      description: _nonEmpty(data, 'description'),
-      version: _nonEmpty(data, 'version'),
-      atoms: List.unmodifiable(atoms),
-      edges: List.unmodifiable(edges),
-      discoveries: List.unmodifiable(discoveries),
-    );
+  void _activatePack(String assetPath, UniversePack pack) {
+    if (_activePackPath == assetPath && identical(_activePack, pack)) return;
+    _buildIndexes(pack);
+    _activePackPath = assetPath;
+    _activePack = pack;
   }
 
   void _buildIndexes(UniversePack pack) {
@@ -177,9 +183,12 @@ class UniverseRepositoryImpl implements UniverseRepository {
       ..addEntries(pack.atoms.map((atom) => MapEntry(atom.id, atom)));
     _outgoingEdgesByAtomId.clear();
     _neighborsByAtomId.clear();
+    _edgeByPair.clear();
     _discoveryByPair.clear();
+    _synthesizedDiscoveryByPair.clear();
 
     for (final edge in pack.edges) {
+      _edgeByPair[_pairKey(edge.sourceAtomId, edge.targetAtomId)] = edge;
       _outgoingEdgesByAtomId.putIfAbsent(edge.sourceAtomId, () => []).add(edge);
       _neighborsByAtomId
           .putIfAbsent(edge.sourceAtomId, () => [])
@@ -204,13 +213,13 @@ class UniverseRepositoryImpl implements UniverseRepository {
 
   @override
   List<AtomEdge> outgoingEdgesOf(String atomId) =>
-      List.unmodifiable(_outgoingEdgesByAtomId[atomId] ?? const []);
+      List<AtomEdge>.unmodifiable(_outgoingEdgesByAtomId[atomId] ?? const []);
 
   @override
   List<IdeaAtom> strongestNeighbors(String atomId, {int limit = 2}) {
     if (limit <= 0) return const [];
     final neighbors = _neighborsByAtomId[atomId] ?? const [];
-    return List.unmodifiable(
+    return List<IdeaAtom>.unmodifiable(
       neighbors.take(limit).map((entry) => _atomById[entry.atomId]!),
     );
   }
@@ -219,73 +228,47 @@ class UniverseRepositoryImpl implements UniverseRepository {
   Set<String> visibleRelationPairs(Set<String> visibleAtomIds) {
     final result = <String>{};
     for (final atomId in visibleAtomIds) {
-      for (final neighbor in _neighborsByAtomId[atomId] ?? const []) {
+      final neighbors =
+          _neighborsByAtomId[atomId] ?? const <_WeightedNeighbor>[];
+      for (final neighbor in neighbors) {
         if (visibleAtomIds.contains(neighbor.atomId)) {
           result.add(_pairKey(atomId, neighbor.atomId));
         }
       }
     }
-    return Set.unmodifiable(result);
+    return Set<String>.unmodifiable(result);
   }
 
   @override
-  Discovery? findDiscovery(String atomId1, String atomId2) =>
+  AtomEdge? edgeBetween(String atomId1, String atomId2) =>
+      _edgeByPair[_pairKey(atomId1, atomId2)];
+
+  @override
+  Discovery? findExactDiscovery(String atomId1, String atomId2) =>
       _discoveryByPair[_pairKey(atomId1, atomId2)];
 
-  Never _invalid(String message) =>
-      throw AppFailure(AppFailureCode.invalidPack, message);
+  @override
+  Discovery? findDiscovery(String atomId1, String atomId2) {
+    final pairKey = _pairKey(atomId1, atomId2);
+    final exact = _discoveryByPair[pairKey];
+    if (exact != null) return exact;
 
-  List<dynamic> _list(Map<String, dynamic> map, String key) {
-    final value = map[key];
-    if (value is! List) _invalid('$key must be a list.');
-    return value;
-  }
-
-  Map<String, dynamic> _map(dynamic value, String name) {
-    if (value is! Map<String, dynamic>) _invalid('$name must be an object.');
-    return value;
-  }
-
-  String _string(Map<String, dynamic> map, String key) {
-    final value = map[key];
-    if (value is! String) _invalid('$key must be a string.');
-    return value;
-  }
-
-  String _nonEmpty(Map<String, dynamic> map, String key) {
-    final value = _string(map, key);
-    if (value.trim().isEmpty) _invalid('$key must not be empty.');
-    return value;
-  }
-
-  List<String> _strings(Map<String, dynamic> map, String key) {
-    final value = _list(map, key);
-    if (value.any((item) => item is! String)) {
-      _invalid('$key must contain only strings.');
+    if (_synthesizedDiscoveryByPair.containsKey(pairKey)) {
+      return _synthesizedDiscoveryByPair[pairKey];
     }
-    return List<String>.from(value);
-  }
 
-  double _score(Map<String, dynamic> map, String key) {
-    final value = map[key];
-    if (value is! num) _invalid('$key must be numeric.');
-    final score = value.toDouble();
-    if (!score.isFinite || score < 0 || score > 1) {
-      _invalid('$key must be between 0 and 1.');
-    }
-    return score;
-  }
+    final first = _atomById[atomId1];
+    final second = _atomById[atomId2];
+    if (first == null || second == null) return null;
 
-  T _enumByName<T extends Enum>(
-    List<T> values,
-    Map<String, dynamic> map,
-    String key,
-  ) {
-    final name = _string(map, key);
-    for (final value in values) {
-      if (value.name == name) return value;
-    }
-    _invalid('Invalid $key: $name.');
+    final resolved = grammarResolver.resolve(
+      first: first,
+      second: second,
+      connectingEdge: _edgeByPair[pairKey],
+      sourcePackId: _activePack?.id,
+    );
+    _synthesizedDiscoveryByPair[pairKey] = resolved;
+    return resolved;
   }
 
   static String _pairKey(String first, String second) =>

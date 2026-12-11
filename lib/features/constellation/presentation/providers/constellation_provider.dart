@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/providers/database_provider.dart';
+import '../../../universe/domain/entities/discovery.dart';
 import '../../data/repositories/constellation_repository_impl.dart';
 import '../../domain/repositories/constellation_repository.dart';
-import '../../../universe/domain/entities/discovery.dart';
 
 final constellationRepositoryProvider = Provider<ConstellationRepository>((
   ref,
@@ -11,7 +12,7 @@ final constellationRepositoryProvider = Provider<ConstellationRepository>((
   return ConstellationRepositoryImpl(db);
 });
 
-final savedDiscoveriesProvider = FutureProvider<List<Discovery>>((ref) async {
+final savedDiscoveriesProvider = FutureProvider<List<Discovery>>((ref) {
   final repo = ref.watch(constellationRepositoryProvider);
-  return await repo.getSavedDiscoveries();
+  return repo.getSavedDiscoveries();
 });

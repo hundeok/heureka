@@ -1,8 +1,8 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:heureka/features/universe/presentation/providers/universe_provider.dart';
-import 'package:heureka/features/universe/domain/entities/discovery.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:heureka/features/universe/data/repositories/universe_repository_impl.dart';
+import 'package:heureka/features/universe/domain/entities/discovery.dart';
+import 'package:heureka/features/universe/presentation/providers/universe_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,7 +57,7 @@ void main() {
 
       final notifier = container.read(universeSessionProvider.notifier);
 
-      final disc = Discovery(
+      const disc = Discovery(
         id: 'd1',
         atomIds: ['a1', 'a2'],
         title: 'Title',

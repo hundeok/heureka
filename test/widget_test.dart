@@ -29,17 +29,24 @@ void main() {
       ),
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump();
-    expect(find.byType(UniverseCanvas), findsOneWidget);
-
     final canvasContext = tester.element(find.byType(UniverseCanvas));
     final container = ProviderScope.containerOf(canvasContext);
+    for (var attempt = 0; attempt < 10; attempt++) {
+      if (container.read(universeSessionProvider).visibleAtomIds.length == 12) {
+        break;
+      }
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump();
+    }
+    expect(find.byType(UniverseCanvas), findsOneWidget);
+
     final repository = container.read(universeRepositoryProvider);
     final initialState = container.read(universeSessionProvider);
     expect(initialState.visibleAtomIds, hasLength(12));
 
-    final pack = await repository.loadPack('assets/data/universe_pack_v1.json');
+    final pack = await repository.loadDefaultPack();
     final initialAtoms = (pack.atoms.toList()..shuffle(Random(42)))
         .take(12)
         .toList();
