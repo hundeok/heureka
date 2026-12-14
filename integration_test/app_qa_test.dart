@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:heureka/core/providers/preferences_provider.dart';
+import 'package:heureka/features/universe/presentation/providers/universe_provider.dart';
+import 'package:heureka/features/universe/presentation/widgets/universe_canvas.dart';
+import 'package:heureka/main.dart';
+import 'package:integration_test/integration_test.dart';
+
+Future<void> _waitForSheetSettled(WidgetTester tester, Finder target) async {
+  for (var i = 0; i < 30; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+    if (target.evaluate().isNotEmpty) {
+      await tester.ensureVisible(target);
+      await tester.pump(const Duration(milliseconds: 100));
+      final box = tester.getRect(target);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      if (box.top >= 0 && box.bottom <= screen.height) {
+        return;
+      }
+    }
+  }
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Full live iOS Simulator interactive QA walkthrough', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: HeurekaApp()));
+
+    // 1. Wait for Sky + default pack (pack_core_v2) to boot cleanly
+    await tester.pump(const Duration(milliseconds: 400));
+    final canvasElement = tester.element(find.byType(UniverseCanvas));
+    final container = ProviderScope.containerOf(canvasElement);
+
+    // Ensure clean starting pack (core v2)
+    await container
+        .read(appPreferencesRepositoryProvider)
+        .setActivePackId(null);
+    container.read(activePackIdProvider.notifier).selectPack(null);
+    for (var i = 0; i < 20; i++) {
+      if (container.read(universeSessionProvider).visibleAtomIds.length == 12) {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      container.read(universeSessionProvider).visibleAtomIds,
+      hasLength(12),
+    );
+    expect(
+      container.read(universeRepositoryProvider).activePack?.id,
+      'pack_core_v2',
+    );
+
+    // 2. Repeated tap-expansion stress test (verifies Living Sliding Window cap <= 24)
+    final sessionNotifier = container.read(universeSessionProvider.notifier);
+    for (var tap = 0; tap < 12; tap++) {
+      final visible = container.read(universeSessionProvider).visibleAtomIds;
+      final target = visible.elementAt(tap % visible.length);
+      sessionNotifier.expandFrom(target);
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+    final afterExpand = container.read(universeSessionProvider);
+    expect(afterExpand.visibleAtomIds.length, lessThanOrEqualTo(24));
+
+    // 3. Collision -> DiscoverySheet -> Mutate (Gen 1 -> Gen 2) -> Send to Sky
+    sessionNotifier.resolveCollision('ambient_computing', 'bioluminescence');
+    final mutateBtn = find.byKey(const Key('mutate-chip-smaller'));
+    await _waitForSheetSettled(tester, mutateBtn);
+    expect(find.text('Organic Displays'), findsOneWidget);
+
+    await tester.tap(mutateBtn);
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Desk Tide Vial'), findsOneWidget);
+
+    final sendToSkyBtn = find.byKey(const Key('send-to-sky'));
+    await _waitForSheetSettled(tester, sendToSkyBtn);
+    await tester.tap(sendToSkyBtn);
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final synthClouds = container.read(universeSessionProvider).synthesisClouds;
+    expect(synthClouds, isNotEmpty);
+    final synthCloudId = synthClouds.keys.first;
+
+    // 4. Recursive Gen 3 collision using the live Discovery Cloud -> Save to Constellation
+    final evolved = sessionNotifier.resolveCollision(
+      synthCloudId,
+      'deep_sea_ecology',
+    );
+    expect(evolved, isNotNull);
+    expect(evolved!.lineage?.generation, greaterThanOrEqualTo(3));
+
+    final saveBtn = find.byKey(const Key('save-discovery'));
+    await _waitForSheetSettled(tester, saveBtn);
+    await tester.tap(saveBtn);
+    await tester.pump(const Duration(milliseconds: 600));
+
+    // 5. Constellation -> Inspect Idea DNA detail -> Delete cleanly
+    await tester.tap(find.byKey(const Key('constellation-control')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('CONSTELLATION'), findsOneWidget);
+    expect(find.text(evolved.title), findsOneWidget);
+
+    await tester.tap(find.text(evolved.title));
+    await _waitForSheetSettled(
+      tester,
+      find.byKey(const Key('delete-discovery')),
+    );
+    expect(find.text('IDEA DNA'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('delete-discovery')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text(evolved.title), findsNothing);
+
+    // Check Kept Clouds tab renders cleanly
+    await tester.tap(find.byKey(const Key('tab-kept-clouds')));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Return to Sky
+    await tester.tap(find.byTooltip('Back to the sky'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // 6. Settings -> Switch to Nocturne Theme Pack -> Verify live switch -> Back to Core v2
+    await tester.tap(find.byKey(const Key('settings-control')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('SETTINGS'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('toggle-sound')));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const Key('toggle-sound')));
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final nocturneCard = find.byKey(
+      const Key('pack-option-pack_theme_nocturne'),
+    );
+    await _waitForSheetSettled(tester, nocturneCard);
+    await tester.tap(nocturneCard);
+    await tester.pump(const Duration(milliseconds: 700));
+    for (var i = 0; i < 20; i++) {
+      if (container.read(universeRepositoryProvider).activePack?.id ==
+              'pack_theme_nocturne' &&
+          container.read(universeSessionProvider).visibleAtomIds.length == 12) {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      container.read(universeRepositoryProvider).activePack?.id,
+      'pack_theme_nocturne',
+    );
+    expect(
+      container.read(universeSessionProvider).visibleAtomIds,
+      hasLength(12),
+    );
+
+    // Switch back to Core Living Universe so app remains on default core pack
+    await tester.tap(find.byKey(const Key('settings-control')));
+    await tester.pump(const Duration(milliseconds: 600));
+    final coreCard = find.byKey(const Key('pack-option-pack_core_v2'));
+    await _waitForSheetSettled(tester, coreCard);
+    await tester.tap(coreCard);
+    await tester.pump(const Duration(milliseconds: 700));
+    for (var i = 0; i < 20; i++) {
+      if (container.read(universeRepositoryProvider).activePack?.id ==
+          'pack_core_v2') {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      container.read(universeRepositoryProvider).activePack?.id,
+      'pack_core_v2',
+    );
+  });
+}

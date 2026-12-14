@@ -21,7 +21,8 @@ class UniverseSimulation extends ChangeNotifier {
     this.onCollision,
     this.onBodyRemoved,
     this.tuning = defaultInteractionTuning,
-  });
+  }) : _modeledScreenSize = screenSize,
+       _modeledSafeInsets = safeInsets;
 
   Size screenSize;
   EdgeInsets safeInsets;
@@ -44,8 +45,8 @@ class UniverseSimulation extends ChangeNotifier {
   double _time = 0;
   double _accumulator = 0;
   double _ambientWakeTimer = 0;
-  Size _modeledScreenSize = Size.zero;
-  EdgeInsets _modeledSafeInsets = EdgeInsets.zero;
+  Size _modeledScreenSize;
+  EdgeInsets _modeledSafeInsets;
   int _membershipVersion = 0;
   static const fixedStep = 1 / 120;
   String? selectedAtomId;
@@ -107,11 +108,26 @@ class UniverseSimulation extends ChangeNotifier {
 
   void addBody(CloudBody body) {
     if (bodyById.containsKey(body.id)) return;
-    body.position = constrainPosition(body.position, body.radius);
+    body.position = constrainPosition(
+      body.position,
+      body.radius,
+      horizontalHalfExtent: body.visualHalfWidth,
+    );
     bodies.add(body);
     body.previousPosition = body.position;
     _membershipVersion++;
     _wake(body);
+    _rebuildIndexes();
+    notifyListeners();
+  }
+
+  void clearAllBodies() {
+    if (bodies.isEmpty && _pairCooldowns.isEmpty) return;
+    bodies.clear();
+    _pairCooldowns.clear();
+    _visibleRelationAtomPairs = const {};
+    selectedAtomId = null;
+    _membershipVersion++;
     _rebuildIndexes();
     notifyListeners();
   }
@@ -151,12 +167,17 @@ class UniverseSimulation extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
-  Offset constrainPosition(Offset position, double radius) {
-    final padding = radius + 20;
-    final minX = safeInsets.left + padding;
-    final maxX = screenSize.width - safeInsets.right - padding;
-    final minY = safeInsets.top + padding;
-    final maxY = screenSize.height - safeInsets.bottom - padding;
+  Offset constrainPosition(
+    Offset position,
+    double radius, {
+    double? horizontalHalfExtent,
+  }) {
+    final padX = max(radius + 16, (horizontalHalfExtent ?? radius) + 14);
+    final padY = radius + 16;
+    final minX = safeInsets.left + padX;
+    final maxX = screenSize.width - safeInsets.right - padX;
+    final minY = safeInsets.top + padY;
+    final maxY = screenSize.height - safeInsets.bottom - padY;
     final x = _constrainAxis(position.dx, minX, maxX);
     final y = _constrainAxis(position.dy, minY, maxY);
     return Offset(x, y);
@@ -169,7 +190,11 @@ class UniverseSimulation extends ChangeNotifier {
 
   void moveDraggedBody(CloudBody body, Offset position, Offset velocity) {
     _wake(body);
-    body.position = constrainPosition(position, body.radius);
+    body.position = constrainPosition(
+      position,
+      body.radius,
+      horizontalHalfExtent: body.visualHalfWidth,
+    );
     body.velocity = velocity;
     notifyListeners();
   }
@@ -208,14 +233,29 @@ class UniverseSimulation extends ChangeNotifier {
     }
   }
 
+  bool get hasActiveMotion => bodies.any(
+    (body) =>
+        !body.isSleeping ||
+        body.isDragging ||
+        body.isRemoving ||
+        body.spawnProgress < 1 ||
+        body.successPulseRemaining > 0 ||
+        body.failedPulseRemaining > 0,
+  );
+
   void update(double dt) {
     if (dt <= 0 || dt > 0.1) return;
+    final hadMotionBefore = hasActiveMotion;
     _accumulator = min(_accumulator + dt, fixedStep * 12);
+    var stepped = false;
     while (_accumulator >= fixedStep) {
       _step(fixedStep);
       _accumulator -= fixedStep;
+      stepped = true;
     }
-    notifyListeners();
+    if (stepped && (hadMotionBefore || hasActiveMotion)) {
+      notifyListeners();
+    }
   }
 
   void _step(double dt) {
@@ -341,8 +381,22 @@ class UniverseSimulation extends ChangeNotifier {
       }
 
       final correction = normalFromAToB * (overlap / 2);
-      if (!bodyA.isDragging) bodyA.position -= correction;
-      if (!bodyB.isDragging) bodyB.position += correction;
+      if (!bodyA.isDragging) {
+        bodyA.position = constrainPosition(
+          bodyA.position - correction,
+          bodyA.radius,
+          horizontalHalfExtent: bodyA.visualHalfWidth,
+        );
+        if (overlap > 0.5) _wake(bodyA);
+      }
+      if (!bodyB.isDragging) {
+        bodyB.position = constrainPosition(
+          bodyB.position + correction,
+          bodyB.radius,
+          horizontalHalfExtent: bodyB.visualHalfWidth,
+        );
+        if (overlap > 0.5) _wake(bodyB);
+      }
     }
   }
 
@@ -383,6 +437,7 @@ class UniverseSimulation extends ChangeNotifier {
       final target = constrainPosition(
         anchor + Offset(cos(angle), sin(angle)) * localRadius,
         body.radius,
+        horizontalHalfExtent: body.visualHalfWidth,
       );
       final delta = target - body.position;
       final fieldStrength = (0.42 + bodies.length / 90).clamp(0.42, 0.82);
@@ -530,8 +585,9 @@ class UniverseSimulation extends ChangeNotifier {
   }
 
   void _applyBounds(CloudBody body, double padding) {
-    final minX = safeInsets.left + padding;
-    final maxX = screenSize.width - safeInsets.right - padding;
+    final padX = max(padding, body.visualHalfWidth + 14);
+    final minX = safeInsets.left + padX;
+    final maxX = screenSize.width - safeInsets.right - padX;
     if (maxX < minX) {
       body.position = Offset((minX + maxX) / 2, body.position.dy);
       body.velocity = Offset(0, body.velocity.dy);

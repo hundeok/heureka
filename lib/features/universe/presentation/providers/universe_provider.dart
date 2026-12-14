@@ -297,6 +297,17 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
     );
   }
 
+  /// Clears transient session clouds and rotates the seed to gather a fresh Sky.
+  void resetSession({int? newSeed}) {
+    state = UniverseSessionState(
+      visibleAtomIds: const {},
+      activeTheme: state.activeTheme,
+      sessionSeed: newSeed ?? state.sessionSeed + 1,
+      keptAtomIds: state.keptAtomIds,
+      maxVisibleClouds: state.maxVisibleClouds,
+    );
+  }
+
   List<String> _touchRecency(List<String> current, Iterable<String> touched) {
     final touchedList = touched.toList(growable: false);
     final touchedSet = touchedList.toSet();

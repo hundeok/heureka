@@ -43,6 +43,35 @@ class UniversePage extends StatelessWidget {
             ),
           ),
           Positioned(
+            top: 10,
+            right: 14,
+            child: SafeArea(
+              child: Semantics(
+                label: 'Open settings',
+                button: true,
+                child: Material(
+                  key: const Key('settings-control'),
+                  color: HeurekaTokens.paper.withValues(alpha: 0.78),
+                  shape: const CircleBorder(
+                    side: BorderSide(color: Color(0xBFFFFFFF)),
+                  ),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => context.push('/settings'),
+                    child: const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: Icon(
+                        Icons.tune_rounded,
+                        size: 18,
+                        color: HeurekaTokens.inkSoft,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
             right: 18,
             bottom: 18,
             child: SafeArea(

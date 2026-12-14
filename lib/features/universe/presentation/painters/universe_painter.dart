@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../simulation/cloud_body.dart';
 import '../simulation/universe_simulation.dart';
 
 class UniversePainter extends CustomPainter {
@@ -197,7 +198,9 @@ class UniversePainter extends CustomPainter {
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.center,
         );
-        textPainter.layout(maxWidth: body.radius * 2.35);
+        textPainter.layout(
+          maxWidth: max(body.radius * 2.0, body.visualHalfWidth * 1.56),
+        );
         _textPainters[body.label] = textPainter;
       }
 
@@ -214,10 +217,7 @@ class UniversePainter extends CustomPainter {
   Path _buildCloudPath(String id, String label) {
     final hash = id.hashCode.abs();
     double unit(int shift) => ((hash >> shift) & 0xFF) / 255;
-    final labelAspect = (1 + max(0, label.length - 10) * 0.022).clamp(
-      1.0,
-      1.42,
-    );
+    final labelAspect = CloudBody.labelAspectFor(label);
     final lean = (unit(2) - 0.5) * 0.16;
     final path = Path()
       ..addOval(

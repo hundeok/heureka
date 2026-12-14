@@ -1,0 +1,388 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/providers/feedback_provider.dart';
+import '../../../../core/providers/preferences_provider.dart';
+import '../../../universe/domain/entities/pack_manifest.dart';
+import '../../../universe/presentation/providers/universe_provider.dart';
+
+class SettingsPage extends ConsumerStatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  bool _haptics = true;
+  bool _sound = true;
+  bool _loadedPrefs = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPreferences());
+  }
+
+  Future<void> _loadPreferences() async {
+    final prefs = ref.read(appPreferencesRepositoryProvider);
+    final haptics = await prefs.isHapticsEnabled();
+    final sound = await prefs.isSoundEnabled();
+    if (!mounted) return;
+    setState(() {
+      _haptics = haptics;
+      _sound = sound;
+      _loadedPrefs = true;
+    });
+  }
+
+  Future<void> _selectPack(PackManifestEntry entry) async {
+    await ref.read(appPreferencesRepositoryProvider).setActivePackId(entry.id);
+    ref.read(activePackIdProvider.notifier).selectPack(entry.id);
+    ref.read(universeSessionProvider.notifier).resetSession();
+    ref.read(feedbackServiceProvider).keepOrbit();
+    if (!mounted) return;
+    context.pop();
+  }
+
+  Future<void> _toggleHaptics(bool value) async {
+    setState(() => _haptics = value);
+    await ref.read(appPreferencesRepositoryProvider).setHapticsEnabled(value);
+    ref.read(feedbackServiceProvider).configure(hapticsEnabled: value);
+    if (value) ref.read(feedbackServiceProvider).grabCloud();
+  }
+
+  Future<void> _toggleSound(bool value) async {
+    setState(() => _sound = value);
+    await ref.read(appPreferencesRepositoryProvider).setSoundEnabled(value);
+    ref.read(feedbackServiceProvider).configure(soundEnabled: value);
+    if (value) ref.read(feedbackServiceProvider).tapCloud();
+  }
+
+  void _refreshSky() {
+    ref.read(universeSessionProvider.notifier).resetSession();
+    ref.read(feedbackServiceProvider).keepOrbit();
+    context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final manifestAsync = ref.watch(packManifestProvider);
+    final activePackId = ref.watch(activePackIdProvider);
+
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFDCECF1), HeurekaTokens.paper],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 20, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Back to the sky',
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SETTINGS',
+                            style: TextStyle(
+                              color: HeurekaTokens.inkFaint,
+                              fontSize: 10,
+                              letterSpacing: 1.8,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Shape your sky',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 44),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _SettingsLabel('UNIVERSE PACK'),
+                          const SizedBox(height: 10),
+                          manifestAsync.when(
+                            loading: () => const Padding(
+                              padding: EdgeInsets.all(20),
+                              child: Center(
+                                child: SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.5,
+                                    color: HeurekaTokens.accent,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            error: (_, _) => const Text(
+                              'Universe packs could not be loaded.',
+                            ),
+                            data: (manifest) {
+                              final currentId =
+                                  activePackId ?? manifest.defaultPackId;
+                              final visiblePacks = manifest.packs
+                                  .where((p) => p.schemaVersion >= 2)
+                                  .toList(growable: false);
+                              return Column(
+                                children: [
+                                  for (final pack in visiblePacks) ...[
+                                    _PackCard(
+                                      key: Key('pack-option-${pack.id}'),
+                                      entry: pack,
+                                      selected: pack.id == currentId,
+                                      onTap: () => _selectPack(pack),
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 20),
+                          const _SettingsLabel('FEEL & FEEDBACK'),
+                          const SizedBox(height: 10),
+                          Material(
+                            color: Colors.white.withValues(alpha: 0.78),
+                            shape: RoundedRectangleBorder(
+                              side: const BorderSide(color: Colors.white),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Column(
+                              children: [
+                                SwitchListTile.adaptive(
+                                  key: const Key('toggle-haptics'),
+                                  value: _haptics,
+                                  onChanged: _loadedPrefs
+                                      ? _toggleHaptics
+                                      : null,
+                                  title: const Text(
+                                    'Tactile Haptics',
+                                    style: TextStyle(
+                                      color: HeurekaTokens.ink,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  subtitle: const Text(
+                                    'Subtle taps on cloud expansion and collision',
+                                    style: TextStyle(
+                                      color: HeurekaTokens.inkSoft,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  activeThumbColor: HeurekaTokens.ink,
+                                ),
+                                const Divider(
+                                  height: 1,
+                                  indent: 16,
+                                  endIndent: 16,
+                                  color: HeurekaTokens.line,
+                                ),
+                                SwitchListTile.adaptive(
+                                  key: const Key('toggle-sound'),
+                                  value: _sound,
+                                  onChanged: _loadedPrefs ? _toggleSound : null,
+                                  title: const Text(
+                                    'Subtle Sound',
+                                    style: TextStyle(
+                                      color: HeurekaTokens.ink,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  subtitle: const Text(
+                                    'Quiet acoustic resonance on touch and sparks',
+                                    style: TextStyle(
+                                      color: HeurekaTokens.inkSoft,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  activeThumbColor: HeurekaTokens.ink,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          const _SettingsLabel('SKY SESSION'),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              key: const Key('refresh-sky'),
+                              onPressed: _refreshSky,
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: const Text('Refresh the Sky'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 52),
+                                foregroundColor: HeurekaTokens.ink,
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: 0.72,
+                                ),
+                                side: const BorderSide(color: Colors.white),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Gathers a fresh drifting cluster without affecting your Constellation.',
+                            style: TextStyle(
+                              color: HeurekaTokens.inkFaint,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PackCard extends StatelessWidget {
+  const _PackCard({
+    super.key,
+    required this.entry,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PackManifestEntry entry;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final kindBadge = entry.kind == PackKind.theme ? 'THEME PACK' : 'CORE PACK';
+    return Material(
+      color: Colors.white.withValues(alpha: selected ? 0.94 : 0.72),
+      shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: selected ? HeurekaTokens.accent : Colors.white,
+          width: selected ? 1.5 : 1,
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    kindBadge,
+                    style: TextStyle(
+                      color: selected
+                          ? HeurekaTokens.accentDeep
+                          : HeurekaTokens.inkFaint,
+                      fontSize: 10,
+                      letterSpacing: 1.4,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (selected)
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      size: 18,
+                      color: HeurekaTokens.accentDeep,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                entry.name,
+                style: const TextStyle(
+                  color: HeurekaTokens.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                entry.description,
+                style: const TextStyle(
+                  color: HeurekaTokens.inkSoft,
+                  fontSize: 13.5,
+                  height: 1.45,
+                ),
+              ),
+              if (entry.atomCount != null && entry.discoveryCount != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${entry.atomCount} thoughts · ${entry.discoveryCount} curated sparks',
+                  style: const TextStyle(
+                    color: HeurekaTokens.inkFaint,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsLabel extends StatelessWidget {
+  const _SettingsLabel(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => Text(
+    label,
+    style: const TextStyle(
+      color: HeurekaTokens.inkFaint,
+      fontSize: 11,
+      letterSpacing: 1.4,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+}

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heureka/core/database/app_database.dart';
@@ -12,6 +13,8 @@ import 'package:heureka/features/universe/presentation/widgets/universe_canvas.d
 import 'package:heureka/main.dart';
 
 void main() {
+  setUp(rootBundle.clear);
+
   testWidgets(
     'real graph → Discovery → Mutate → save → Constellation detail & delete vertical slice',
     (tester) async {
@@ -72,6 +75,7 @@ void main() {
         viewport: tester.getSize(paintFinder),
         count: 12,
         seed: 42,
+        sideMargin: 72,
         topMargin: 150,
         bottomMargin: 120,
       );
@@ -86,7 +90,25 @@ void main() {
         greaterThan(initialState.visibleAtomIds.length),
       );
 
-      // Trigger curated Tier-1 discovery
+      // Trigger curated Tier-1 discovery, verify tap-above-modal dismiss works,
+      // then re-open for Mutate -> Save vertical slice.
+      container
+          .read(universeSessionProvider.notifier)
+          .resolveCollision('ambient_computing', 'bioluminescence');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Organic Displays'), findsOneWidget);
+
+      // Tap empty dimmed barrier space above the modal sheet to dismiss
+      await tester.tapAt(const Offset(400, 40));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Organic Displays'), findsNothing);
+      expect(container.read(universeSessionProvider).currentDiscovery, isNull);
+
+      // Re-open curated Tier-1 discovery
       container
           .read(universeSessionProvider.notifier)
           .resolveCollision('ambient_computing', 'bioluminescence');
@@ -132,6 +154,85 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Desk Tide Vial'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Settings switches universe pack to Nocturne theme and toggles preferences',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 1200);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(database)],
+          child: const HeurekaApp(),
+        ),
+      );
+      final canvasContext = tester.element(find.byType(UniverseCanvas));
+      final container = ProviderScope.containerOf(canvasContext);
+      for (var attempt = 0; attempt < 10; attempt++) {
+        if (container.read(universeSessionProvider).visibleAtomIds.length ==
+            12) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
+      }
+      expect(
+        container.read(universeSessionProvider).visibleAtomIds,
+        hasLength(12),
+      );
+
+      await tester.tap(find.byKey(const Key('settings-control')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('SETTINGS'), findsOneWidget);
+
+      for (var attempt = 0; attempt < 10; attempt++) {
+        if (find
+            .byKey(const Key('pack-option-pack_theme_nocturne'))
+            .evaluate()
+            .isNotEmpty) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
+      }
+
+      await tester.tap(
+        find.byKey(const Key('pack-option-pack_theme_nocturne')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      for (var attempt = 0; attempt < 12; attempt++) {
+        if (container.read(universeRepositoryProvider).activePack?.id ==
+            'pack_theme_nocturne') {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
+      }
+
+      expect(
+        container.read(universeRepositoryProvider).activePack?.id,
+        'pack_theme_nocturne',
+      );
+      expect(
+        container.read(universeSessionProvider).visibleAtomIds,
+        hasLength(12),
+      );
     },
   );
 }

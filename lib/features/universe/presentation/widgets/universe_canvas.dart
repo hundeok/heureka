@@ -44,6 +44,8 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
 
   CloudBody? _draggedBody;
   UniversePack? _currentPack;
+  String? _spawnedPackId;
+  int? _spawnedSessionSeed;
   bool _discoverySheetOpen = false;
   int? _configuredWindowCapacity;
   Timer? _fusionPresentationTimer;
@@ -73,9 +75,17 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       final prefs = ref.read(appPreferencesRepositoryProvider);
       final haptics = await prefs.isHapticsEnabled();
       final sound = await prefs.isSoundEnabled();
+      final savedPackId = await prefs.getActivePackId();
       ref
           .read(feedbackServiceProvider)
           .configure(hapticsEnabled: haptics, soundEnabled: sound);
+
+      if (savedPackId != null && mounted) {
+        final manifest = await ref.read(packManifestProvider.future);
+        if (mounted && manifest.entryById(savedPackId) != null) {
+          ref.read(activePackIdProvider.notifier).selectPack(savedPackId);
+        }
+      }
 
       final savedAtoms = await ref
           .read(constellationRepositoryProvider)
@@ -99,9 +109,17 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
 
   void _spawnInitialAtoms(UniversePack pack, Size canvasSize) {
     _currentPack = pack;
-    if (_simulation.bodies.isNotEmpty || canvasSize.isEmpty) return;
-
+    if (canvasSize.isEmpty) return;
     final session = ref.read(universeSessionProvider);
+    final packOrSeedChanged =
+        _spawnedPackId != pack.id || _spawnedSessionSeed != session.sessionSeed;
+    if (_simulation.bodies.isNotEmpty && !packOrSeedChanged) return;
+    if (packOrSeedChanged) {
+      _simulation.clearAllBodies();
+    }
+    _spawnedPackId = pack.id;
+    _spawnedSessionSeed = session.sessionSeed;
+
     final sessionSeed = session.sessionSeed;
     final requestedCount = _initialBodyCount.clamp(1, pack.atoms.length);
     final initialAtoms = ref
@@ -113,6 +131,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       viewport: canvasSize,
       count: requestedCount,
       seed: sessionSeed,
+      sideMargin: 72,
       topMargin: max(_simulation.safeInsets.top + 36, 150),
       bottomMargin: max(_simulation.safeInsets.bottom + 36, 120),
     );
@@ -411,6 +430,10 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   @override
   Widget build(BuildContext context) {
     ref.listen(universeSessionProvider, (previous, next) {
+      if (previous?.sessionSeed != next.sessionSeed && _currentPack != null) {
+        _spawnInitialAtoms(_currentPack!, _simulation.screenSize);
+        return;
+      }
       if (previous?.visibleAtomIds != next.visibleAtomIds ||
           previous?.selectedAtomId != next.selectedAtomId ||
           previous?.keptAtomIds != next.keptAtomIds ||

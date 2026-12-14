@@ -18,6 +18,12 @@ class CloudBody {
     this.rarityLevel = 0,
   });
 
+  static double labelAspectFor(String label) =>
+      (1 + (label.length > 9 ? (label.length - 9) * 0.028 : 0.0)).clamp(
+        1.0,
+        1.52,
+      );
+
   final String id;
   final String atomId;
   final String label;
@@ -46,4 +52,12 @@ class CloudBody {
 
   bool wasRecentlyDragged = false;
   double recentReleaseTimer = 0.0;
+
+  double get labelAspect => labelAspectFor(label);
+
+  /// Approximate horizontal half-width of the rendered 5-lobe cloud silhouette.
+  double get visualHalfWidth => radius * (0.63 * labelAspect + 0.56);
+
+  /// Approximate vertical half-height of the rendered 5-lobe cloud silhouette.
+  double get visualHalfHeight => radius * 0.92;
 }

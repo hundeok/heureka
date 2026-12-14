@@ -440,5 +440,88 @@ void main() {
         expect(sim.membershipVersion, greaterThan(vAfterAdd));
       },
     );
+
+    test(
+      'horizontal wide-label bounds prevent long cloud silhouettes from clipping screen edges',
+      () {
+        final sim = UniverseSimulation(
+          screenSize: const Size(390, 844),
+          safeInsets: const EdgeInsets.fromLTRB(0, 120, 0, 100),
+        );
+        final wideRight = CloudBody(
+          id: 'bci',
+          atomId: 'bci',
+          label: 'Brain-Computer Interface',
+          position: const Offset(385, 300),
+          velocity: const Offset(400, 0),
+          radius: 46,
+        );
+        final wideLeft = CloudBody(
+          id: 'haptic',
+          atomId: 'haptic',
+          label: 'Haptic Language',
+          position: const Offset(5, 420),
+          velocity: const Offset(-400, 0),
+          radius: 43,
+        );
+        sim
+          ..addBody(wideRight)
+          ..addBody(wideLeft);
+        for (var i = 0; i < 40; i++) {
+          sim.update(1 / 60);
+        }
+
+        expect(
+          wideRight.position.dx + wideRight.visualHalfWidth,
+          lessThanOrEqualTo(390),
+        );
+        expect(
+          wideLeft.position.dx - wideLeft.visualHalfWidth,
+          greaterThanOrEqualTo(0),
+        );
+
+        // Even if a sleeping wide cloud is nudged by an overlapping neighbor,
+        // pair separation must never push its visual silhouette past the screen edge.
+        wideRight.isSleeping = true;
+        final pusher = CloudBody(
+          id: 'pusher',
+          atomId: 'pusher',
+          label: 'Loneliness',
+          position: wideRight.position - const Offset(20, 0),
+          velocity: const Offset(240, 0),
+          radius: 43,
+        );
+        sim.addBody(pusher);
+        for (var i = 0; i < 30; i++) {
+          sim.update(1 / 60);
+        }
+        expect(
+          wideRight.position.dx + wideRight.visualHalfWidth,
+          lessThanOrEqualTo(390),
+        );
+      },
+    );
+
+    test(
+      'sleeping simulation skips redundant repaint notifications while idle',
+      () {
+        final sim = UniverseSimulation(screenSize: const Size(390, 844));
+        final resting = body('quiet', const Offset(195, 420))
+          ..spawnProgress = 1.0
+          ..isSleeping = true;
+        sim.addBody(resting);
+        resting
+          ..spawnProgress = 1.0
+          ..isSleeping = true;
+
+        var notifications = 0;
+        sim.addListener(() => notifications++);
+
+        for (var i = 0; i < 60; i++) {
+          sim.update(1 / 60);
+        }
+        expect(notifications, 0);
+      },
+    );
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/constellation/presentation/pages/constellation_page.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/universe/presentation/pages/universe_page.dart';
 import 'app_routes.dart';
 
@@ -18,7 +19,7 @@ class PlaceholderPage extends StatelessWidget {
   }
 }
 
-final GoRouter appRouter = GoRouter(
+GoRouter createAppRouter() => GoRouter(
   initialLocation: AppRoutes.universe,
   routes: [
     GoRoute(
@@ -31,7 +32,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.settings,
-      builder: (context, state) => const PlaceholderPage('Settings'),
+      builder: (context, state) => const SettingsPage(),
     ),
     GoRoute(
       path: '${AppRoutes.forge}/:discoveryId',

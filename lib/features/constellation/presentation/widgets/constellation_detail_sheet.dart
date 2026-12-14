@@ -74,10 +74,12 @@ class _ConstellationDetailSheetState
 
     return Align(
       alignment: Alignment.bottomCenter,
+      heightFactor: 1.0,
+      widthFactor: 1.0,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: wide ? 680 : double.infinity,
-          maxHeight: screen.height * (wide ? 0.86 : 0.92),
+          maxHeight: screen.height * (wide ? 0.84 : 0.86),
         ),
         child: Material(
           color: HeurekaTokens.paper,
@@ -87,196 +89,227 @@ class _ConstellationDetailSheetState
           ),
           child: SafeArea(
             top: false,
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                wide ? 48 : 24,
-                12,
-                wide ? 48 : 24,
-                32,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: HeurekaTokens.line,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    wide ? 48 : 24,
+                    12,
+                    wide ? 40 : 16,
+                    4,
                   ),
-                  const SizedBox(height: 12),
-                  Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.auto_awesome_rounded,
-                        size: 16,
-                        color: HeurekaTokens.accent,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${_originLabel(discovery.originType).toUpperCase()} · GEN ${discovery.lineage?.generation ?? 1}',
-                          style: const TextStyle(
-                            color: HeurekaTokens.inkFaint,
-                            fontSize: 11,
-                            letterSpacing: 1.5,
-                            fontWeight: FontWeight.w700,
+                      Center(
+                        child: Container(
+                          width: 42,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: HeurekaTokens.line,
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
                       ),
-                      IconButton(
-                        key: const Key('delete-discovery'),
-                        tooltip: 'Remove from Constellation',
-                        onPressed: _busy ? null : _delete,
-                        icon: const Icon(
-                          Icons.delete_outline_rounded,
-                          color: HeurekaTokens.inkSoft,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Close',
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close_rounded),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 16,
+                            color: HeurekaTokens.accent,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${_originLabel(discovery.originType).toUpperCase()} · GEN ${discovery.lineage?.generation ?? 1}',
+                              style: const TextStyle(
+                                color: HeurekaTokens.inkFaint,
+                                fontSize: 11,
+                                letterSpacing: 1.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            key: const Key('delete-discovery'),
+                            tooltip: 'Remove from Constellation',
+                            onPressed: _busy ? null : _delete,
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: HeurekaTokens.inkSoft,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Close',
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  if (ingredientLabels.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      ingredientLabels.join('  ×  '),
-                      style: const TextStyle(
-                        color: HeurekaTokens.accent,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      wide ? 48 : 24,
+                      2,
+                      wide ? 48 : 24,
+                      32,
                     ),
-                  ],
-                  const SizedBox(height: 14),
-                  Text(
-                    discovery.title,
-                    key: const Key('detail-title'),
-                    style: TextStyle(
-                      color: HeurekaTokens.ink,
-                      fontSize: wide ? 34 : 28,
-                      height: 1.1,
-                      letterSpacing: -0.7,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    discovery.pitch,
-                    style: const TextStyle(
-                      color: HeurekaTokens.inkSoft,
-                      fontSize: 17.5,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const _DetailSectionLabel('WHY IT HOLDS TOGETHER'),
-                  const SizedBox(height: 8),
-                  Text(
-                    discovery.whyItWorks,
-                    style: const TextStyle(
-                      color: HeurekaTokens.inkSoft,
-                      fontSize: 15,
-                      height: 1.6,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const _DetailSectionLabel('IDEA DNA'),
-                  const SizedBox(height: 10),
-                  lineageAsync.when(
-                    loading: () => const Text(
-                      'Tracing lineage...',
-                      style: TextStyle(
-                        color: HeurekaTokens.inkFaint,
-                        fontSize: 13,
-                      ),
-                    ),
-                    error: (_, _) => const SizedBox.shrink(),
-                    data: (chain) => _LineageTimeline(
-                      discovery: discovery,
-                      chain: chain,
-                      ingredientLabels: ingredientLabels,
-                    ),
-                  ),
-                  if (discovery.mutations.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    const _DetailSectionLabel('EVOLVE FURTHER'),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: discovery.mutations
-                          .map(
-                            (mutation) => ActionChip(
-                              key: Key('detail-mutate-${mutation.axis.name}'),
-                              avatar: const Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 15,
-                                color: HeurekaTokens.warm,
-                              ),
-                              label: Text(
-                                mutation.label,
-                                style: const TextStyle(
-                                  color: HeurekaTokens.ink,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              backgroundColor: HeurekaTokens.surface,
-                              side: const BorderSide(color: HeurekaTokens.line),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              onPressed: _busy
-                                  ? null
-                                  : () => _mutateAndSave(mutation),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (ingredientLabels.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            ingredientLabels.join('  ×  '),
+                            style: const TextStyle(
+                              color: HeurekaTokens.accent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
-                          )
-                          .toList(growable: false),
-                    ),
-                  ],
-                  if (discovery.possibleForms.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    const _DetailSectionLabel('POSSIBLE FORMS'),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: discovery.possibleForms
-                          .map((form) => _DetailPill(label: form))
-                          .toList(growable: false),
-                    ),
-                  ],
-                  const SizedBox(height: 28),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const Key('detail-send-to-sky'),
-                      onPressed: _busy
-                          ? null
-                          : () {
-                              Navigator.of(context).pop();
-                              widget.onSendToSky(discovery);
-                            },
-                      icon: const Icon(Icons.cloud_upload_outlined, size: 18),
-                      label: const Text('Return to Sky for New Collisions'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 52),
-                        backgroundColor: HeurekaTokens.ink,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        Text(
+                          discovery.title,
+                          key: const Key('detail-title'),
+                          style: TextStyle(
+                            color: HeurekaTokens.ink,
+                            fontSize: wide ? 34 : 28,
+                            height: 1.1,
+                            letterSpacing: -0.7,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 14),
+                        Text(
+                          discovery.pitch,
+                          style: const TextStyle(
+                            color: HeurekaTokens.inkSoft,
+                            fontSize: 17.5,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        const _DetailSectionLabel('WHY IT HOLDS TOGETHER'),
+                        const SizedBox(height: 8),
+                        Text(
+                          discovery.whyItWorks,
+                          style: const TextStyle(
+                            color: HeurekaTokens.inkSoft,
+                            fontSize: 15,
+                            height: 1.6,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        const _DetailSectionLabel('IDEA DNA'),
+                        const SizedBox(height: 10),
+                        lineageAsync.when(
+                          loading: () => const Text(
+                            'Tracing lineage...',
+                            style: TextStyle(
+                              color: HeurekaTokens.inkFaint,
+                              fontSize: 13,
+                            ),
+                          ),
+                          error: (_, _) => const SizedBox.shrink(),
+                          data: (chain) => _LineageTimeline(
+                            discovery: discovery,
+                            chain: chain,
+                            ingredientLabels: ingredientLabels,
+                          ),
+                        ),
+                        if (discovery.mutations.isNotEmpty) ...[
+                          const SizedBox(height: 24),
+                          const _DetailSectionLabel('EVOLVE FURTHER'),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: discovery.mutations
+                                .map(
+                                  (mutation) => ActionChip(
+                                    key: Key(
+                                      'detail-mutate-${mutation.axis.name}',
+                                    ),
+                                    avatar: const Icon(
+                                      Icons.auto_awesome_rounded,
+                                      size: 15,
+                                      color: HeurekaTokens.warm,
+                                    ),
+                                    label: Text(
+                                      mutation.label,
+                                      style: const TextStyle(
+                                        color: HeurekaTokens.ink,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    backgroundColor: HeurekaTokens.surface,
+                                    side: const BorderSide(
+                                      color: HeurekaTokens.line,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _mutateAndSave(mutation),
+                                  ),
+                                )
+                                .toList(growable: false),
+                          ),
+                        ],
+                        if (discovery.possibleForms.isNotEmpty) ...[
+                          const SizedBox(height: 24),
+                          const _DetailSectionLabel('POSSIBLE FORMS'),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: discovery.possibleForms
+                                .map((form) => _DetailPill(label: form))
+                                .toList(growable: false),
+                          ),
+                        ],
+                        const SizedBox(height: 28),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            key: const Key('detail-send-to-sky'),
+                            onPressed: _busy
+                                ? null
+                                : () {
+                                    Navigator.of(context).pop();
+                                    widget.onSendToSky(discovery);
+                                  },
+                            icon: const Icon(
+                              Icons.cloud_upload_outlined,
+                              size: 18,
+                            ),
+                            label: const Text(
+                              'Return to Sky for New Collisions',
+                            ),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                              backgroundColor: HeurekaTokens.ink,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
