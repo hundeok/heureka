@@ -1,0 +1,106 @@
+const VECTOR_DIM = 768;
+
+/**
+ * Generates a 768-d unit-normalized embedding.
+ * Uses Gemini `text-embedding-004` when `GEMINI_API_KEY` is configured in
+ * Supabase Secrets, and falls back deterministically to a hashed semantic
+ * feature vector so pgvector dedup and similarity queries work out of the box
+ * with zero external API keys.
+ */
+export async function generateAtomEmbedding(input: {
+  label: string;
+  summary: string;
+  category: string;
+  tags: string[];
+}): Promise<number[]> {
+  const geminiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
+  if (geminiKey) {
+    try {
+      const text = `${input.label} (${input.category}): ${input.summary} [${input.tags.join(", ")}]`;
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "models/text-embedding-004",
+            content: { parts: [{ text }] },
+          }),
+        },
+      );
+      if (response.ok) {
+        const payload = (await response.json()) as {
+          embedding?: { values?: number[] };
+        };
+        const values = payload.embedding?.values;
+        if (Array.isArray(values) && values.length === VECTOR_DIM) {
+          return normalizeVector(values);
+        }
+      }
+    } catch {
+      // Fall through cleanly to deterministic local semantic hashing.
+    }
+  }
+  return deterministicFeatureEmbedding(input);
+}
+
+export function deterministicFeatureEmbedding(input: {
+  label: string;
+  summary: string;
+  category: string;
+  tags: string[];
+}): number[] {
+  const vec = new Float64Array(VECTOR_DIM);
+  const tokens: Array<[string, number]> = [
+    [`cat:${input.category.toLowerCase()}`, 3.0],
+    ...input.tags.map((t) => [`tag:${t.toLowerCase()}`, 2.0] as [string, number]),
+    ...tokenize(input.label).map((w) => [`lbl:${w}`, 1.8] as [string, number]),
+    ...tokenize(input.summary).map((w) => [`sum:${w}`, 0.7] as [string, number]),
+  ];
+
+  for (const [token, weight] of tokens) {
+    const h1 = fnv1a(token, 2166136261);
+    const h2 = fnv1a(token, 374761393);
+    const idx1 = h1 % VECTOR_DIM;
+    const idx2 = h2 % VECTOR_DIM;
+    const sign1 = (h1 & 1) === 0 ? 1 : -1;
+    const sign2 = (h2 & 1) === 0 ? 1 : -1;
+    vec[idx1] += sign1 * weight;
+    vec[idx2] += sign2 * weight * 0.5;
+  }
+
+  return normalizeVector(Array.from(vec));
+}
+
+export function toPgVectorLiteral(values: number[]): string {
+  return `[${values.map((v) => v.toFixed(6)).join(",")}]`;
+}
+
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 3);
+}
+
+function fnv1a(value: string, seed: number): number {
+  let hash = seed >>> 0;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+function normalizeVector(values: number[]): number[] {
+  let sumSq = 0;
+  for (const v of values) sumSq += v * v;
+  const norm = Math.sqrt(sumSq);
+  if (!Number.isFinite(norm) || norm <= 1e-12) {
+    const fallback = new Array<number>(VECTOR_DIM).fill(0);
+    fallback[0] = 1;
+    return fallback;
+  }
+  return values.map((v) => v / norm);
+}

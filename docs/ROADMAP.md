@@ -18,20 +18,14 @@
 | **Pass 6** | Data Architecture v2 | ✅ Done | `143ea9b` | Strict zero-lint analyzer (`--fatal-infos --fatal-warnings`), 3-pack manifest (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + legacy v1; 100% reachable), 198 bespoke mutations, category-aware 2-tier `CollisionGrammarResolver` (3,160-pair verified), modular parsers + in-flight dedup, indexed Drift v3, 40-body sim proof, 54 tests green. ([Report](./PASS_6_DATA_ARCHITECTURE_V2_REPORT.md)) |
 | **Pass 7** | Core Loop Completion & Living Window | ✅ Done | `386bf1d` | In-sheet Mutation stack + Idea DNA evolution, recursive Discovery Clouds (`Send to Sky` → Gen 2+ collisions), Living Sliding Window evaporation (24 phone / 40 tablet), physics safe-area walls, `ConstellationDetailSheet`, `Hold — Keep` atom orbit + Kept Clouds tab, on-device `UserTasteTracker` (60/25/15), unified `FeedbackService`, 59 tests green. ([Report](./PASS_7_CORE_LOOP_COMPLETION_REPORT.md)) |
 | **Pass 8** | Spatial & Productization Polish | ✅ Done | `b98b1d7` | Wide-label horizontal cloud bounds (`visualHalfWidth`) + sleeping neighbor-push fix, idle repaint conservation (`hasActiveMotion`), editorial `SettingsPage` (live pack switcher, Haptics/Sound, Refresh the Sky), native modal tap-outside & swipe-down dismiss, scoped `createAppRouter()`, branded Sky icons & native splash, 62 tests + live iPhone 16 Pro QA green. ([Report](./PASS_8_PRODUCTIZATION_POLISH_REPORT.md)) |
-| **Pass 9A** | Living World Sync Engine & World Events | ✅ Done | *(ready to commit)* | `dio` ETag (`304`) remote manifest/delta-pack sync, Drift v4 `CachedRemotePacks` & `SyncStates` (lossless `v1→v4`/`v2→v4`/`v3→v4`), `O(N+E)` `UniversePackMerger`, zero-dead-end 2-hop + `POST /v1/expand` `RemoteDeepBranchExpander`, first playable Blueprint §12 World Event delta pack (*Museum Night*: 12 atoms / 27 edges / 6 discoveries / 18 bespoke mutations), Settings World Events toggle & Sky indicator pill, 70 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_9A_LIVING_WORLD_SYNC_REPORT.md)) |
+| **Pass 9A** | Living World Sync Engine & World Events | ✅ Done | `b225c84` | `dio` ETag (`304`) remote manifest/delta-pack sync, Drift v4 `CachedRemotePacks` & `SyncStates` (lossless `v1→v4`/`v2→v4`/`v3→v4`), `O(N+E)` `UniversePackMerger`, zero-dead-end 2-hop + `POST /v1/expand` `RemoteDeepBranchExpander`, first playable Blueprint §12 World Event delta pack (*Museum Night*: 12 atoms / 27 edges / 6 discoveries / 18 bespoke mutations), Settings World Events toggle & Sky indicator pill, 70 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_9A_LIVING_WORLD_SYNC_REPORT.md)) |
+| **Pass 9B** | Supabase `pgvector` Backend & Atom Refinery | ✅ Done | *(ready to commit)* | Complete repo-ready `supabase/` backend: Postgres 17 + `extensions.vector(768)` HNSW index, 7 RLS tables, `match_similar_atoms` & `expand_atom_branch` (`SECURITY INVOKER`) RPCs, 4 Edge Functions (`v1-manifest`, `v1-packs`, `v1-expand`, `refinery-daily`), deterministic 768-d `seed.sql` (115 atoms / 327 edges / 72 discoveries), `LiveUniverseConfig` Supabase routing, SQL contract audit + 71 Flutter tests green. ([Report](./PASS_9B_SUPABASE_REFINERY_REPORT.md)) |
 
 ---
 
-## 2. Active & Post-MVP Expansion (Stages 2–7: Passes 9B–11+)
+## 2. Active & Post-MVP Expansion (Stages 3–7: Passes 10–11+)
 
-### 🔜 Pass 9B — Stage 2: Live Supabase + `pgvector` Backend & Atom Refinery *(Next Active Pass)*
-- **Objective**: Plug the verified Pass 9A client sync & `POST /v1/expand` engine into a live Supabase Postgres + `pgvector` + Edge Functions backend.
-- **Planned Scope**:
-  1. **Supabase Schema (`pgvector`)**: `atoms`, `atom_edges`, `discoveries`, `packs`, `world_events` with RLS read policies and cosine-similarity deduplication indexes.
-  2. **Edge Functions**: `GET /v1/manifest` (with ETag), `GET /v1/packs/:id`, and `POST /v1/expand` (taste-weighted semantic neighborhood + dynamic branch generation).
-  3. **4-Stage Atom Refinery Pipeline**: Automated daily ingestion → distillation into 1–3 word `IdeaAtom`s → `pgvector` dedup & quality gate → daily Delta Pack publication.
-
-### Pass 10 — Stage 3–4: Personal Universe & Idea Evolution
+### 🔜 Pass 10 — Stage 3–4: Personal Universe & Spatial Constellation Map *(Next Active Pass)*
 - Persist `UserTasteTracker` behavioral signals into Drift + optional sync to drive the **60% familiar / 25% adjacent / 15% unexpected** ratio (Blueprint §21) across daily Delta Packs.
 - Spatial Constellation map clustering related discoveries + interactive multi-generation Idea DNA tree exploration + optional soft Mood seed.
 

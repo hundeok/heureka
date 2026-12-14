@@ -304,6 +304,31 @@ void main() {
       expect(report.outcome, SyncOutcome.offlineUnconfigured);
       expect(adapter.requests, isEmpty);
     });
+
+    test(
+      'LiveUniverseConfig routes Supabase Edge Function URLs and headers cleanly',
+      () {
+        const cfg = LiveUniverseConfig(
+          supabaseUrl: 'https://heureka-ref.supabase.co/',
+          supabasePublishableKey: 'sb_publishable_demo',
+        );
+        expect(cfg.isRemoteConfigured, isTrue);
+        expect(cfg.isSupabaseConfigured, isTrue);
+        expect(
+          cfg.manifestUrl,
+          'https://heureka-ref.supabase.co/functions/v1/v1-manifest',
+        );
+        expect(
+          cfg.expandUrl,
+          'https://heureka-ref.supabase.co/functions/v1/v1-expand',
+        );
+        expect(cfg.defaultHeaders['apikey'], 'sb_publishable_demo');
+        expect(
+          cfg.defaultHeaders['Authorization'],
+          'Bearer sb_publishable_demo',
+        );
+      },
+    );
   });
 
   group('RemoteDeepBranchExpander & Session Hook', () {

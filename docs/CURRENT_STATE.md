@@ -2,14 +2,14 @@
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
 > - **Last Updated**: 2026-12-14
-> - **Completed Pass**: **Pass 9A — Living World Sync Engine & World Events** ([Report](./PASS_9A_LIVING_WORLD_SYNC_REPORT.md))
-> - **Next Active Pass**: **Pass 9B — Live Supabase + `pgvector` Backend & 4-Stage Atom Refinery** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Completed Pass**: **Pass 9B — Supabase Postgres 17 + pgvector Backend & 4-Stage Atom Refinery** ([Report](./PASS_9B_SUPABASE_REFINERY_REPORT.md)) — **Stage 2 Living World Code-Complete**
+> - **Next Active Pass**: **Pass 10 — Stage 3–4 Personal Universe & Spatial Constellation Map** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
 ## 1. Executive Summary
 
-HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). Stage 1 Local MVP (Passes 0–8) is complete and release-polished, and **Stage 2 Phase 9A** is now live: offline-first `dio` ETag remote manifest/delta-pack sync, Drift v4 local remote-pack caching (`CachedRemotePacks`, `SyncStates`), `O(N+E)` `UniversePackMerger` delta layering, zero-dead-end 2-hop + `POST /v1/expand` deep-branch expansion hooks, and the first playable Blueprint §12 World Event overlay (*Museum Night*) — verified with 0 strict lints, 70 passing unit/widget tests across 8 suites, and a live iPhone 16 Pro E2E QA suite.
+HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). Stage 1 Local MVP (Passes 0–8) and **Stage 2 Living World (Passes 9A–9B)** are code-complete: offline-first `dio` ETag sync, Drift v4 local remote-pack cache, `UniversePackMerger` delta layering, zero-dead-end 2-hop + `POST /v1/expand`, playable *Museum Night* World Event, and a complete repo-ready `supabase/` Postgres 17 + `pgvector(768)` backend (7 RLS tables, HNSW vector index, 4 Deno Edge Functions, 4-stage Atom Refinery, deterministic 768-d `seed.sql`) — verified with 0 strict lints, 71 passing unit/widget tests across 8 suites, SQL security/contract audit, and live iPhone 16 Pro E2E QA.
 
 ---
 
@@ -78,11 +78,26 @@ lib/
 integration_test/
 └── app_qa_test.dart                                    # Full live iOS Simulator interactive QA walkthrough (incl. World Event overlay)
 
+supabase/
+├── config.toml                                         # Supabase CLI config (Postgres 17, Edge Function JWT settings)
+├── README.md                                           # 4-step live deploy & secrets guide
+├── seed.sql                                            # Deterministic 768-d pgvector seed (3 packs, 1 event, 115 atoms, 327 edges, 72 discoveries)
+├── migrations/
+│   └── 20261214000001_living_universe_pgvector.sql     # 7 RLS tables, HNSW pgvector(768), match_similar_atoms & expand_atom_branch RPCs
+└── functions/
+    ├── _shared/                                        # http.ts (CORS/ETag), supabase.ts, embedding.ts (Gemini + 768-d FNV-1a fallback)
+    ├── v1-manifest/index.ts                            # GET /functions/v1/v1-manifest (ETag 304)
+    ├── v1-packs/index.ts                               # GET /functions/v1/v1-packs?id=... (ETag 304)
+    ├── v1-expand/index.ts                              # POST /functions/v1/v1-expand (pgvector + taste boost + optional Gemini)
+    └── refinery-daily/index.ts                         # 4-stage Atom Refinery emitting pack_daily_YYYYMMDD
+
 tool/
 ├── generate_pack_v2.py                                 # Deterministic generator for v2 core, Nocturne theme, Museum Night event, and v2 manifest
 ├── data_core_v2_mutations.py                           # 150 handcrafted bespoke mutations for pack_core_v2
 ├── data_theme_nocturne.py                              # Nocturne & Quiet Craft theme pack (24 atoms, 64 edges, 16 discoveries, 48 mutations)
 ├── data_event_museum_night.py                          # Museum Night World Event delta pack (12 atoms, 27 edges, 6 discoveries, 18 mutations)
+├── seed_supabase.py                                    # Generates supabase/seed.sql with 768-d pgvector embeddings
+├── verify_pass9b_contract.py                           # Automated RLS / pgvector / Edge Function contract audit
 ├── generate_brand_assets.py                            # 2x supersampled Sky app icon & native splash generator
 └── visual_review.dart                                  # Screenshot/visual review entry point
 
@@ -118,7 +133,7 @@ assets/
 - **Theme #1 (`pack_theme_nocturne`)**: `24` atoms, `64` edges, `16` curated discoveries (`48` bespoke mutations)
 - **World Event #1 (`pack_event_museum_night`)**: `5c523cdab820639aba5978fcb2f384c2aed76a8e6983c3b5035bffeaf15e7294` — `12` atoms, `27` edges, `6` curated discoveries (`18` bespoke mutations, all 7 axes)
 - **Legacy v1 (`pack_core_01`)**: `63e69b23f2092ccc371853a34b5c94f338201fbd2d6828bdb32542d69019d159` *(byte-identical)*
-- **Automated Tests (`70` unit/widget tests across 8 suites + `1` live iOS Simulator QA suite, 100% passing)**:
+- **Automated Tests (`71` unit/widget tests across 8 suites + `1` live iOS Simulator QA suite + Pass 9B SQL contract audit, 100% passing)**:
   - `test/living_world_sync_test.dart` — `UniversePackMerger`, 2-hop non-dead-end expansion, mock `Dio` 200/304 ETag sync + offline cold-restart hydration, corrupt remote rejection, `POST /v1/expand` live session injection & offline fallback
   - `test/collision_grammar_resolver_test.dart` — Tier 1/2 + recursive Gen 2+ + exhaustive 3,160-pair core v2 matrix
   - `test/data_validation_test.dart` — v1 hygiene + v2 manifest + Core v2, Nocturne, and Museum Night editorial/bespoke checks
@@ -135,7 +150,7 @@ assets/
 
 | Item | Status | Planned Pass |
 | :--- | :--- | :--- |
-| Live Supabase Postgres + `pgvector` backend, Edge Functions (`/v1/manifest`, `/v1/expand`), 4-stage Atom Refinery job | Client sync engine & `POST /v1/expand` ready in Pass 9A | **Pass 9B** (Stage 2 Live Server) |
+| Live Supabase deployment (`supabase db push` + `functions deploy`) | Full `supabase/` backend built & audited in Pass 9B; awaiting free project slot on `hundeok's Org` | **Deploy anytime** (`supabase/README.md`) |
 | Persisted behavioral taste weights, spatial Constellation map, branching Idea DNA tree | `UserTasteTracker` tracks 60/25/15 in-memory per session | **Pass 10** (Stage 3–4 — Personal Universe & Evolution) |
 | `/forge/:discoveryId` (`MAKE IT` creation spec generator) | Honest `PlaceholderPage` stub by design | **Pass 11** (Stage 5–7 — Forge) |
 
