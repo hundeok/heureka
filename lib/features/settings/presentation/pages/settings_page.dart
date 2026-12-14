@@ -6,6 +6,7 @@ import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/providers/preferences_provider.dart';
 import '../../../universe/domain/entities/pack_manifest.dart';
+import '../../../universe/domain/entities/world_event.dart';
 import '../../../universe/presentation/providers/universe_provider.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -19,6 +20,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _haptics = true;
   bool _sound = true;
   bool _loadedPrefs = false;
+  bool _syncing = false;
 
   @override
   void initState() {
@@ -47,6 +49,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     context.pop();
   }
 
+  Future<void> _toggleWorldEvent(WorldEvent event) async {
+    ref.read(activeEventIdsProvider.notifier).toggleEvent(event.id);
+    final updated = ref.read(activeEventIdsProvider);
+    await ref.read(appPreferencesRepositoryProvider).setActiveEventIds(updated);
+    ref.read(universeSessionProvider.notifier).resetSession();
+    ref.read(feedbackServiceProvider).keepOrbit();
+  }
+
+  Future<void> _syncLivingUniverse() async {
+    if (_syncing) return;
+    setState(() => _syncing = true);
+    try {
+      final report = await ref.read(universeSyncServiceProvider).syncNow();
+      if (!mounted) return;
+      ref.read(syncStatusProvider.notifier).setReport(report);
+      if (report.downloadedPackIds.isNotEmpty) {
+        ref.invalidate(packManifestProvider);
+        ref.invalidate(universePackProvider);
+      }
+      ref.read(feedbackServiceProvider).tapCloud();
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+  }
+
   Future<void> _toggleHaptics(bool value) async {
     setState(() => _haptics = value);
     await ref.read(appPreferencesRepositoryProvider).setHapticsEnabled(value);
@@ -71,6 +98,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget build(BuildContext context) {
     final manifestAsync = ref.watch(packManifestProvider);
     final activePackId = ref.watch(activePackIdProvider);
+    final activeEventIds = ref.watch(activeEventIdsProvider);
+    final syncReport = ref.watch(syncStatusProvider);
+    final remoteConfigured = ref
+        .watch(liveUniverseConfigProvider)
+        .isRemoteConfigured;
 
     return Scaffold(
       body: DecoratedBox(
@@ -154,9 +186,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               final currentId =
                                   activePackId ?? manifest.defaultPackId;
                               final visiblePacks = manifest.packs
-                                  .where((p) => p.schemaVersion >= 2)
+                                  .where(
+                                    (p) =>
+                                        p.schemaVersion >= 2 && !p.isDeltaPack,
+                                  )
                                   .toList(growable: false);
                               return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   for (final pack in visiblePacks) ...[
                                     _PackCard(
@@ -166,6 +202,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                       onTap: () => _selectPack(pack),
                                     ),
                                     const SizedBox(height: 12),
+                                  ],
+                                  if (manifest.events.isNotEmpty) ...[
+                                    const SizedBox(height: 16),
+                                    const _SettingsLabel('WORLD EVENTS'),
+                                    const SizedBox(height: 10),
+                                    for (final event in manifest.events) ...[
+                                      _WorldEventCard(
+                                        key: Key('world-event-${event.id}'),
+                                        event: event,
+                                        active: activeEventIds.contains(
+                                          event.id,
+                                        ),
+                                        onToggle: () =>
+                                            _toggleWorldEvent(event),
+                                      ),
+                                      const SizedBox(height: 12),
+                                    ],
                                   ],
                                 ],
                               );
@@ -267,11 +320,145 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               fontSize: 12,
                             ),
                           ),
+                          const SizedBox(height: 24),
+                          const _SettingsLabel('LIVING UNIVERSE SYNC'),
+                          const SizedBox(height: 10),
+                          Material(
+                            color: Colors.white.withValues(alpha: 0.72),
+                            shape: RoundedRectangleBorder(
+                              side: const BorderSide(color: Colors.white),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 14,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    remoteConfigured
+                                        ? Icons.cloud_done_outlined
+                                        : Icons.offline_bolt_outlined,
+                                    size: 18,
+                                    color: HeurekaTokens.accentDeep,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      syncReport?.message ??
+                                          (remoteConfigured
+                                              ? 'Connected for live daily drops and world events.'
+                                              : 'Offline-first mode · Bundled packs & events ready.'),
+                                      style: const TextStyle(
+                                        color: HeurekaTokens.inkSoft,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ),
+                                  if (remoteConfigured)
+                                    TextButton(
+                                      key: const Key('sync-now-button'),
+                                      onPressed: _syncing
+                                          ? null
+                                          : _syncLivingUniverse,
+                                      child: Text(
+                                        _syncing ? 'Syncing…' : 'Sync',
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WorldEventCard extends StatelessWidget {
+  const _WorldEventCard({
+    super.key,
+    required this.event,
+    required this.active,
+    required this.onToggle,
+  });
+
+  final WorldEvent event;
+  final bool active;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: active
+          ? HeurekaTokens.warm.withValues(alpha: 0.14)
+          : Colors.white.withValues(alpha: 0.74),
+      shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: active
+              ? HeurekaTokens.warm.withValues(alpha: 0.6)
+              : Colors.white,
+          width: active ? 1.4 : 1,
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onToggle,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      active ? 'ACTIVE DELTA LAYER' : 'WORLD EVENT',
+                      style: TextStyle(
+                        color: active
+                            ? HeurekaTokens.ink
+                            : HeurekaTokens.inkFaint,
+                        fontSize: 10,
+                        letterSpacing: 1.4,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      event.title,
+                      style: const TextStyle(
+                        color: HeurekaTokens.ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      event.subtitle,
+                      style: const TextStyle(
+                        color: HeurekaTokens.inkSoft,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Switch.adaptive(
+                value: active,
+                onChanged: (_) => onToggle(),
+                activeThumbColor: HeurekaTokens.ink,
               ),
             ],
           ),

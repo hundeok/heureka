@@ -6,7 +6,14 @@ import 'tables/heureka_tables.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [SavedAtoms, SavedDiscoveries, DiscoveryLineages, AppPreferences],
+  tables: [
+    SavedAtoms,
+    SavedDiscoveries,
+    DiscoveryLineages,
+    AppPreferences,
+    CachedRemotePacks,
+    SyncStates,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -14,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -36,6 +43,11 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(appPreferences);
           await m.createIndex(idxSavedDiscoveriesCreatedAt);
           await m.createIndex(idxDiscoveryLineagesParentId);
+        }
+        if (from < 4) {
+          await m.createTable(cachedRemotePacks);
+          await m.createTable(syncStates);
+          await m.createIndex(idxCachedRemotePacksKind);
         }
       },
     );

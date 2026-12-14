@@ -12,12 +12,12 @@ HEUREKA turns fragments of human desire, technology, culture, science, and desig
 
 | Field | Value |
 | :--- | :--- |
-| **Latest Completed Pass** | Pass 8 — Spatial & Productization Polish ([Report](./docs/PASS_8_PRODUCTIZATION_POLISH_REPORT.md)) |
-| **Next Active Pass** | **Pass 9 — Stage 2 Living World (Remote Sync & Infinite Atom Refinery)** |
-| **Stage** | **Stage 1 — Thought Playground (Local MVP Complete & Release-Polished)** |
-| **Bundled Dataset** | `assets/data/pack_manifest.json` → 3 packs (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + legacy v1; 198 bespoke mutations + Tier-2 grammar + Gen 2+ recursive clouds) |
-| **Persistence** | Drift SQLite (`schemaVersion = 3`: `SavedAtoms`, `SavedDiscoveries`, `DiscoveryLineages`, `AppPreferences`; indexed, lossless v1→v2→v3 verified) |
-| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 62 unit/widget tests across 7 suites + live iOS Simulator QA (`integration_test/app_qa_test.dart`) |
+| **Latest Completed Pass** | Pass 9A — Living World Sync Engine & World Events ([Report](./docs/PASS_9A_LIVING_WORLD_SYNC_REPORT.md)) |
+| **Next Active Pass** | **Pass 9B — Live Supabase + `pgvector` Backend & 4-Stage Atom Refinery** |
+| **Stage** | **Stage 2 — Living World (Client Sync, Delta Merger & World Events Live)** |
+| **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + `pack_event_museum_night` 12/27/6 + legacy v1; 216 bespoke mutations + Tier-2 grammar + Gen 2+ recursive clouds) |
+| **Persistence** | Drift SQLite (`schemaVersion = 4`: `SavedAtoms`, `SavedDiscoveries`, `DiscoveryLineages`, `AppPreferences`, `CachedRemotePacks`, `SyncStates`; indexed, lossless v1→v4 verified) |
+| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 70 unit/widget tests across 8 suites + live iOS Simulator QA (`integration_test/app_qa_test.dart`) |
 
 ---
 
@@ -40,6 +40,7 @@ If you are opening this repository fresh (human or AI agent), read these **4 cor
 - Pass 6: [`docs/PASS_6_DATA_ARCHITECTURE_V2_REPORT.md`](./docs/PASS_6_DATA_ARCHITECTURE_V2_REPORT.md)
 - Pass 7: [`docs/PASS_7_CORE_LOOP_COMPLETION_REPORT.md`](./docs/PASS_7_CORE_LOOP_COMPLETION_REPORT.md)
 - Pass 8: [`docs/PASS_8_PRODUCTIZATION_POLISH_REPORT.md`](./docs/PASS_8_PRODUCTIZATION_POLISH_REPORT.md)
+- Pass 9A: [`docs/PASS_9A_LIVING_WORLD_SYNC_REPORT.md`](./docs/PASS_9A_LIVING_WORLD_SYNC_REPORT.md)
 - Visual snapshots: `docs/screenshots/`
 
 ---

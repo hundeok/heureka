@@ -233,6 +233,42 @@ void main() {
         container.read(universeSessionProvider).visibleAtomIds,
         hasLength(12),
       );
+
+      // Re-open Settings, toggle Museum Night World Event on, and verify delta
+      // pack merges 12 Museum Night atoms onto Nocturne (24 + 12 = 36) and
+      // shows the subtle World Event indicator on the Sky.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const Key('settings-control')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final eventCard = find.byKey(const Key('world-event-event_museum_night'));
+      await tester.ensureVisible(eventCard);
+      await tester.tap(eventCard);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Back to the sky'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      for (var attempt = 0; attempt < 15; attempt++) {
+        if (container
+                .read(universeRepositoryProvider)
+                .activePack
+                ?.atoms
+                .length ==
+            36) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
+      }
+      expect(
+        container.read(universeRepositoryProvider).activePack?.atoms.length,
+        36,
+      );
+      expect(find.byKey(const Key('world-event-indicator')), findsOneWidget);
+      expect(find.text('✦ Museum Night'), findsOneWidget);
     },
   );
 }

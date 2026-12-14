@@ -19,18 +19,33 @@ void main() {
       repository = UniverseRepositoryImpl();
     });
 
-    test('loadManifest parses 3-pack bundled manifest and caches it', () async {
-      final manifest1 = await repository.loadManifest();
-      expect(manifest1.manifestVersion, 1);
-      expect(manifest1.defaultPackId, 'pack_core_v2');
-      expect(manifest1.packs, hasLength(3));
-      expect(manifest1.defaultEntry.schemaVersion, 2);
-      expect(manifest1.defaultEntry.kind, PackKind.core);
-      expect(manifest1.entryById('pack_theme_nocturne')?.kind, PackKind.theme);
+    test(
+      'loadManifest parses 4-pack + World Event bundled manifest and caches it',
+      () async {
+        final manifest1 = await repository.loadManifest();
+        expect(manifest1.manifestVersion, 2);
+        expect(manifest1.defaultPackId, 'pack_core_v2');
+        expect(manifest1.packs, hasLength(4));
+        expect(manifest1.defaultEntry.schemaVersion, 2);
+        expect(manifest1.defaultEntry.kind, PackKind.core);
+        expect(
+          manifest1.entryById('pack_theme_nocturne')?.kind,
+          PackKind.theme,
+        );
+        expect(
+          manifest1.entryById('pack_event_museum_night')?.kind,
+          PackKind.event,
+        );
+        expect(manifest1.events, hasLength(1));
+        expect(
+          manifest1.eventById('event_museum_night')?.title,
+          'Museum Night',
+        );
 
-      final manifest2 = await repository.loadManifest();
-      expect(identical(manifest1, manifest2), isTrue);
-    });
+        final manifest2 = await repository.loadManifest();
+        expect(identical(manifest1, manifest2), isTrue);
+      },
+    );
 
     test(
       'loadDefaultPack and loadPackById load core v2 and Nocturne theme pack cleanly',

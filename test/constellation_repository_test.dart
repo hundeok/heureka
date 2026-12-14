@@ -198,13 +198,15 @@ void main() {
   );
 
   test(
-    'historical schema v1 upgrades to v3 preserving rows, tables, and indexes',
+    'historical schema v1 upgrades to v4 preserving rows, tables, and indexes',
     () async {
       final directory = await Directory.systemTemp.createTemp('heureka-v1-');
       addTearDown(() => directory.delete(recursive: true));
       final file = File('${directory.path}/heureka-v1.sqlite');
       final fixtureDatabase = AppDatabase.forTesting(NativeDatabase(file));
 
+      await fixtureDatabase.customStatement('DROP TABLE sync_states');
+      await fixtureDatabase.customStatement('DROP TABLE cached_remote_packs');
       await fixtureDatabase.customStatement('DROP TABLE app_preferences');
       await fixtureDatabase.customStatement('DROP TABLE discovery_lineages');
       await fixtureDatabase.customStatement('DROP TABLE saved_atoms');
@@ -272,12 +274,13 @@ void main() {
       ).getActivePackId();
       await database.close();
 
-      expect(version, 3);
+      expect(version, 4);
       expect(
         indexes,
         containsAll([
           'idx_saved_discoveries_created_at',
           'idx_discovery_lineages_parent_id',
+          'idx_cached_remote_packs_kind',
         ]),
       );
       expect(prefValue, 'pack_core_v2');
@@ -291,12 +294,14 @@ void main() {
     },
   );
 
-  test('historical schema v2 upgrades to v3 without losing rows', () async {
+  test('historical schema v2 upgrades to v4 without losing rows', () async {
     final directory = await Directory.systemTemp.createTemp('heureka-v2-');
     addTearDown(() => directory.delete(recursive: true));
     final file = File('${directory.path}/heureka-v2.sqlite');
     final fixtureDatabase = AppDatabase.forTesting(NativeDatabase(file));
 
+    await fixtureDatabase.customStatement('DROP TABLE sync_states');
+    await fixtureDatabase.customStatement('DROP TABLE cached_remote_packs');
     await fixtureDatabase.customStatement('DROP TABLE app_preferences');
     await fixtureDatabase.customStatement('DROP TABLE discovery_lineages');
     await fixtureDatabase.customStatement('DROP TABLE saved_atoms');
@@ -356,8 +361,46 @@ void main() {
     final afterSave = await repo.getSavedDiscoveries();
     await database.close();
 
-    expect(version, 3);
+    expect(version, 4);
     expect(loaded.map((d) => d.id), ['v2-row']);
     expect(afterSave.map((d) => d.id), containsAll(['v2-row', 'discovery-1']));
   });
+
+  test(
+    'historical schema v3 upgrades to v4 preserving rows and adding remote cache tables',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('heureka-v3-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/heureka-v3.sqlite');
+      final fixtureDatabase = AppDatabase.forTesting(NativeDatabase(file));
+
+      await ConstellationRepositoryImpl(
+        fixtureDatabase,
+      ).saveDiscovery(discoveryFixture);
+      await DriftAppPreferencesRepository(
+        fixtureDatabase,
+      ).setActiveEventIds({'event_museum_night'});
+      await fixtureDatabase.customStatement('DROP TABLE sync_states');
+      await fixtureDatabase.customStatement('DROP TABLE cached_remote_packs');
+      await fixtureDatabase.customStatement('PRAGMA user_version = 3');
+      await fixtureDatabase.close();
+
+      final database = AppDatabase.forTesting(NativeDatabase(file));
+      final loaded = await ConstellationRepositoryImpl(
+        database,
+      ).getSavedDiscoveries();
+      final restoredEvents = await DriftAppPreferencesRepository(
+        database,
+      ).getActiveEventIds();
+      final version = await database
+          .customSelect('PRAGMA user_version')
+          .map((row) => row.read<int>('user_version'))
+          .getSingle();
+      await database.close();
+
+      expect(version, 4);
+      expect(loaded.map((d) => d.id), [discoveryFixture.id]);
+      expect(restoredEvents, {'event_museum_night'});
+    },
+  );
 }

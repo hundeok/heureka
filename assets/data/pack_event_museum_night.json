@@ -1,0 +1,862 @@
+{
+  "schemaVersion": 2,
+  "id": "pack_event_museum_night",
+  "name": "Museum Night",
+  "description": "A Living World event layering nocturnal gallery artifacts, acoustics, and deep-time archives onto your sky.",
+  "version": "1.0.0",
+  "kind": "event",
+  "publishedAt": "2026-12-11T00:00:00Z",
+  "atoms": [
+    {
+      "id": "kintsugi_vault",
+      "label": "Kintsugi Vault",
+      "category": "visualMotif",
+      "rarity": "rare",
+      "summary": "Preserving fracture lines in gold so repair becomes the centerpiece of history.",
+      "sourceName": "Japanese Ceramic Craft",
+      "sourceUrl": "",
+      "tags": [
+        "craft",
+        "repair",
+        "museum"
+      ],
+      "relatedAtomIds": [
+        "patina_clock",
+        "glass_archive",
+        "lost_library"
+      ],
+      "novelty": 0.76
+    },
+    {
+      "id": "whispering_gallery",
+      "label": "Whispering Gallery",
+      "category": "worldview",
+      "rarity": "rare",
+      "summary": "Curved dome acoustics that carry a quiet murmur cleanly across an empty hall.",
+      "sourceName": "Architectural Acoustics",
+      "sourceUrl": "",
+      "tags": [
+        "sound",
+        "architecture",
+        "museum"
+      ],
+      "relatedAtomIds": [
+        "fossil_soundscape",
+        "lantern_curator"
+      ],
+      "novelty": 0.72
+    },
+    {
+      "id": "cuneiform_ledger",
+      "label": "Cuneiform Ledger",
+      "category": "medium",
+      "rarity": "common",
+      "summary": "Clay tablets where humanity's earliest writing began as humble grain receipts.",
+      "sourceName": "Ancient History",
+      "sourceUrl": "",
+      "tags": [
+        "writing",
+        "memory",
+        "archive"
+      ],
+      "relatedAtomIds": [
+        "lost_library",
+        "glass_archive",
+        "cabinet_of_curios",
+        "sundial_compass"
+      ],
+      "novelty": 0.58
+    },
+    {
+      "id": "camera_obscura",
+      "label": "Camera Obscura",
+      "category": "technology",
+      "rarity": "common",
+      "summary": "A darkened room where a pinhole projects the live outside world upside down.",
+      "sourceName": "Optics History",
+      "sourceUrl": "",
+      "tags": [
+        "light",
+        "lens",
+        "wonder"
+      ],
+      "relatedAtomIds": [
+        "sundial_compass",
+        "cabinet_of_curios"
+      ],
+      "novelty": 0.54
+    },
+    {
+      "id": "fossil_soundscape",
+      "label": "Fossil Soundscape",
+      "category": "concept",
+      "rarity": "rare",
+      "summary": "Reconstructing extinct landscapes and ancient wingbeats from mineral imprints.",
+      "sourceName": "Paleoacoustics",
+      "sourceUrl": "",
+      "tags": [
+        "time",
+        "sound",
+        "science"
+      ],
+      "relatedAtomIds": [
+        "patina_clock",
+        "lost_library"
+      ],
+      "novelty": 0.84
+    },
+    {
+      "id": "patina_clock",
+      "label": "Patina Clock",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "Measuring elapsed years through gentle oxidation and surface wear instead of digits.",
+      "sourceName": "Material Time",
+      "sourceUrl": "",
+      "tags": [
+        "time",
+        "craft",
+        "design"
+      ],
+      "relatedAtomIds": [
+        "kintsugi_vault",
+        "fossil_soundscape",
+        "sundial_compass",
+        "glass_archive"
+      ],
+      "novelty": 0.66
+    },
+    {
+      "id": "cabinet_of_curios",
+      "label": "Curiosity Cabinet",
+      "category": "medium",
+      "rarity": "common",
+      "summary": "A small tactile room of juxtaposed oddities curated by wonder rather than taxonomy.",
+      "sourceName": "Museum History",
+      "sourceUrl": "",
+      "tags": [
+        "curation",
+        "play",
+        "discovery"
+      ],
+      "relatedAtomIds": [
+        "glass_archive",
+        "lantern_curator"
+      ],
+      "novelty": 0.49
+    },
+    {
+      "id": "lantern_curator",
+      "label": "Lantern Curator",
+      "category": "constraint",
+      "rarity": "common",
+      "summary": "Experiencing an exhibition by a single handheld beam instead of bright overhead floodlights.",
+      "sourceName": "Exhibition Design",
+      "sourceUrl": "",
+      "tags": [
+        "focus",
+        "night",
+        "ritual"
+      ],
+      "relatedAtomIds": [
+        "camera_obscura",
+        "marble_echo",
+        "sundial_compass"
+      ],
+      "novelty": 0.62
+    },
+    {
+      "id": "marble_echo",
+      "label": "Marble Echo",
+      "category": "emotion",
+      "rarity": "common",
+      "summary": "The hushed reverence of footsteps ringing inside stone corridors after closing hours.",
+      "sourceName": "Spatial Psychology",
+      "sourceUrl": "",
+      "tags": [
+        "calm",
+        "emotion",
+        "space"
+      ],
+      "relatedAtomIds": [
+        "whispering_gallery",
+        "kintsugi_vault"
+      ],
+      "novelty": 0.45
+    },
+    {
+      "id": "lost_library",
+      "label": "Lost Library",
+      "category": "desire",
+      "rarity": "rare",
+      "summary": "The haunting pull of vanished manuscripts and unfinished thoughts waiting to be reimagined.",
+      "sourceName": "Cultural Memory",
+      "sourceUrl": "",
+      "tags": [
+        "archive",
+        "mystery",
+        "history"
+      ],
+      "relatedAtomIds": [
+        "camera_obscura",
+        "marble_echo"
+      ],
+      "novelty": 0.79
+    },
+    {
+      "id": "sundial_compass",
+      "label": "Sundial Compass",
+      "category": "mechanism",
+      "rarity": "common",
+      "summary": "Navigating both direction and hour from a single slender shadow cast by sunlight.",
+      "sourceName": "Celestial Instruments",
+      "sourceUrl": "",
+      "tags": [
+        "navigation",
+        "light",
+        "craft"
+      ],
+      "relatedAtomIds": [
+        "camera_obscura",
+        "patina_clock",
+        "lantern_curator",
+        "cuneiform_ledger",
+        "whispering_gallery"
+      ],
+      "novelty": 0.61
+    },
+    {
+      "id": "glass_archive",
+      "label": "Glass Archive",
+      "category": "visualMotif",
+      "rarity": "rare",
+      "summary": "Encasing fragile everyday artifacts inside clear vitrines so the mundane feels sacred.",
+      "sourceName": "Archival Design",
+      "sourceUrl": "",
+      "tags": [
+        "preservation",
+        "framing",
+        "memory"
+      ],
+      "relatedAtomIds": [
+        "cuneiform_ledger",
+        "fossil_soundscape",
+        "marble_echo"
+      ],
+      "novelty": 0.68
+    }
+  ],
+  "edges": [
+    {
+      "sourceAtomId": "kintsugi_vault",
+      "targetAtomId": "patina_clock",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.86
+    },
+    {
+      "sourceAtomId": "kintsugi_vault",
+      "targetAtomId": "glass_archive",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.87
+    },
+    {
+      "sourceAtomId": "kintsugi_vault",
+      "targetAtomId": "lost_library",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.79
+    },
+    {
+      "sourceAtomId": "whispering_gallery",
+      "targetAtomId": "fossil_soundscape",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.86
+    },
+    {
+      "sourceAtomId": "whispering_gallery",
+      "targetAtomId": "lantern_curator",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.78
+    },
+    {
+      "sourceAtomId": "cuneiform_ledger",
+      "targetAtomId": "lost_library",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.88
+    },
+    {
+      "sourceAtomId": "cuneiform_ledger",
+      "targetAtomId": "glass_archive",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.77
+    },
+    {
+      "sourceAtomId": "cuneiform_ledger",
+      "targetAtomId": "cabinet_of_curios",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.68
+    },
+    {
+      "sourceAtomId": "camera_obscura",
+      "targetAtomId": "sundial_compass",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.79
+    },
+    {
+      "sourceAtomId": "camera_obscura",
+      "targetAtomId": "cabinet_of_curios",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.78
+    },
+    {
+      "sourceAtomId": "fossil_soundscape",
+      "targetAtomId": "patina_clock",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.84
+    },
+    {
+      "sourceAtomId": "fossil_soundscape",
+      "targetAtomId": "lost_library",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.89
+    },
+    {
+      "sourceAtomId": "patina_clock",
+      "targetAtomId": "sundial_compass",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.82
+    },
+    {
+      "sourceAtomId": "patina_clock",
+      "targetAtomId": "glass_archive",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.76
+    },
+    {
+      "sourceAtomId": "cabinet_of_curios",
+      "targetAtomId": "glass_archive",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "cabinet_of_curios",
+      "targetAtomId": "lantern_curator",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.8
+    },
+    {
+      "sourceAtomId": "lantern_curator",
+      "targetAtomId": "camera_obscura",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.89
+    },
+    {
+      "sourceAtomId": "lantern_curator",
+      "targetAtomId": "marble_echo",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.89
+    },
+    {
+      "sourceAtomId": "lantern_curator",
+      "targetAtomId": "sundial_compass",
+      "type": "contrasts",
+      "directionality": "bidirectional",
+      "weight": 0.74
+    },
+    {
+      "sourceAtomId": "marble_echo",
+      "targetAtomId": "whispering_gallery",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.94
+    },
+    {
+      "sourceAtomId": "marble_echo",
+      "targetAtomId": "kintsugi_vault",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.72
+    },
+    {
+      "sourceAtomId": "lost_library",
+      "targetAtomId": "camera_obscura",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.83
+    },
+    {
+      "sourceAtomId": "lost_library",
+      "targetAtomId": "marble_echo",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.78
+    },
+    {
+      "sourceAtomId": "sundial_compass",
+      "targetAtomId": "cuneiform_ledger",
+      "type": "resembles",
+      "directionality": "bidirectional",
+      "weight": 0.71
+    },
+    {
+      "sourceAtomId": "sundial_compass",
+      "targetAtomId": "whispering_gallery",
+      "type": "reflects",
+      "directionality": "directed",
+      "weight": 0.73
+    },
+    {
+      "sourceAtomId": "glass_archive",
+      "targetAtomId": "fossil_soundscape",
+      "type": "enables",
+      "directionality": "directed",
+      "weight": 0.79
+    },
+    {
+      "sourceAtomId": "glass_archive",
+      "targetAtomId": "marble_echo",
+      "type": "amplifies",
+      "directionality": "directed",
+      "weight": 0.84
+    }
+  ],
+  "discoveries": [
+    {
+      "id": "disc_mus_f272b9e2cfaa",
+      "atomIds": [
+        "kintsugi_vault",
+        "patina_clock"
+      ],
+      "title": "Scarline Chronicle",
+      "pitch": "A living digital journal that highlights every revised draft and repaired mistake in warm gold lines rather than hiding edit history.",
+      "whyItWorks": "Turning revision scars into visible craft honors the real journey of thought instead of pretending polish arrives instantly.",
+      "tags": [
+        "craft",
+        "memory",
+        "museum_night"
+      ],
+      "possibleForms": [
+        "Creative tool",
+        "Versioned notebook",
+        "Exhibition display"
+      ],
+      "noveltyScore": 0.86,
+      "feasibilityScore": 0.82,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Make it smaller",
+          "title": "Gold-Seam Note Card",
+          "pitch": "A pocket card app where every edited sentence leaves a faint golden hairline you can tap to revisit prior drafts.",
+          "whyItWorks": "Lightweight micro-versioning makes revision feel sculptural instead of messy.",
+          "possibleForms": [
+            "Pocket note app",
+            "Card widget"
+          ],
+          "tags": [
+            "micro",
+            "writing"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Make it social",
+          "title": "Fracture Bingo Gallery",
+          "pitch": "A collaborative studio board where teammates celebrate and gild their most instructive broken prototypes.",
+          "whyItWorks": "Reframing failed experiments as gallery pieces dissolves perfectionism fast.",
+          "possibleForms": [
+            "Team ritual board",
+            "Playful archive"
+          ],
+          "tags": [
+            "social",
+            "team"
+          ]
+        },
+        {
+          "axis": "soloBuildable",
+          "label": "Solo-buildable v1",
+          "title": "Living Diff Tapestry",
+          "pitch": "An interactive spatial timeline that renders code and essay commits as a woven gold-veined fabric.",
+          "whyItWorks": "Spatializing revision density lets creators feel where the real breakthroughs happened.",
+          "possibleForms": [
+            "Interactive web canvas",
+            "Git visualizer"
+          ],
+          "tags": [
+            "solo",
+            "spatial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_mus_e719a0453381",
+      "atomIds": [
+        "whispering_gallery",
+        "fossil_soundscape"
+      ],
+      "title": "Echoes of Deep Time",
+      "pitch": "An acoustic spatial walk where standing near museum stones or city monuments lets you hear reconstructed soundscapes from centuries ago.",
+      "whyItWorks": "Ear-first historical immersion awakens imagination far more vividly than wall plaques ever can.",
+      "tags": [
+        "sound",
+        "history",
+        "museum_night"
+      ],
+      "possibleForms": [
+        "Spatial audio walk",
+        "Museum companion",
+        "Ambient installation"
+      ],
+      "noveltyScore": 0.91,
+      "feasibilityScore": 0.74,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "physical",
+          "label": "Make it physical",
+          "title": "Stone-Tap Whisper",
+          "pitch": "Tap your phone gently against a wooden desk or windowpane to hear a 15-second acoustic postcard from a distant era.",
+          "whyItWorks": "Tiny tactile triggers turn everyday surfaces into portals of wonder.",
+          "possibleForms": [
+            "Audio postcard",
+            "Haptic toy"
+          ],
+          "tags": [
+            "physical",
+            "audio"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Turn into a game",
+          "title": "Acoustic Time Hide-and-Seek",
+          "pitch": "Walk slowly around a quiet room to triangulate hidden prehistoric birdsong and bronze bells floating in 3D space.",
+          "whyItWorks": "Turning spatial listening into a gentle treasure hunt rewards slow movement.",
+          "possibleForms": [
+            "Spatial audio game",
+            "Gallery quest"
+          ],
+          "tags": [
+            "game",
+            "spatial"
+          ]
+        },
+        {
+          "axis": "withoutAi",
+          "label": "Without AI",
+          "title": "Generative Era Radio",
+          "pitch": "A calm ambient dial that crossfades curated field recordings from ancient riverbanks to historic observatories.",
+          "whyItWorks": "Continuous time-scrubbing creates an unforgettable deep-work acoustic backdrop.",
+          "possibleForms": [
+            "Ambient synthesizer",
+            "Audio dial"
+          ],
+          "tags": [
+            "analog",
+            "ambient"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_mus_31b25aef6db8",
+      "atomIds": [
+        "camera_obscura",
+        "lantern_curator"
+      ],
+      "title": "Pinhole Night Gallery",
+      "pitch": "An after-hours viewing mode where your finger moves a warm lantern beam across a dark canvas, revealing hidden annotations only inside the light cone.",
+      "whyItWorks": "Restricting visibility to a deliberate beam restores the thrill of discovery that floodlit feeds erase.",
+      "tags": [
+        "light",
+        "curation",
+        "museum_night"
+      ],
+      "possibleForms": [
+        "Interactive exhibition",
+        "Focus reader",
+        "Mobile art app"
+      ],
+      "noveltyScore": 0.84,
+      "feasibilityScore": 0.88,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Make it smaller",
+          "title": "Keyhole Daily Artifact",
+          "pitch": "One obscured artifact per evening revealed only by sweeping your thumb across a 3-inch aperture.",
+          "whyItWorks": "A tiny nightly ritual builds quiet anticipation without feed fatigue.",
+          "possibleForms": [
+            "Daily micro-app",
+            "Lock-screen ritual"
+          ],
+          "tags": [
+            "micro",
+            "daily"
+          ]
+        },
+        {
+          "axis": "social",
+          "label": "Make it social",
+          "title": "Shadow Detail Sleuth",
+          "pitch": "Two friends sweep paired lantern beams across the same Renaissance painting to spot hidden symbols together.",
+          "whyItWorks": "Cooperative spotlighting makes close looking feel like a midnight heist.",
+          "possibleForms": [
+            "Co-op art game",
+            "Shared canvas"
+          ],
+          "tags": [
+            "social",
+            "coop"
+          ]
+        },
+        {
+          "axis": "soloBuildable",
+          "label": "Solo-buildable v1",
+          "title": "Optical Note Projector",
+          "pitch": "A calm reading desk that projects marginalia onto soft paper textures using tilt-responsive virtual light.",
+          "whyItWorks": "Subtle optical feedback gives digital reading the tactile magic of physical optics.",
+          "possibleForms": [
+            "Spatial reader",
+            "Shader study"
+          ],
+          "tags": [
+            "solo",
+            "optics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_mus_247bf95f1b53",
+      "atomIds": [
+        "cuneiform_ledger",
+        "lost_library"
+      ],
+      "title": "Clay Fragment Oracle",
+      "pitch": "An archive of incomplete historical receipts, half-erased letters, and missing chapters paired as prompts to imagine what lived between the gaps.",
+      "whyItWorks": "Human creativity surges when given evocative fragments with deliberate blank spaces to bridge.",
+      "tags": [
+        "writing",
+        "mystery",
+        "museum_night"
+      ],
+      "possibleForms": [
+        "Creative prompt deck",
+        "Storytelling toy",
+        "Micro-museum"
+      ],
+      "noveltyScore": 0.88,
+      "feasibilityScore": 0.85,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "withoutAi",
+          "label": "Without AI",
+          "title": "Three-Word Tablet",
+          "pitch": "Each morning delivers one three-word ancient fragment\u2014like 'seven jars, late'\u2014to spark a 60-second sketch.",
+          "whyItWorks": "Radical brevity removes writer's block while firing narrative curiosity.",
+          "possibleForms": [
+            "Daily prompt",
+            "Sketch spark"
+          ],
+          "tags": [
+            "minimal",
+            "writing"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Turn into a game",
+          "title": "Plausible Forgery Club",
+          "pitch": "Players invent competing endings for a real broken tablet, then vote on which reconstruction feels most true.",
+          "whyItWorks": "Blending real archaeology with playful bluffing makes history riotously alive.",
+          "possibleForms": [
+            "Party game",
+            "Story game"
+          ],
+          "tags": [
+            "game",
+            "culture"
+          ]
+        },
+        {
+          "axis": "stranger",
+          "label": "Make it stranger",
+          "title": "Semantic Shard Stitcher",
+          "pitch": "Drag digitized papyrus and clay fragments near one another to conjure impossible cross-civilization artifacts.",
+          "whyItWorks": "Spatial juxtaposition uncovers eerie human constants across millennia in seconds.",
+          "possibleForms": [
+            "Interactive archive",
+            "Graph canvas"
+          ],
+          "tags": [
+            "surreal",
+            "graph"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_mus_52e20467f4dd",
+      "atomIds": [
+        "cabinet_of_curios",
+        "glass_archive"
+      ],
+      "title": "Pocket Vitrine",
+      "pitch": "A personal digital display case that frames tiny everyday finds\u2014ticket stubs, odd idioms, overheard quotes\u2014with museum-grade captions.",
+      "whyItWorks": "Giving ordinary moments museum framing trains your eye to notice beauty all day long.",
+      "tags": [
+        "curation",
+        "memory",
+        "museum_night"
+      ],
+      "possibleForms": [
+        "Personal museum app",
+        "Visual journal",
+        "Curated shelf"
+      ],
+      "noveltyScore": 0.81,
+      "feasibilityScore": 0.92,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Make it smaller",
+          "title": "One-Object Shelf",
+          "pitch": "A minimalist shelf holding at most five artifacts at once; adding a sixth asks which memory graduates to the vault.",
+          "whyItWorks": "Strict curation limits turn hoarding into genuine taste-making.",
+          "possibleForms": [
+            "Minimalist widget",
+            "Curated shelf"
+          ],
+          "tags": [
+            "micro",
+            "curation"
+          ]
+        },
+        {
+          "axis": "stranger",
+          "label": "Make it stranger",
+          "title": "Absurd Provenance Labeler",
+          "pitch": "Snap a photo of a paperclip or coffee stain and draft a deadpan 22nd-century museum placard explaining its ritual use.",
+          "whyItWorks": "Playful re-contextualization turns mundane clutter into instant comedy.",
+          "possibleForms": [
+            "Camera toy",
+            "Caption game"
+          ],
+          "tags": [
+            "surreal",
+            "humor"
+          ]
+        },
+        {
+          "axis": "physical",
+          "label": "Make it physical",
+          "title": "Shared Neighborhood Vitrine",
+          "pitch": "A quiet map of tiny street-corner glass boxes where locals leave one poetic physical artifact per block.",
+          "whyItWorks": "Hyper-local curation reveals the invisible folklore of your own walk home.",
+          "possibleForms": [
+            "Local archive",
+            "Street gallery"
+          ],
+          "tags": [
+            "physical",
+            "community"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_mus_54e85e9e1741",
+      "atomIds": [
+        "lantern_curator",
+        "marble_echo"
+      ],
+      "title": "After-Hours Walk",
+      "pitch": "A guided twilight contemplation mode pairing slow drifting ideas with soft stone-hall reverb and minimal nocturnal typography.",
+      "whyItWorks": "Designing for quiet late-evening headspace produces deeper, calmer synthesis than daytime productivity apps.",
+      "tags": [
+        "calm",
+        "night",
+        "museum_night"
+      ],
+      "possibleForms": [
+        "Evening ritual mode",
+        "Ambient contemplation app",
+        "Audio guide"
+      ],
+      "noveltyScore": 0.79,
+      "feasibilityScore": 0.9,
+      "originType": "curated",
+      "mutations": [
+        {
+          "axis": "smaller",
+          "label": "Make it smaller",
+          "title": "Five-Minute Closing Bell",
+          "pitch": "A gentle evening wind-down where three lingering thoughts drift past before the gallery doors softly close.",
+          "whyItWorks": "A bounded five-minute ritual replaces doomscrolling with calm closure.",
+          "possibleForms": [
+            "Sleep wind-down",
+            "Micro ritual"
+          ],
+          "tags": [
+            "micro",
+            "calm"
+          ]
+        },
+        {
+          "axis": "game",
+          "label": "Turn into a game",
+          "title": "Night Guard's Route",
+          "pitch": "Patrol a sleepy virtual museum where statues swap quiet riddles whenever your lantern beam looks away.",
+          "whyItWorks": "Whimsical nocturnal mystery keeps late-night curiosity light and enchanted.",
+          "possibleForms": [
+            "Exploration vignette",
+            "Cozy game"
+          ],
+          "tags": [
+            "game",
+            "night"
+          ]
+        },
+        {
+          "axis": "soloBuildable",
+          "label": "Solo-buildable v1",
+          "title": "Acoustic Breathing Canvas",
+          "pitch": "A responsive ambient room whose subtle reverb expands and contracts in sync with your touch cadence.",
+          "whyItWorks": "Closing the sensory loop between gesture and room acoustics creates effortless flow.",
+          "possibleForms": [
+            "Generative audio",
+            "Tactile space"
+          ],
+          "tags": [
+            "solo",
+            "sensory"
+          ]
+        }
+      ]
+    }
+  ]
+}

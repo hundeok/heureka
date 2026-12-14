@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'world_event.dart';
+
 enum PackKind { core, theme, daily, event }
 
 class PackManifestEntry extends Equatable {
@@ -14,6 +16,11 @@ class PackManifestEntry extends Equatable {
     this.atomCount,
     this.edgeCount,
     this.discoveryCount,
+    this.remoteUrl,
+    this.etag,
+    this.checksumSha256,
+    this.targetBasePackId,
+    this.publishedAt,
   });
 
   final String id;
@@ -26,6 +33,14 @@ class PackManifestEntry extends Equatable {
   final int? atomCount;
   final int? edgeCount;
   final int? discoveryCount;
+  final String? remoteUrl;
+  final String? etag;
+  final String? checksumSha256;
+  final String? targetBasePackId;
+  final DateTime? publishedAt;
+
+  bool get isDeltaPack => kind == PackKind.daily || kind == PackKind.event;
+  bool get hasRemoteSource => remoteUrl != null && remoteUrl!.trim().isNotEmpty;
 
   PackManifestEntry copyWith({
     String? id,
@@ -38,6 +53,11 @@ class PackManifestEntry extends Equatable {
     int? atomCount,
     int? edgeCount,
     int? discoveryCount,
+    String? remoteUrl,
+    String? etag,
+    String? checksumSha256,
+    String? targetBasePackId,
+    DateTime? publishedAt,
   }) {
     return PackManifestEntry(
       id: id ?? this.id,
@@ -50,6 +70,11 @@ class PackManifestEntry extends Equatable {
       atomCount: atomCount ?? this.atomCount,
       edgeCount: edgeCount ?? this.edgeCount,
       discoveryCount: discoveryCount ?? this.discoveryCount,
+      remoteUrl: remoteUrl ?? this.remoteUrl,
+      etag: etag ?? this.etag,
+      checksumSha256: checksumSha256 ?? this.checksumSha256,
+      targetBasePackId: targetBasePackId ?? this.targetBasePackId,
+      publishedAt: publishedAt ?? this.publishedAt,
     );
   }
 
@@ -65,6 +90,11 @@ class PackManifestEntry extends Equatable {
     atomCount,
     edgeCount,
     discoveryCount,
+    remoteUrl,
+    etag,
+    checksumSha256,
+    targetBasePackId,
+    publishedAt,
   ];
 }
 
@@ -73,15 +103,24 @@ class PackManifest extends Equatable {
     required this.manifestVersion,
     required this.defaultPackId,
     required this.packs,
+    this.events = const [],
   });
 
   final int manifestVersion;
   final String defaultPackId;
   final List<PackManifestEntry> packs;
+  final List<WorldEvent> events;
 
   PackManifestEntry? entryById(String id) {
     for (final pack in packs) {
       if (pack.id == id) return pack;
+    }
+    return null;
+  }
+
+  WorldEvent? eventById(String id) {
+    for (final event in events) {
+      if (event.id == id) return event;
     }
     return null;
   }
@@ -100,14 +139,16 @@ class PackManifest extends Equatable {
     int? manifestVersion,
     String? defaultPackId,
     List<PackManifestEntry>? packs,
+    List<WorldEvent>? events,
   }) {
     return PackManifest(
       manifestVersion: manifestVersion ?? this.manifestVersion,
       defaultPackId: defaultPackId ?? this.defaultPackId,
       packs: packs ?? this.packs,
+      events: events ?? this.events,
     );
   }
 
   @override
-  List<Object?> get props => [manifestVersion, defaultPackId, packs];
+  List<Object?> get props => [manifestVersion, defaultPackId, packs, events];
 }

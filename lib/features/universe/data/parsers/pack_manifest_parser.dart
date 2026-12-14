@@ -1,10 +1,11 @@
 import '../../domain/entities/pack_manifest.dart';
+import '../../domain/entities/world_event.dart';
 import 'json_validation_helpers.dart';
 
 class PackManifestParser {
   const PackManifestParser();
 
-  static const int maxSupportedManifestVersion = 1;
+  static const int maxSupportedManifestVersion = 2;
   static const int maxSupportedPackSchemaVersion = 2;
 
   PackManifest parse(Object? decoded) {
@@ -29,6 +30,15 @@ class PackManifestParser {
       if (!packIds.add(id)) {
         JsonValidation.invalid('Duplicate manifest pack ID: $id.');
       }
+      final assetPath = JsonValidation.optionalString(entry, 'assetPath') ?? '';
+      final remoteUrl = JsonValidation.optionalString(entry, 'remoteUrl');
+      if (assetPath.trim().isEmpty &&
+          (remoteUrl == null || remoteUrl.trim().isEmpty)) {
+        JsonValidation.invalid(
+          'Manifest pack "$id" must specify assetPath or remoteUrl.',
+        );
+      }
+
       entries.add(
         PackManifestEntry(
           id: id,
@@ -42,13 +52,24 @@ class PackManifestParser {
             maxSupportedPackSchemaVersion,
           ),
           kind: JsonValidation.requireEnum(PackKind.values, entry, 'kind'),
-          assetPath: JsonValidation.requireNonEmpty(entry, 'assetPath'),
+          assetPath: assetPath,
           atomCount: JsonValidation.optionalNonNegativeInt(entry, 'atomCount'),
           edgeCount: JsonValidation.optionalNonNegativeInt(entry, 'edgeCount'),
           discoveryCount: JsonValidation.optionalNonNegativeInt(
             entry,
             'discoveryCount',
           ),
+          remoteUrl: remoteUrl,
+          etag: JsonValidation.optionalString(entry, 'etag'),
+          checksumSha256: JsonValidation.optionalString(
+            entry,
+            'checksumSha256',
+          ),
+          targetBasePackId: JsonValidation.optionalString(
+            entry,
+            'targetBasePackId',
+          ),
+          publishedAt: JsonValidation.optionalDateTime(entry, 'publishedAt'),
         ),
       );
     }
@@ -59,10 +80,41 @@ class PackManifestParser {
       );
     }
 
+    final events = <WorldEvent>[];
+    if (data.containsKey('events') && data['events'] != null) {
+      final rawEvents = JsonValidation.requireList(data, 'events');
+      final eventIds = <String>{};
+      for (final raw in rawEvents) {
+        final ev = JsonValidation.requireMap(raw, 'manifest world event');
+        final id = JsonValidation.requireNonEmpty(ev, 'id');
+        if (!eventIds.add(id)) {
+          JsonValidation.invalid('Duplicate world event ID: $id.');
+        }
+        final packId = JsonValidation.requireNonEmpty(ev, 'packId');
+        if (!packIds.contains(packId)) {
+          JsonValidation.invalid(
+            'World event "$id" references unknown packId "$packId".',
+          );
+        }
+        events.add(
+          WorldEvent(
+            id: id,
+            title: JsonValidation.requireNonEmpty(ev, 'title'),
+            subtitle: JsonValidation.requireNonEmpty(ev, 'subtitle'),
+            packId: packId,
+            kind: JsonValidation.requireEnum(WorldEventKind.values, ev, 'kind'),
+            startsAt: JsonValidation.optionalDateTime(ev, 'startsAt'),
+            endsAt: JsonValidation.optionalDateTime(ev, 'endsAt'),
+          ),
+        );
+      }
+    }
+
     return PackManifest(
       manifestVersion: manifestVersion,
       defaultPackId: defaultPackId,
       packs: List<PackManifestEntry>.unmodifiable(entries),
+      events: List<WorldEvent>.unmodifiable(events),
     );
   }
 }

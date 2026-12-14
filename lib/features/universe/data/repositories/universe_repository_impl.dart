@@ -7,8 +7,10 @@ import '../../domain/entities/discovery.dart';
 import '../../domain/entities/idea_atom.dart';
 import '../../domain/entities/pack_manifest.dart';
 import '../../domain/entities/universe_pack.dart';
+import '../../domain/repositories/deep_branch_expander.dart';
 import '../../domain/repositories/universe_repository.dart';
 import '../../domain/services/collision_grammar_resolver.dart';
+import '../../domain/services/universe_pack_merger.dart';
 import '../datasources/universe_asset_datasource.dart';
 import '../parsers/pack_manifest_parser.dart';
 import '../parsers/universe_pack_parser.dart';
@@ -22,6 +24,7 @@ class UniverseRepositoryImpl implements UniverseRepository {
     this.manifestParser = const PackManifestParser(),
     this.packParser = const UniversePackParser(),
     this.grammarResolver = const CollisionGrammarResolver(),
+    this.packMerger = const UniversePackMerger(),
   }) : _dataSource =
            dataSource ?? UniverseAssetDataSource(loadString: loadString);
 
@@ -29,14 +32,21 @@ class UniverseRepositoryImpl implements UniverseRepository {
   final PackManifestParser manifestParser;
   final UniversePackParser packParser;
   final CollisionGrammarResolver grammarResolver;
+  final UniversePackMerger packMerger;
 
   final Map<String, PackManifest> _manifestCacheByPath = {};
   final Map<String, Future<PackManifest>> _inFlightManifests = {};
   final Map<String, UniversePack> _packCacheByPath = {};
+  final Map<String, UniversePack> _packCacheById = {};
   final Map<String, Future<UniversePack>> _inFlightPacks = {};
 
-  String? _activePackPath;
+  String? _activePackKey;
+  UniversePack? _basePack;
   UniversePack? _activePack;
+  List<UniversePack> _activeDeltas = const [];
+  final List<IdeaAtom> _dynamicAtoms = [];
+  final List<AtomEdge> _dynamicEdges = [];
+  final List<Discovery> _dynamicDiscoveries = [];
 
   final Map<String, IdeaAtom> _atomById = {};
   final Map<String, List<AtomEdge>> _outgoingEdgesByAtomId = {};
@@ -49,11 +59,31 @@ class UniverseRepositoryImpl implements UniverseRepository {
   UniversePack? get activePack => _activePack;
 
   @override
+  Set<String> get activeDeltaPackIds =>
+      Set<String>.unmodifiable(_activeDeltas.map((d) => d.id));
+
+  @override
+  void registerCachedManifest(PackManifest manifest) {
+    _manifestCacheByPath[UniverseRepository.defaultManifestPath] = manifest;
+  }
+
+  @override
+  void registerCachedPack(String packId, UniversePack pack) {
+    _packCacheById[packId] = pack;
+  }
+
+  @override
   void clearCache() {
     _manifestCacheByPath.clear();
     _packCacheByPath.clear();
-    _activePackPath = null;
+    _packCacheById.clear();
+    _activePackKey = null;
+    _basePack = null;
     _activePack = null;
+    _activeDeltas = const [];
+    _dynamicAtoms.clear();
+    _dynamicEdges.clear();
+    _dynamicDiscoveries.clear();
     _atomById.clear();
     _outgoingEdgesByAtomId.clear();
     _neighborsByAtomId.clear();
@@ -103,7 +133,7 @@ class UniverseRepositoryImpl implements UniverseRepository {
     String manifestPath = UniverseRepository.defaultManifestPath,
   ]) async {
     final manifest = await loadManifest(manifestPath);
-    return loadPack(manifest.defaultEntry.assetPath);
+    return loadPackById(manifest.defaultPackId, manifestPath);
   }
 
   @override
@@ -111,12 +141,24 @@ class UniverseRepositoryImpl implements UniverseRepository {
     String packId, [
     String manifestPath = UniverseRepository.defaultManifestPath,
   ]) async {
+    final cachedById = _packCacheById[packId];
+    if (cachedById != null) {
+      _activateBasePack(packId, cachedById);
+      return _activePack!;
+    }
+
     final manifest = await loadManifest(manifestPath);
     final entry = manifest.entryById(packId);
     if (entry == null) {
       throw AppFailure(
         AppFailureCode.invalidPack,
         'Pack "$packId" was not found in the manifest.',
+      );
+    }
+    if (entry.assetPath.isEmpty) {
+      throw AppFailure(
+        AppFailureCode.packRead,
+        'Remote pack "$packId" has not been downloaded yet.',
       );
     }
     return loadPack(entry.assetPath);
@@ -126,15 +168,15 @@ class UniverseRepositoryImpl implements UniverseRepository {
   Future<UniversePack> loadPack(String assetPath) {
     final cached = _packCacheByPath[assetPath];
     if (cached != null) {
-      _activatePack(assetPath, cached);
-      return Future<UniversePack>.value(cached);
+      _activateBasePack(assetPath, cached);
+      return Future<UniversePack>.value(_activePack!);
     }
 
     final inFlight = _inFlightPacks[assetPath];
     if (inFlight != null) {
       return inFlight.then((pack) {
-        _activatePack(assetPath, pack);
-        return pack;
+        _activateBasePack(assetPath, pack);
+        return _activePack!;
       });
     }
 
@@ -156,9 +198,10 @@ class UniverseRepositoryImpl implements UniverseRepository {
       final pack = packParser.parse(decoded);
       StartupProfileProbe.mark('pack_validated');
       _packCacheByPath[assetPath] = pack;
-      _activatePack(assetPath, pack);
+      _packCacheById[pack.id] = pack;
+      _activateBasePack(assetPath, pack);
       StartupProfileProbe.mark('graph_indexes_ready');
-      return pack;
+      return _activePack!;
     } on AppFailure {
       rethrow;
     } catch (error) {
@@ -170,11 +213,59 @@ class UniverseRepositoryImpl implements UniverseRepository {
     }
   }
 
-  void _activatePack(String assetPath, UniversePack pack) {
-    if (_activePackPath == assetPath && identical(_activePack, pack)) return;
-    _buildIndexes(pack);
-    _activePackPath = assetPath;
-    _activePack = pack;
+  @override
+  UniversePack applyDeltaPacks(List<UniversePack> deltas) {
+    final base = _basePack;
+    if (base == null) {
+      throw const AppFailure(
+        AppFailureCode.invalidPack,
+        'Cannot apply delta packs before a base universe pack is loaded.',
+      );
+    }
+    _activeDeltas = List<UniversePack>.unmodifiable(deltas);
+    _rebuildMergedActivePack();
+    return _activePack!;
+  }
+
+  @override
+  UniversePack registerDynamicBranch(BranchExpansionResult branch) {
+    final base = _basePack;
+    if (base == null) {
+      throw const AppFailure(
+        AppFailureCode.invalidPack,
+        'Cannot register dynamic branch before a base universe pack is loaded.',
+      );
+    }
+    if (branch.isEmpty) return _activePack!;
+    _dynamicAtoms.addAll(branch.atoms);
+    _dynamicEdges.addAll(branch.edges);
+    _dynamicDiscoveries.addAll(branch.discoveries);
+    _rebuildMergedActivePack();
+    return _activePack!;
+  }
+
+  void _activateBasePack(String key, UniversePack pack) {
+    if (_activePackKey == key && identical(_basePack, pack)) return;
+    _activePackKey = key;
+    _basePack = pack;
+    _dynamicAtoms.clear();
+    _dynamicEdges.clear();
+    _dynamicDiscoveries.clear();
+    _rebuildMergedActivePack();
+  }
+
+  void _rebuildMergedActivePack() {
+    final base = _basePack;
+    if (base == null) return;
+    final merged = packMerger.merge(
+      base: base,
+      deltas: _activeDeltas,
+      dynamicAtoms: _dynamicAtoms,
+      dynamicEdges: _dynamicEdges,
+      dynamicDiscoveries: _dynamicDiscoveries,
+    );
+    _activePack = merged;
+    _buildIndexes(merged);
   }
 
   void _buildIndexes(UniversePack pack) {
@@ -221,6 +312,34 @@ class UniverseRepositoryImpl implements UniverseRepository {
     final neighbors = _neighborsByAtomId[atomId] ?? const [];
     return List<IdeaAtom>.unmodifiable(
       neighbors.take(limit).map((entry) => _atomById[entry.atomId]!),
+    );
+  }
+
+  @override
+  List<IdeaAtom> twoHopNeighbors(
+    String atomId, {
+    required Set<String> excludeIds,
+    int limit = 2,
+  }) {
+    if (limit <= 0) return const [];
+    final firstHop = _neighborsByAtomId[atomId] ?? const <_WeightedNeighbor>[];
+    final scores = <String, double>{};
+    for (final hop1 in firstHop) {
+      final hop2List =
+          _neighborsByAtomId[hop1.atomId] ?? const <_WeightedNeighbor>[];
+      for (final hop2 in hop2List) {
+        if (hop2.atomId == atomId || excludeIds.contains(hop2.atomId)) continue;
+        final combined = hop1.weight * hop2.weight;
+        final existing = scores[hop2.atomId];
+        if (existing == null || combined > existing) {
+          scores[hop2.atomId] = combined;
+        }
+      }
+    }
+    final ranked = scores.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return List<IdeaAtom>.unmodifiable(
+      ranked.take(limit).map((entry) => _atomById[entry.key]!).toList(),
     );
   }
 

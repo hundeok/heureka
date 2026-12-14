@@ -1,13 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/config/live_universe_config.dart';
+import '../../../../core/providers/database_provider.dart';
+import '../../data/datasources/remote_deep_branch_expander.dart';
+import '../../data/datasources/remote_pack_sync_datasource.dart';
+import '../../data/repositories/local_pack_cache_store.dart';
 import '../../data/repositories/universe_repository_impl.dart';
+import '../../data/repositories/universe_sync_service.dart';
 import '../../domain/entities/discovery.dart';
+import '../../domain/entities/idea_atom.dart';
 import '../../domain/entities/pack_manifest.dart';
 import '../../domain/entities/universe_pack.dart';
+import '../../domain/repositories/deep_branch_expander.dart';
 import '../../domain/repositories/universe_repository.dart';
 import '../../domain/services/collision_grammar_resolver.dart';
 import '../../domain/services/taste_profile_tracker.dart';
+
+final liveUniverseConfigProvider = Provider<LiveUniverseConfig>((ref) {
+  return const LiveUniverseConfig();
+});
 
 final universeRepositoryProvider = Provider<UniverseRepository>((ref) {
   return UniverseRepositoryImpl();
@@ -15,6 +29,32 @@ final universeRepositoryProvider = Provider<UniverseRepository>((ref) {
 
 final tasteTrackerProvider = Provider<UserTasteTracker>((ref) {
   return UserTasteTracker();
+});
+
+final localPackCacheStoreProvider = Provider<LocalPackCacheStore>((ref) {
+  return LocalPackCacheStore(ref.watch(databaseProvider));
+});
+
+final remotePackSyncDataSourceProvider = Provider<RemotePackSyncDataSource>((
+  ref,
+) {
+  return RemotePackSyncDataSource(
+    config: ref.watch(liveUniverseConfigProvider),
+  );
+});
+
+final deepBranchExpanderProvider = Provider<DeepBranchExpander>((ref) {
+  return RemoteDeepBranchExpander(
+    config: ref.watch(liveUniverseConfigProvider),
+  );
+});
+
+final universeSyncServiceProvider = Provider<UniverseSyncService>((ref) {
+  return UniverseSyncService(
+    repository: ref.watch(universeRepositoryProvider),
+    cacheStore: ref.watch(localPackCacheStoreProvider),
+    remoteDataSource: ref.watch(remotePackSyncDataSourceProvider),
+  );
 });
 
 class ActivePackIdController extends Notifier<String?> {
@@ -30,18 +70,72 @@ final activePackIdProvider = NotifierProvider<ActivePackIdController, String?>(
   ActivePackIdController.new,
 );
 
+class ActiveEventIdsController extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void setEvents(Set<String> eventIds) {
+    state = Set<String>.unmodifiable(eventIds);
+  }
+
+  void toggleEvent(String eventId) {
+    final next = Set<String>.from(state);
+    if (!next.add(eventId)) {
+      next.remove(eventId);
+    }
+    state = Set<String>.unmodifiable(next);
+  }
+}
+
+final activeEventIdsProvider =
+    NotifierProvider<ActiveEventIdsController, Set<String>>(
+      ActiveEventIdsController.new,
+    );
+
+class SyncStatusController extends Notifier<SyncReport?> {
+  @override
+  SyncReport? build() => null;
+
+  void setReport(SyncReport report) {
+    state = report;
+  }
+}
+
+final syncStatusProvider = NotifierProvider<SyncStatusController, SyncReport?>(
+  SyncStatusController.new,
+);
+
 final packManifestProvider = FutureProvider<PackManifest>((ref) {
   final repo = ref.watch(universeRepositoryProvider);
   return repo.loadManifest();
 });
 
-final universePackProvider = FutureProvider<UniversePack>((ref) {
+final universePackProvider = FutureProvider<UniversePack>((ref) async {
   final repo = ref.watch(universeRepositoryProvider);
+  final syncService = ref.watch(universeSyncServiceProvider);
   final selectedPackId = ref.watch(activePackIdProvider);
-  if (selectedPackId != null) {
-    return repo.loadPackById(selectedPackId);
+  final activeEventIds = ref.watch(activeEventIdsProvider);
+
+  final base = selectedPackId != null
+      ? await repo.loadPackById(selectedPackId)
+      : await repo.loadDefaultPack();
+
+  if (activeEventIds.isEmpty) {
+    return repo.applyDeltaPacks(const []);
   }
-  return repo.loadDefaultPack();
+
+  final manifest = await repo.loadManifest();
+  final deltaPackIds = <String>{};
+  for (final eventId in activeEventIds) {
+    final event = manifest.eventById(eventId);
+    if (event != null) {
+      deltaPackIds.add(event.packId);
+    }
+  }
+  if (deltaPackIds.isEmpty) {
+    return repo.applyDeltaPacks(const []);
+  }
+  return await syncService.applyActiveDeltaPackIds(deltaPackIds) ?? base;
 });
 
 class UniverseSessionState {
@@ -103,6 +197,8 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
   static const CollisionGrammarResolver _recursiveResolver =
       CollisionGrammarResolver();
 
+  final Set<String> _inFlightRemoteExpansions = {};
+
   @override
   UniverseSessionState build() {
     return UniverseSessionState(
@@ -160,6 +256,7 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
     final synthesis = state.synthesisClouds[atomId];
 
     final candidateIds = <String>[];
+    IdeaAtom? tappedAtom;
     if (synthesis != null) {
       for (final constituentId in synthesis.atomIds) {
         for (final neighbor in repository.strongestNeighbors(
@@ -175,14 +272,40 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
         if (candidateIds.length >= limit) break;
       }
     } else {
-      final tapped = repository.atomById(atomId);
-      if (tapped != null) taste.recordTap(tapped);
+      tappedAtom = repository.atomById(atomId);
+      if (tappedAtom != null) taste.recordTap(tappedAtom);
       for (final neighbor
           in repository
               .strongestNeighbors(atomId, limit: 1000)
               .where((atom) => !state.visibleAtomIds.contains(atom.id))
               .take(limit)) {
         candidateIds.add(neighbor.id);
+      }
+
+      // Deep-branch local 2-hop bridge fallback when direct neighbors are already
+      // on screen, so tapping any cloud never dead-ends.
+      if (candidateIds.length < limit) {
+        final exclude = {...state.visibleAtomIds, ...candidateIds};
+        final twoHop = repository.twoHopNeighbors(
+          atomId,
+          excludeIds: exclude,
+          limit: limit - candidateIds.length,
+        );
+        for (final atom in twoHop) {
+          candidateIds.add(atom.id);
+        }
+      }
+
+      // Stage 2 async remote deep-branch expansion hook (`POST /v1/expand`).
+      if (tappedAtom != null &&
+          candidateIds.length < limit &&
+          ref.read(liveUniverseConfigProvider).isRemoteConfigured) {
+        unawaited(
+          _requestRemoteBranchExpansion(
+            tappedAtom,
+            limit: limit - candidateIds.length,
+          ),
+        );
       }
     }
 
@@ -202,6 +325,37 @@ class UniverseSessionController extends Notifier<UniverseSessionState> {
       protectedIds: {atomId, ...candidates},
     );
     return candidates;
+  }
+
+  Future<void> _requestRemoteBranchExpansion(
+    IdeaAtom sourceAtom, {
+    required int limit,
+  }) async {
+    if (limit <= 0 || !_inFlightRemoteExpansions.add(sourceAtom.id)) return;
+    try {
+      final repository = ref.read(universeRepositoryProvider);
+      final expander = ref.read(deepBranchExpanderProvider);
+      final taste = ref.read(tasteTrackerProvider);
+      final knownIds =
+          repository.activePack?.atoms.map((a) => a.id).toSet() ?? const {};
+      final result = await expander.expandBranch(
+        sourceAtom: sourceAtom,
+        visibleAtomIds: state.visibleAtomIds,
+        knownAtomIds: knownIds,
+        tasteWeights: taste.categoryWeights,
+        limit: limit,
+      );
+      if (result.isEmpty) return;
+      repository.registerDynamicBranch(result);
+      final newAtomIds = result.atoms.map((a) => a.id).toSet();
+      if (newAtomIds.isNotEmpty) {
+        addVisibleAtoms(newAtomIds);
+      }
+    } catch (_) {
+      // Offline or remote timeout degrades silently without disrupting flow.
+    } finally {
+      _inFlightRemoteExpansions.remove(sourceAtom.id);
+    }
   }
 
   /// Sends a Discovery back into the Sky as a living Synthesis Cloud so it can

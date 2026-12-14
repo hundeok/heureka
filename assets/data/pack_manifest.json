@@ -1,5 +1,5 @@
 {
-  "manifestVersion": 1,
+  "manifestVersion": 2,
   "defaultPackId": "pack_core_v2",
   "packs": [
     {
@@ -27,6 +27,19 @@
       "discoveryCount": 16
     },
     {
+      "id": "pack_event_museum_night",
+      "name": "Museum Night",
+      "description": "A Living World event layering nocturnal gallery artifacts, acoustics, and deep-time archives onto your sky.",
+      "version": "1.0.0",
+      "schemaVersion": 2,
+      "kind": "event",
+      "assetPath": "assets/data/pack_event_museum_night.json",
+      "targetBasePackId": "pack_core_v2",
+      "atomCount": 12,
+      "edgeCount": 27,
+      "discoveryCount": 6
+    },
+    {
       "id": "pack_core_01",
       "name": "Core Human Experience",
       "description": "The foundational set of ideas exploring desires, technologies, and mechanisms.",
@@ -37,6 +50,15 @@
       "atomCount": 36,
       "edgeCount": 77,
       "discoveryCount": 19
+    }
+  ],
+  "events": [
+    {
+      "id": "event_museum_night",
+      "title": "Museum Night",
+      "subtitle": "After-hours artifacts, whispering halls, and deep-time fragments layered into your sky.",
+      "packId": "pack_event_museum_night",
+      "kind": "museumNight"
     }
   ]
 }

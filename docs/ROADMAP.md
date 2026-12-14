@@ -5,7 +5,7 @@
 
 ---
 
-## 1. Completed Passes (Stage 1 Local MVP: Passes 0–8)
+## 1. Completed Passes (Stage 1 Local MVP + Stage 2 Phase 9A)
 
 | Pass | Name | Status | Commit | Summary & Report |
 | :--- | :--- | :---: | :---: | :--- |
@@ -15,29 +15,24 @@
 | **Pass 3** | Visual / UX Polish | ✅ Done | `3ce0f29` | Editorial Sky identity (`HeurekaTokens`, `UniverseThemeData.sky`), redesigned `DiscoverySheet`, `ConstellationPage`, branded loading/error states. ([Report](./CODEX_VISUAL_UX_POLISH_REPORT.md)) |
 | **Pass 4** | Visual Refinement | ✅ Done | `aaad0d1` | Procedural 5-lobe asymmetric clouds, removed per-path blur (27ms → 2–4ms iPad raster), adaptive initial layout, atmospheric Constellation capsule. ([Report](./CODEX_VISUAL_REFINEMENT_REPORT.md)) |
 | **Pass 5** | Physics / Spatial Engine V2 | ✅ Done | `61239b5` | Removed center collapse; bounded BFS cluster anchors, degree-normalized attraction, `SpatialGrid`, `1/120s` fixed timestep, Sleep/Wake, 42 tests green. ([Report](./CODEX_SPATIAL_ENGINE_V2_REPORT.md)) |
-| **Pass 6** | Data Architecture v2 | ✅ Done | `143ea9b` | Strict zero-lint analyzer (`--fatal-infos --fatal-warnings`), 3-pack manifest (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + legacy v1; 100% reachable), 198 bespoke mutations, category-aware 2-tier `CollisionGrammarResolver` (3,160-pair verified), modular parsers + in-flight dedup, indexed Drift v3 (`SavedAtoms`, `SavedDiscoveries`, `DiscoveryLineages`, `AppPreferences`), 40-body sim proof, 54 tests green. ([Report](./PASS_6_DATA_ARCHITECTURE_V2_REPORT.md)) |
-| **Pass 7** | Core Loop Completion & Living Window | ✅ Done | `386bf1d` | In-sheet Mutation stack + Idea DNA evolution, recursive Discovery Clouds (`Send to Sky` → Gen 2+ collisions), Living Sliding Window evaporation (24 phone / 40 tablet), physics safe-area walls, `ConstellationDetailSheet` (Idea DNA timeline, Evolve Further, Delete), `Hold — Keep` atom orbit + Kept Clouds tab, on-device `UserTasteTracker` (60/25/15), unified `FeedbackService`, 59 tests green. ([Report](./PASS_7_CORE_LOOP_COMPLETION_REPORT.md)) |
-| **Pass 8** | Spatial & Productization Polish | ✅ Done | *(ready to commit)* | Wide-label horizontal cloud bounds (`visualHalfWidth`) + sleeping neighbor-push clamping fix, true idle repaint conservation (`hasActiveMotion`), editorial `SettingsPage` (live `pack_core_v2` ↔ `pack_theme_nocturne` switcher, Haptics/Sound toggles, Refresh the Sky), scoped `createAppRouter()`, branded Sky app icons & native splash assets, 62 unit/widget tests + live iPhone 16 Pro interactive QA suite (`integration_test/app_qa_test.dart`) 100% green. ([Report](./PASS_8_PRODUCTIZATION_POLISH_REPORT.md)) |
+| **Pass 6** | Data Architecture v2 | ✅ Done | `143ea9b` | Strict zero-lint analyzer (`--fatal-infos --fatal-warnings`), 3-pack manifest (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + legacy v1; 100% reachable), 198 bespoke mutations, category-aware 2-tier `CollisionGrammarResolver` (3,160-pair verified), modular parsers + in-flight dedup, indexed Drift v3, 40-body sim proof, 54 tests green. ([Report](./PASS_6_DATA_ARCHITECTURE_V2_REPORT.md)) |
+| **Pass 7** | Core Loop Completion & Living Window | ✅ Done | `386bf1d` | In-sheet Mutation stack + Idea DNA evolution, recursive Discovery Clouds (`Send to Sky` → Gen 2+ collisions), Living Sliding Window evaporation (24 phone / 40 tablet), physics safe-area walls, `ConstellationDetailSheet`, `Hold — Keep` atom orbit + Kept Clouds tab, on-device `UserTasteTracker` (60/25/15), unified `FeedbackService`, 59 tests green. ([Report](./PASS_7_CORE_LOOP_COMPLETION_REPORT.md)) |
+| **Pass 8** | Spatial & Productization Polish | ✅ Done | `b98b1d7` | Wide-label horizontal cloud bounds (`visualHalfWidth`) + sleeping neighbor-push fix, idle repaint conservation (`hasActiveMotion`), editorial `SettingsPage` (live pack switcher, Haptics/Sound, Refresh the Sky), native modal tap-outside & swipe-down dismiss, scoped `createAppRouter()`, branded Sky icons & native splash, 62 tests + live iPhone 16 Pro QA green. ([Report](./PASS_8_PRODUCTIZATION_POLISH_REPORT.md)) |
+| **Pass 9A** | Living World Sync Engine & World Events | ✅ Done | *(ready to commit)* | `dio` ETag (`304`) remote manifest/delta-pack sync, Drift v4 `CachedRemotePacks` & `SyncStates` (lossless `v1→v4`/`v2→v4`/`v3→v4`), `O(N+E)` `UniversePackMerger`, zero-dead-end 2-hop + `POST /v1/expand` `RemoteDeepBranchExpander`, first playable Blueprint §12 World Event delta pack (*Museum Night*: 12 atoms / 27 edges / 6 discoveries / 18 bespoke mutations), Settings World Events toggle & Sky indicator pill, 70 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_9A_LIVING_WORLD_SYNC_REPORT.md)) |
 
 ---
 
-## 2. Stage 1 — Thought Playground (Local MVP) — ✅ COMPLETE
+## 2. Active & Post-MVP Expansion (Stages 2–7: Passes 9B–11+)
 
-Aligned with [`PRODUCT_BLUEPRINT.md`](./PRODUCT_BLUEPRINT.md) §28 MVP criteria: touching, expanding, colliding, mutating, sending discoveries back to the sky, keeping atoms/discoveries in Constellation, and switching themed universes all run smoothly offline with zero login, zero AI chat, and zero clutter.
-
----
-
-## 3. Post-MVP Expansion (Stages 2–7: Passes 9–11+)
-
-### 🔜 Pass 9 — Stage 2: Living World (Infinite Topics & Sync) *(Next Active Pass)*
-- **Objective**: Turn the local Thought Playground into an infinitely regenerating, fresh-every-day Living Universe without compromising instant 60fps local feel.
-- **Planned Architecture**:
-  1. **Server-Side 4-Stage Atom Refinery**: Ingest public knowledge/culture/research/tech friction streams → LLM distill to 1–3 word `IdeaAtom` candidates → `pgvector` semantic deduplication + editorial quality gate → automated graph edge + seed discovery synthesis.
-  2. **Manifest Delta Sync**: Introduce `dio` + ETag/signed manifest sync downloading daily/weekly **Delta Packs** and seasonal **World Events** (*Museum Night*, *Future Signal*, *Deep Time*, *Chaos*) directly into Pass 6's `pack_manifest.json` + local cache architecture.
-  3. **On-Demand Deep Branching (`POST /v1/expand`)**: When a user taps into deeply explored branches beyond local neighbors, seamlessly fetch curated/refined adjacent atoms with instant local fallback.
+### 🔜 Pass 9B — Stage 2: Live Supabase + `pgvector` Backend & Atom Refinery *(Next Active Pass)*
+- **Objective**: Plug the verified Pass 9A client sync & `POST /v1/expand` engine into a live Supabase Postgres + `pgvector` + Edge Functions backend.
+- **Planned Scope**:
+  1. **Supabase Schema (`pgvector`)**: `atoms`, `atom_edges`, `discoveries`, `packs`, `world_events` with RLS read policies and cosine-similarity deduplication indexes.
+  2. **Edge Functions**: `GET /v1/manifest` (with ETag), `GET /v1/packs/:id`, and `POST /v1/expand` (taste-weighted semantic neighborhood + dynamic branch generation).
+  3. **4-Stage Atom Refinery Pipeline**: Automated daily ingestion → distillation into 1–3 word `IdeaAtom`s → `pgvector` dedup & quality gate → daily Delta Pack publication.
 
 ### Pass 10 — Stage 3–4: Personal Universe & Idea Evolution
-- Persist `UserTasteTracker` behavioral signals (implicit tap/expand/collide/keep/mutate affinity) into Drift + optional sync to drive the **60% familiar / 25% adjacent / 15% unexpected** ratio (Blueprint §21) across daily Delta Packs.
+- Persist `UserTasteTracker` behavioral signals into Drift + optional sync to drive the **60% familiar / 25% adjacent / 15% unexpected** ratio (Blueprint §21) across daily Delta Packs.
 - Spatial Constellation map clustering related discoveries + interactive multi-generation Idea DNA tree exploration + optional soft Mood seed.
 
 ### Pass 11 — Stage 5–7: Forge (`MAKE IT`) & AI Creation Gateway
@@ -45,7 +40,7 @@ Aligned with [`PRODUCT_BLUEPRINT.md`](./PRODUCT_BLUEPRINT.md) §28 MVP criteria:
 
 ---
 
-## 4. Living Documentation Protocol (Every Pass)
+## 3. Living Documentation Protocol (Every Pass)
 
 At the close of every pass, before committing or handing off:
 1. Write a concise pass report in `docs/PASS_<N>_<SLUG>_REPORT.md` (manifest, scope, architectural impact, verification commands & results, honest remaining issues).

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
@@ -10,6 +12,8 @@ abstract class AppPreferencesRepository {
   Future<void> setHapticsEnabled(bool enabled);
   Future<bool> isSoundEnabled();
   Future<void> setSoundEnabled(bool enabled);
+  Future<Set<String>> getActiveEventIds();
+  Future<void> setActiveEventIds(Set<String> eventIds);
 }
 
 class DriftAppPreferencesRepository implements AppPreferencesRepository {
@@ -18,6 +22,7 @@ class DriftAppPreferencesRepository implements AppPreferencesRepository {
   static const String _keyActivePackId = 'active_pack_id';
   static const String _keyHapticsEnabled = 'haptics_enabled';
   static const String _keySoundEnabled = 'sound_enabled';
+  static const String _keyActiveEventIds = 'active_event_ids';
 
   final AppDatabase _db;
 
@@ -52,6 +57,31 @@ class DriftAppPreferencesRepository implements AppPreferencesRepository {
   @override
   Future<void> setSoundEnabled(bool enabled) =>
       _writeString(_keySoundEnabled, enabled ? 'true' : 'false');
+
+  @override
+  Future<Set<String>> getActiveEventIds() async {
+    final raw = await _readString(_keyActiveEventIds);
+    if (raw == null || raw.trim().isEmpty) return const {};
+    try {
+      final Object? decoded = json.decode(raw);
+      if (decoded is! List) return const {};
+      return Set<String>.unmodifiable(
+        decoded.whereType<String>().where((id) => id.trim().isNotEmpty),
+      );
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  @override
+  Future<void> setActiveEventIds(Set<String> eventIds) async {
+    if (eventIds.isEmpty) {
+      await _deleteKey(_keyActiveEventIds);
+      return;
+    }
+    final sorted = eventIds.toList()..sort();
+    await _writeString(_keyActiveEventIds, json.encode(sorted));
+  }
 
   Future<String?> _readString(String key) async {
     try {

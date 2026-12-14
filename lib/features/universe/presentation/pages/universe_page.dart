@@ -1,26 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../app/theme/universe_theme.dart';
+import '../providers/universe_provider.dart';
 import '../widgets/universe_canvas.dart';
 
-class UniversePage extends StatelessWidget {
+class UniversePage extends ConsumerWidget {
   const UniversePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeEventIds = ref.watch(activeEventIdsProvider);
+    final manifest = ref.watch(packManifestProvider).asData?.value;
+    final activeEventTitle = activeEventIds.isEmpty || manifest == null
+        ? null
+        : manifest.eventById(activeEventIds.first)?.title;
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
           const UniverseCanvas(),
-          const SafeArea(
+          SafeArea(
             child: IgnorePointer(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(22, 16, 22, 0),
+                padding: const EdgeInsets.fromLTRB(22, 16, 72, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'HEUREKA',
                       style: TextStyle(
                         color: HeurekaTokens.ink,
@@ -29,14 +38,40 @@ class UniversePage extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    SizedBox(height: 5),
-                    Text(
+                    const SizedBox(height: 5),
+                    const Text(
                       'Touch a thought. See what gathers.',
                       style: TextStyle(
                         color: HeurekaTokens.inkSoft,
                         fontSize: 12,
                       ),
                     ),
+                    if (activeEventTitle != null) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        key: const Key('world-event-indicator'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: HeurekaTokens.warm.withValues(alpha: 0.14),
+                          border: Border.all(
+                            color: HeurekaTokens.warm.withValues(alpha: 0.36),
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '✦ $activeEventTitle',
+                          style: const TextStyle(
+                            color: HeurekaTokens.ink,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

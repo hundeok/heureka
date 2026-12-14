@@ -1952,6 +1952,859 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
   }
 }
 
+class $CachedRemotePacksTable extends CachedRemotePacks
+    with TableInfo<$CachedRemotePacksTable, CachedRemotePack> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedRemotePacksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _etagMeta = const VerificationMeta('etag');
+  @override
+  late final GeneratedColumn<String> etag = GeneratedColumn<String>(
+    'etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checksumSha256Meta = const VerificationMeta(
+    'checksumSha256',
+  );
+  @override
+  late final GeneratedColumn<String> checksumSha256 = GeneratedColumn<String>(
+    'checksum_sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _targetBasePackIdMeta = const VerificationMeta(
+    'targetBasePackId',
+  );
+  @override
+  late final GeneratedColumn<String> targetBasePackId = GeneratedColumn<String>(
+    'target_base_pack_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
+    'syncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> syncedAt = GeneratedColumn<DateTime>(
+    'synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    version,
+    etag,
+    checksumSha256,
+    targetBasePackId,
+    payloadJson,
+    syncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_remote_packs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedRemotePack> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('etag')) {
+      context.handle(
+        _etagMeta,
+        etag.isAcceptableOrUnknown(data['etag']!, _etagMeta),
+      );
+    }
+    if (data.containsKey('checksum_sha256')) {
+      context.handle(
+        _checksumSha256Meta,
+        checksumSha256.isAcceptableOrUnknown(
+          data['checksum_sha256']!,
+          _checksumSha256Meta,
+        ),
+      );
+    }
+    if (data.containsKey('target_base_pack_id')) {
+      context.handle(
+        _targetBasePackIdMeta,
+        targetBasePackId.isAcceptableOrUnknown(
+          data['target_base_pack_id']!,
+          _targetBasePackIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(
+        _syncedAtMeta,
+        syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedRemotePack map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedRemotePack(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version'],
+      )!,
+      etag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}etag'],
+      ),
+      checksumSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}checksum_sha256'],
+      ),
+      targetBasePackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_base_pack_id'],
+      ),
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      syncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedRemotePacksTable createAlias(String alias) {
+    return $CachedRemotePacksTable(attachedDatabase, alias);
+  }
+}
+
+class CachedRemotePack extends DataClass
+    implements Insertable<CachedRemotePack> {
+  final String id;
+  final String kind;
+  final String version;
+  final String? etag;
+  final String? checksumSha256;
+  final String? targetBasePackId;
+  final String payloadJson;
+  final DateTime syncedAt;
+  const CachedRemotePack({
+    required this.id,
+    required this.kind,
+    required this.version,
+    this.etag,
+    this.checksumSha256,
+    this.targetBasePackId,
+    required this.payloadJson,
+    required this.syncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    map['version'] = Variable<String>(version);
+    if (!nullToAbsent || etag != null) {
+      map['etag'] = Variable<String>(etag);
+    }
+    if (!nullToAbsent || checksumSha256 != null) {
+      map['checksum_sha256'] = Variable<String>(checksumSha256);
+    }
+    if (!nullToAbsent || targetBasePackId != null) {
+      map['target_base_pack_id'] = Variable<String>(targetBasePackId);
+    }
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['synced_at'] = Variable<DateTime>(syncedAt);
+    return map;
+  }
+
+  CachedRemotePacksCompanion toCompanion(bool nullToAbsent) {
+    return CachedRemotePacksCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      version: Value(version),
+      etag: etag == null && nullToAbsent ? const Value.absent() : Value(etag),
+      checksumSha256: checksumSha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checksumSha256),
+      targetBasePackId: targetBasePackId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetBasePackId),
+      payloadJson: Value(payloadJson),
+      syncedAt: Value(syncedAt),
+    );
+  }
+
+  factory CachedRemotePack.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedRemotePack(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      version: serializer.fromJson<String>(json['version']),
+      etag: serializer.fromJson<String?>(json['etag']),
+      checksumSha256: serializer.fromJson<String?>(json['checksumSha256']),
+      targetBasePackId: serializer.fromJson<String?>(json['targetBasePackId']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      syncedAt: serializer.fromJson<DateTime>(json['syncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'version': serializer.toJson<String>(version),
+      'etag': serializer.toJson<String?>(etag),
+      'checksumSha256': serializer.toJson<String?>(checksumSha256),
+      'targetBasePackId': serializer.toJson<String?>(targetBasePackId),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'syncedAt': serializer.toJson<DateTime>(syncedAt),
+    };
+  }
+
+  CachedRemotePack copyWith({
+    String? id,
+    String? kind,
+    String? version,
+    Value<String?> etag = const Value.absent(),
+    Value<String?> checksumSha256 = const Value.absent(),
+    Value<String?> targetBasePackId = const Value.absent(),
+    String? payloadJson,
+    DateTime? syncedAt,
+  }) => CachedRemotePack(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    version: version ?? this.version,
+    etag: etag.present ? etag.value : this.etag,
+    checksumSha256: checksumSha256.present
+        ? checksumSha256.value
+        : this.checksumSha256,
+    targetBasePackId: targetBasePackId.present
+        ? targetBasePackId.value
+        : this.targetBasePackId,
+    payloadJson: payloadJson ?? this.payloadJson,
+    syncedAt: syncedAt ?? this.syncedAt,
+  );
+  CachedRemotePack copyWithCompanion(CachedRemotePacksCompanion data) {
+    return CachedRemotePack(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      version: data.version.present ? data.version.value : this.version,
+      etag: data.etag.present ? data.etag.value : this.etag,
+      checksumSha256: data.checksumSha256.present
+          ? data.checksumSha256.value
+          : this.checksumSha256,
+      targetBasePackId: data.targetBasePackId.present
+          ? data.targetBasePackId.value
+          : this.targetBasePackId,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedRemotePack(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('version: $version, ')
+          ..write('etag: $etag, ')
+          ..write('checksumSha256: $checksumSha256, ')
+          ..write('targetBasePackId: $targetBasePackId, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('syncedAt: $syncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    version,
+    etag,
+    checksumSha256,
+    targetBasePackId,
+    payloadJson,
+    syncedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedRemotePack &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.version == this.version &&
+          other.etag == this.etag &&
+          other.checksumSha256 == this.checksumSha256 &&
+          other.targetBasePackId == this.targetBasePackId &&
+          other.payloadJson == this.payloadJson &&
+          other.syncedAt == this.syncedAt);
+}
+
+class CachedRemotePacksCompanion extends UpdateCompanion<CachedRemotePack> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String> version;
+  final Value<String?> etag;
+  final Value<String?> checksumSha256;
+  final Value<String?> targetBasePackId;
+  final Value<String> payloadJson;
+  final Value<DateTime> syncedAt;
+  final Value<int> rowid;
+  const CachedRemotePacksCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.version = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.checksumSha256 = const Value.absent(),
+    this.targetBasePackId = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedRemotePacksCompanion.insert({
+    required String id,
+    required String kind,
+    required String version,
+    this.etag = const Value.absent(),
+    this.checksumSha256 = const Value.absent(),
+    this.targetBasePackId = const Value.absent(),
+    required String payloadJson,
+    this.syncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       version = Value(version),
+       payloadJson = Value(payloadJson);
+  static Insertable<CachedRemotePack> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? version,
+    Expression<String>? etag,
+    Expression<String>? checksumSha256,
+    Expression<String>? targetBasePackId,
+    Expression<String>? payloadJson,
+    Expression<DateTime>? syncedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (version != null) 'version': version,
+      if (etag != null) 'etag': etag,
+      if (checksumSha256 != null) 'checksum_sha256': checksumSha256,
+      if (targetBasePackId != null) 'target_base_pack_id': targetBasePackId,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedRemotePacksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String>? version,
+    Value<String?>? etag,
+    Value<String?>? checksumSha256,
+    Value<String?>? targetBasePackId,
+    Value<String>? payloadJson,
+    Value<DateTime>? syncedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedRemotePacksCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      version: version ?? this.version,
+      etag: etag ?? this.etag,
+      checksumSha256: checksumSha256 ?? this.checksumSha256,
+      targetBasePackId: targetBasePackId ?? this.targetBasePackId,
+      payloadJson: payloadJson ?? this.payloadJson,
+      syncedAt: syncedAt ?? this.syncedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (etag.present) {
+      map['etag'] = Variable<String>(etag.value);
+    }
+    if (checksumSha256.present) {
+      map['checksum_sha256'] = Variable<String>(checksumSha256.value);
+    }
+    if (targetBasePackId.present) {
+      map['target_base_pack_id'] = Variable<String>(targetBasePackId.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<DateTime>(syncedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedRemotePacksCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('version: $version, ')
+          ..write('etag: $etag, ')
+          ..write('checksumSha256: $checksumSha256, ')
+          ..write('targetBasePackId: $targetBasePackId, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncStatesTable extends SyncStates
+    with TableInfo<$SyncStatesTable, SyncState> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _endpointMeta = const VerificationMeta(
+    'endpoint',
+  );
+  @override
+  late final GeneratedColumn<String> endpoint = GeneratedColumn<String>(
+    'endpoint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _etagMeta = const VerificationMeta('etag');
+  @override
+  late final GeneratedColumn<String> etag = GeneratedColumn<String>(
+    'etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _manifestJsonMeta = const VerificationMeta(
+    'manifestJson',
+  );
+  @override
+  late final GeneratedColumn<String> manifestJson = GeneratedColumn<String>(
+    'manifest_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSyncedAt = GeneratedColumn<DateTime>(
+    'last_synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    endpoint,
+    etag,
+    manifestJson,
+    lastSyncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncState> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('endpoint')) {
+      context.handle(
+        _endpointMeta,
+        endpoint.isAcceptableOrUnknown(data['endpoint']!, _endpointMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endpointMeta);
+    }
+    if (data.containsKey('etag')) {
+      context.handle(
+        _etagMeta,
+        etag.isAcceptableOrUnknown(data['etag']!, _etagMeta),
+      );
+    }
+    if (data.containsKey('manifest_json')) {
+      context.handle(
+        _manifestJsonMeta,
+        manifestJson.isAcceptableOrUnknown(
+          data['manifest_json']!,
+          _manifestJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {endpoint};
+  @override
+  SyncState map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncState(
+      endpoint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}endpoint'],
+      )!,
+      etag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}etag'],
+      ),
+      manifestJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manifest_json'],
+      ),
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncStatesTable createAlias(String alias) {
+    return $SyncStatesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncState extends DataClass implements Insertable<SyncState> {
+  final String endpoint;
+  final String? etag;
+  final String? manifestJson;
+  final DateTime lastSyncedAt;
+  const SyncState({
+    required this.endpoint,
+    this.etag,
+    this.manifestJson,
+    required this.lastSyncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['endpoint'] = Variable<String>(endpoint);
+    if (!nullToAbsent || etag != null) {
+      map['etag'] = Variable<String>(etag);
+    }
+    if (!nullToAbsent || manifestJson != null) {
+      map['manifest_json'] = Variable<String>(manifestJson);
+    }
+    map['last_synced_at'] = Variable<DateTime>(lastSyncedAt);
+    return map;
+  }
+
+  SyncStatesCompanion toCompanion(bool nullToAbsent) {
+    return SyncStatesCompanion(
+      endpoint: Value(endpoint),
+      etag: etag == null && nullToAbsent ? const Value.absent() : Value(etag),
+      manifestJson: manifestJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manifestJson),
+      lastSyncedAt: Value(lastSyncedAt),
+    );
+  }
+
+  factory SyncState.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncState(
+      endpoint: serializer.fromJson<String>(json['endpoint']),
+      etag: serializer.fromJson<String?>(json['etag']),
+      manifestJson: serializer.fromJson<String?>(json['manifestJson']),
+      lastSyncedAt: serializer.fromJson<DateTime>(json['lastSyncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'endpoint': serializer.toJson<String>(endpoint),
+      'etag': serializer.toJson<String?>(etag),
+      'manifestJson': serializer.toJson<String?>(manifestJson),
+      'lastSyncedAt': serializer.toJson<DateTime>(lastSyncedAt),
+    };
+  }
+
+  SyncState copyWith({
+    String? endpoint,
+    Value<String?> etag = const Value.absent(),
+    Value<String?> manifestJson = const Value.absent(),
+    DateTime? lastSyncedAt,
+  }) => SyncState(
+    endpoint: endpoint ?? this.endpoint,
+    etag: etag.present ? etag.value : this.etag,
+    manifestJson: manifestJson.present ? manifestJson.value : this.manifestJson,
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+  );
+  SyncState copyWithCompanion(SyncStatesCompanion data) {
+    return SyncState(
+      endpoint: data.endpoint.present ? data.endpoint.value : this.endpoint,
+      etag: data.etag.present ? data.etag.value : this.etag,
+      manifestJson: data.manifestJson.present
+          ? data.manifestJson.value
+          : this.manifestJson,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncState(')
+          ..write('endpoint: $endpoint, ')
+          ..write('etag: $etag, ')
+          ..write('manifestJson: $manifestJson, ')
+          ..write('lastSyncedAt: $lastSyncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(endpoint, etag, manifestJson, lastSyncedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncState &&
+          other.endpoint == this.endpoint &&
+          other.etag == this.etag &&
+          other.manifestJson == this.manifestJson &&
+          other.lastSyncedAt == this.lastSyncedAt);
+}
+
+class SyncStatesCompanion extends UpdateCompanion<SyncState> {
+  final Value<String> endpoint;
+  final Value<String?> etag;
+  final Value<String?> manifestJson;
+  final Value<DateTime> lastSyncedAt;
+  final Value<int> rowid;
+  const SyncStatesCompanion({
+    this.endpoint = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.manifestJson = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncStatesCompanion.insert({
+    required String endpoint,
+    this.etag = const Value.absent(),
+    this.manifestJson = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : endpoint = Value(endpoint);
+  static Insertable<SyncState> custom({
+    Expression<String>? endpoint,
+    Expression<String>? etag,
+    Expression<String>? manifestJson,
+    Expression<DateTime>? lastSyncedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (endpoint != null) 'endpoint': endpoint,
+      if (etag != null) 'etag': etag,
+      if (manifestJson != null) 'manifest_json': manifestJson,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncStatesCompanion copyWith({
+    Value<String>? endpoint,
+    Value<String?>? etag,
+    Value<String?>? manifestJson,
+    Value<DateTime>? lastSyncedAt,
+    Value<int>? rowid,
+  }) {
+    return SyncStatesCompanion(
+      endpoint: endpoint ?? this.endpoint,
+      etag: etag ?? this.etag,
+      manifestJson: manifestJson ?? this.manifestJson,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (endpoint.present) {
+      map['endpoint'] = Variable<String>(endpoint.value);
+    }
+    if (etag.present) {
+      map['etag'] = Variable<String>(etag.value);
+    }
+    if (manifestJson.present) {
+      map['manifest_json'] = Variable<String>(manifestJson.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStatesCompanion(')
+          ..write('endpoint: $endpoint, ')
+          ..write('etag: $etag, ')
+          ..write('manifestJson: $manifestJson, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1962,6 +2815,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DiscoveryLineagesTable discoveryLineages =
       $DiscoveryLineagesTable(this);
   late final $AppPreferencesTable appPreferences = $AppPreferencesTable(this);
+  late final $CachedRemotePacksTable cachedRemotePacks =
+      $CachedRemotePacksTable(this);
+  late final $SyncStatesTable syncStates = $SyncStatesTable(this);
   late final Index idxSavedDiscoveriesCreatedAt = Index(
     'idx_saved_discoveries_created_at',
     'CREATE INDEX idx_saved_discoveries_created_at ON saved_discoveries (created_at)',
@@ -1969,6 +2825,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxDiscoveryLineagesParentId = Index(
     'idx_discovery_lineages_parent_id',
     'CREATE INDEX idx_discovery_lineages_parent_id ON discovery_lineages (parent_discovery_id)',
+  );
+  late final Index idxCachedRemotePacksKind = Index(
+    'idx_cached_remote_packs_kind',
+    'CREATE INDEX idx_cached_remote_packs_kind ON cached_remote_packs (kind)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1979,8 +2839,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     savedDiscoveries,
     discoveryLineages,
     appPreferences,
+    cachedRemotePacks,
+    syncStates,
     idxSavedDiscoveriesCreatedAt,
     idxDiscoveryLineagesParentId,
+    idxCachedRemotePacksKind,
   ];
 }
 
@@ -3005,6 +3868,464 @@ typedef $$AppPreferencesTableProcessedTableManager =
       AppPreference,
       PrefetchHooks Function()
     >;
+typedef $$CachedRemotePacksTableCreateCompanionBuilder =
+    CachedRemotePacksCompanion Function({
+      required String id,
+      required String kind,
+      required String version,
+      Value<String?> etag,
+      Value<String?> checksumSha256,
+      Value<String?> targetBasePackId,
+      required String payloadJson,
+      Value<DateTime> syncedAt,
+      Value<int> rowid,
+    });
+typedef $$CachedRemotePacksTableUpdateCompanionBuilder =
+    CachedRemotePacksCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String> version,
+      Value<String?> etag,
+      Value<String?> checksumSha256,
+      Value<String?> targetBasePackId,
+      Value<String> payloadJson,
+      Value<DateTime> syncedAt,
+      Value<int> rowid,
+    });
+
+class $$CachedRemotePacksTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedRemotePacksTable> {
+  $$CachedRemotePacksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checksumSha256 => $composableBuilder(
+    column: $table.checksumSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetBasePackId => $composableBuilder(
+    column: $table.targetBasePackId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedRemotePacksTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedRemotePacksTable> {
+  $$CachedRemotePacksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checksumSha256 => $composableBuilder(
+    column: $table.checksumSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetBasePackId => $composableBuilder(
+    column: $table.targetBasePackId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedRemotePacksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedRemotePacksTable> {
+  $$CachedRemotePacksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get etag =>
+      $composableBuilder(column: $table.etag, builder: (column) => column);
+
+  GeneratedColumn<String> get checksumSha256 => $composableBuilder(
+    column: $table.checksumSha256,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetBasePackId => $composableBuilder(
+    column: $table.targetBasePackId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get syncedAt =>
+      $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+}
+
+class $$CachedRemotePacksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedRemotePacksTable,
+          CachedRemotePack,
+          $$CachedRemotePacksTableFilterComposer,
+          $$CachedRemotePacksTableOrderingComposer,
+          $$CachedRemotePacksTableAnnotationComposer,
+          $$CachedRemotePacksTableCreateCompanionBuilder,
+          $$CachedRemotePacksTableUpdateCompanionBuilder,
+          (
+            CachedRemotePack,
+            BaseReferences<
+              _$AppDatabase,
+              $CachedRemotePacksTable,
+              CachedRemotePack
+            >,
+          ),
+          CachedRemotePack,
+          PrefetchHooks Function()
+        > {
+  $$CachedRemotePacksTableTableManager(
+    _$AppDatabase db,
+    $CachedRemotePacksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedRemotePacksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedRemotePacksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedRemotePacksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> version = const Value.absent(),
+                Value<String?> etag = const Value.absent(),
+                Value<String?> checksumSha256 = const Value.absent(),
+                Value<String?> targetBasePackId = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<DateTime> syncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedRemotePacksCompanion(
+                id: id,
+                kind: kind,
+                version: version,
+                etag: etag,
+                checksumSha256: checksumSha256,
+                targetBasePackId: targetBasePackId,
+                payloadJson: payloadJson,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                required String version,
+                Value<String?> etag = const Value.absent(),
+                Value<String?> checksumSha256 = const Value.absent(),
+                Value<String?> targetBasePackId = const Value.absent(),
+                required String payloadJson,
+                Value<DateTime> syncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedRemotePacksCompanion.insert(
+                id: id,
+                kind: kind,
+                version: version,
+                etag: etag,
+                checksumSha256: checksumSha256,
+                targetBasePackId: targetBasePackId,
+                payloadJson: payloadJson,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedRemotePacksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedRemotePacksTable,
+      CachedRemotePack,
+      $$CachedRemotePacksTableFilterComposer,
+      $$CachedRemotePacksTableOrderingComposer,
+      $$CachedRemotePacksTableAnnotationComposer,
+      $$CachedRemotePacksTableCreateCompanionBuilder,
+      $$CachedRemotePacksTableUpdateCompanionBuilder,
+      (
+        CachedRemotePack,
+        BaseReferences<
+          _$AppDatabase,
+          $CachedRemotePacksTable,
+          CachedRemotePack
+        >,
+      ),
+      CachedRemotePack,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncStatesTableCreateCompanionBuilder =
+    SyncStatesCompanion Function({
+      required String endpoint,
+      Value<String?> etag,
+      Value<String?> manifestJson,
+      Value<DateTime> lastSyncedAt,
+      Value<int> rowid,
+    });
+typedef $$SyncStatesTableUpdateCompanionBuilder =
+    SyncStatesCompanion Function({
+      Value<String> endpoint,
+      Value<String?> etag,
+      Value<String?> manifestJson,
+      Value<DateTime> lastSyncedAt,
+      Value<int> rowid,
+    });
+
+class $$SyncStatesTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get endpoint => $composableBuilder(
+    column: $table.endpoint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncStatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get endpoint => $composableBuilder(
+    column: $table.endpoint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncStatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get endpoint =>
+      $composableBuilder(column: $table.endpoint, builder: (column) => column);
+
+  GeneratedColumn<String> get etag =>
+      $composableBuilder(column: $table.etag, builder: (column) => column);
+
+  GeneratedColumn<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncStatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncStatesTable,
+          SyncState,
+          $$SyncStatesTableFilterComposer,
+          $$SyncStatesTableOrderingComposer,
+          $$SyncStatesTableAnnotationComposer,
+          $$SyncStatesTableCreateCompanionBuilder,
+          $$SyncStatesTableUpdateCompanionBuilder,
+          (
+            SyncState,
+            BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState>,
+          ),
+          SyncState,
+          PrefetchHooks Function()
+        > {
+  $$SyncStatesTableTableManager(_$AppDatabase db, $SyncStatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncStatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> endpoint = const Value.absent(),
+                Value<String?> etag = const Value.absent(),
+                Value<String?> manifestJson = const Value.absent(),
+                Value<DateTime> lastSyncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncStatesCompanion(
+                endpoint: endpoint,
+                etag: etag,
+                manifestJson: manifestJson,
+                lastSyncedAt: lastSyncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String endpoint,
+                Value<String?> etag = const Value.absent(),
+                Value<String?> manifestJson = const Value.absent(),
+                Value<DateTime> lastSyncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncStatesCompanion.insert(
+                endpoint: endpoint,
+                etag: etag,
+                manifestJson: manifestJson,
+                lastSyncedAt: lastSyncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncStatesTable,
+      SyncState,
+      $$SyncStatesTableFilterComposer,
+      $$SyncStatesTableOrderingComposer,
+      $$SyncStatesTableAnnotationComposer,
+      $$SyncStatesTableCreateCompanionBuilder,
+      $$SyncStatesTableUpdateCompanionBuilder,
+      (SyncState, BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState>),
+      SyncState,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3017,4 +4338,8 @@ class $AppDatabaseManager {
       $$DiscoveryLineagesTableTableManager(_db, _db.discoveryLineages);
   $$AppPreferencesTableTableManager get appPreferences =>
       $$AppPreferencesTableTableManager(_db, _db.appPreferences);
+  $$CachedRemotePacksTableTableManager get cachedRemotePacks =>
+      $$CachedRemotePacksTableTableManager(_db, _db.cachedRemotePacks);
+  $$SyncStatesTableTableManager get syncStates =>
+      $$SyncStatesTableTableManager(_db, _db.syncStates);
 }

@@ -60,3 +60,29 @@ class AppPreferences extends Table {
   @override
   Set<Column<Object>> get primaryKey => {key};
 }
+
+@TableIndex(name: 'idx_cached_remote_packs_kind', columns: {#kind})
+class CachedRemotePacks extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  TextColumn get version => text()();
+  TextColumn get etag => text().nullable()();
+  TextColumn get checksumSha256 => text().nullable()();
+  TextColumn get targetBasePackId => text().nullable()();
+  TextColumn get payloadJson => text()();
+  DateTimeColumn get syncedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class SyncStates extends Table {
+  TextColumn get endpoint => text()();
+  TextColumn get etag => text().nullable()();
+  TextColumn get manifestJson => text().nullable()();
+  DateTimeColumn get lastSyncedAt =>
+      dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {endpoint};
+}

@@ -13,6 +13,11 @@ import random
 from pathlib import Path
 
 from data_core_v2_mutations import BESPOKE_MUTATIONS
+from data_event_museum_night import (
+    MUSEUM_NIGHT_ATOMS,
+    MUSEUM_NIGHT_DISCOVERIES,
+    MUSEUM_NIGHT_EDGES,
+)
 from data_theme_nocturne import (
     NOCTURNE_ATOMS,
     NOCTURNE_DISCOVERIES,
@@ -1222,10 +1227,26 @@ def main() -> None:
         json.dumps(pack_nocturne, indent=2) + "\n", encoding="utf-8"
     )
 
+    pack_museum = build_pack(
+        pack_id="pack_event_museum_night",
+        name="Museum Night",
+        description="A Living World event layering nocturnal gallery artifacts, acoustics, and deep-time archives onto your sky.",
+        version="1.0.0",
+        kind="event",
+        id_prefix="disc_mus",
+        atoms_spec=MUSEUM_NIGHT_ATOMS,
+        edges_spec=MUSEUM_NIGHT_EDGES,
+        discoveries_spec=MUSEUM_NIGHT_DISCOVERIES,
+    )
+    museum_path = DATA_DIR / "pack_event_museum_night.json"
+    museum_path.write_text(
+        json.dumps(pack_museum, indent=2) + "\n", encoding="utf-8"
+    )
+
     v1_data = json.loads((DATA_DIR / "universe_pack_v1.json").read_text(encoding="utf-8"))
 
     manifest = {
-        "manifestVersion": 1,
+        "manifestVersion": 2,
         "defaultPackId": pack_v2["id"],
         "packs": [
             {
@@ -1253,6 +1274,19 @@ def main() -> None:
                 "discoveryCount": len(pack_nocturne["discoveries"]),
             },
             {
+                "id": pack_museum["id"],
+                "name": pack_museum["name"],
+                "description": pack_museum["description"],
+                "version": pack_museum["version"],
+                "schemaVersion": pack_museum["schemaVersion"],
+                "kind": pack_museum["kind"],
+                "assetPath": "assets/data/pack_event_museum_night.json",
+                "targetBasePackId": pack_v2["id"],
+                "atomCount": len(pack_museum["atoms"]),
+                "edgeCount": len(pack_museum["edges"]),
+                "discoveryCount": len(pack_museum["discoveries"]),
+            },
+            {
                 "id": v1_data["id"],
                 "name": v1_data["name"],
                 "description": v1_data["description"],
@@ -1264,6 +1298,15 @@ def main() -> None:
                 "edgeCount": len(v1_data["edges"]),
                 "discoveryCount": len(v1_data["discoveries"]),
             },
+        ],
+        "events": [
+            {
+                "id": "event_museum_night",
+                "title": "Museum Night",
+                "subtitle": "After-hours artifacts, whispering halls, and deep-time fragments layered into your sky.",
+                "packId": pack_museum["id"],
+                "kind": "museumNight",
+            }
         ],
     }
 
@@ -1278,7 +1321,13 @@ def main() -> None:
         f"Generated {nocturne_path.name}: {len(pack_nocturne['atoms'])} atoms, "
         f"{len(pack_nocturne['edges'])} edges, {len(pack_nocturne['discoveries'])} discoveries (48 bespoke mutations)."
     )
-    print(f"Generated {manifest_path.name} with {len(manifest['packs'])} packs.")
+    print(
+        f"Generated {museum_path.name}: {len(pack_museum['atoms'])} atoms, "
+        f"{len(pack_museum['edges'])} edges, {len(pack_museum['discoveries'])} discoveries (18 bespoke mutations)."
+    )
+    print(
+        f"Generated {manifest_path.name} with {len(manifest['packs'])} packs and {len(manifest['events'])} event(s)."
+    )
 
 
 if __name__ == "__main__":

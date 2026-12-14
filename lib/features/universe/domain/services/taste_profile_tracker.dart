@@ -12,6 +12,8 @@ class UserTasteTracker {
 
   int get signalCount => _signalCount;
   bool get hasSignals => _signalCount > 0;
+  Map<IdeaCategory, double> get categoryWeights =>
+      Map<IdeaCategory, double>.unmodifiable(_categoryScores);
 
   void recordTap(IdeaAtom atom) => _applyWeight(atom, 1.0);
 

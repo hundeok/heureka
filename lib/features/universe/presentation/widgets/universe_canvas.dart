@@ -44,7 +44,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
 
   CloudBody? _draggedBody;
   UniversePack? _currentPack;
-  String? _spawnedPackId;
+  String? _spawnedPackSignature;
   int? _spawnedSessionSeed;
   bool _discoverySheetOpen = false;
   int? _configuredWindowCapacity;
@@ -72,19 +72,46 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   Future<void> _hydratePreferencesAndKeptAtoms() async {
     if (!mounted) return;
     try {
+      final syncService = ref.read(universeSyncServiceProvider);
+      await syncService.hydrateLocalCache();
+
       final prefs = ref.read(appPreferencesRepositoryProvider);
       final haptics = await prefs.isHapticsEnabled();
       final sound = await prefs.isSoundEnabled();
       final savedPackId = await prefs.getActivePackId();
+      final savedEventIds = await prefs.getActiveEventIds();
       ref
           .read(feedbackServiceProvider)
           .configure(hapticsEnabled: haptics, soundEnabled: sound);
 
-      if (savedPackId != null && mounted) {
+      if (mounted && (savedPackId != null || savedEventIds.isNotEmpty)) {
         final manifest = await ref.read(packManifestProvider.future);
-        if (mounted && manifest.entryById(savedPackId) != null) {
+        if (mounted &&
+            savedPackId != null &&
+            manifest.entryById(savedPackId) != null) {
           ref.read(activePackIdProvider.notifier).selectPack(savedPackId);
         }
+        if (mounted && savedEventIds.isNotEmpty) {
+          final validEvents = savedEventIds
+              .where((id) => manifest.eventById(id) != null)
+              .toSet();
+          if (validEvents.isNotEmpty) {
+            ref.read(activeEventIdsProvider.notifier).setEvents(validEvents);
+          }
+        }
+      }
+
+      if (syncService.isRemoteConfigured) {
+        unawaited(
+          syncService.syncNow().then((report) {
+            if (!mounted) return;
+            ref.read(syncStatusProvider.notifier).setReport(report);
+            if (report.downloadedPackIds.isNotEmpty) {
+              ref.invalidate(packManifestProvider);
+              ref.invalidate(universePackProvider);
+            }
+          }),
+        );
       }
 
       final savedAtoms = await ref
@@ -111,13 +138,18 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     _currentPack = pack;
     if (canvasSize.isEmpty) return;
     final session = ref.read(universeSessionProvider);
+    final activeDeltas =
+        ref.read(universeRepositoryProvider).activeDeltaPackIds.toList()
+          ..sort();
+    final signature = '${pack.id}|${activeDeltas.join(",")}';
     final packOrSeedChanged =
-        _spawnedPackId != pack.id || _spawnedSessionSeed != session.sessionSeed;
+        _spawnedPackSignature != signature ||
+        _spawnedSessionSeed != session.sessionSeed;
     if (_simulation.bodies.isNotEmpty && !packOrSeedChanged) return;
     if (packOrSeedChanged) {
       _simulation.clearAllBodies();
     }
-    _spawnedPackId = pack.id;
+    _spawnedPackSignature = signature;
     _spawnedSessionSeed = session.sessionSeed;
 
     final sessionSeed = session.sessionSeed;

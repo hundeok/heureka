@@ -89,6 +89,7 @@ void main() {
     late Map<String, Object?> manifest;
     late Map<String, Object?> coreV2;
     late Map<String, Object?> nocturne;
+    late Map<String, Object?> museumNight;
 
     setUpAll(() {
       manifest = _asMap(
@@ -104,27 +105,47 @@ void main() {
           File('assets/data/pack_theme_nocturne.json').readAsStringSync(),
         ),
       );
+      museumNight = _asMap(
+        json.decode(
+          File('assets/data/pack_event_museum_night.json').readAsStringSync(),
+        ),
+      );
     });
 
-    test('Manifest lists 3 valid packs matching asset files and counts', () {
-      expect(manifest['manifestVersion'], 1);
-      final defaultPackId = manifest['defaultPackId']! as String;
-      final packs = _asMapList(manifest['packs']);
-      expect(packs, hasLength(3));
-      expect(packs.any((p) => p['id'] == defaultPackId), isTrue);
-      expect(packs.any((p) => p['kind'] == 'theme'), isTrue);
+    test(
+      'Manifest lists 4 valid packs + World Events matching asset files and counts',
+      () {
+        expect(manifest['manifestVersion'], 2);
+        final defaultPackId = manifest['defaultPackId']! as String;
+        final packs = _asMapList(manifest['packs']);
+        expect(packs, hasLength(4));
+        expect(packs.any((p) => p['id'] == defaultPackId), isTrue);
+        expect(packs.any((p) => p['kind'] == 'theme'), isTrue);
+        expect(packs.any((p) => p['kind'] == 'event'), isTrue);
 
-      for (final entry in packs) {
-        final assetPath = entry['assetPath']! as String;
-        final file = File(assetPath);
-        expect(file.existsSync(), isTrue, reason: 'Missing asset: $assetPath');
-        final data = _asMap(json.decode(file.readAsStringSync()));
-        expect(entry['id'], data['id']);
-        expect(entry['atomCount'], _asMapList(data['atoms']).length);
-        expect(entry['edgeCount'], _asMapList(data['edges']).length);
-        expect(entry['discoveryCount'], _asMapList(data['discoveries']).length);
-      }
-    });
+        final events = _asMapList(manifest['events']);
+        expect(events, hasLength(1));
+        expect(events.first['packId'], 'pack_event_museum_night');
+
+        for (final entry in packs) {
+          final assetPath = entry['assetPath']! as String;
+          final file = File(assetPath);
+          expect(
+            file.existsSync(),
+            isTrue,
+            reason: 'Missing asset: $assetPath',
+          );
+          final data = _asMap(json.decode(file.readAsStringSync()));
+          expect(entry['id'], data['id']);
+          expect(entry['atomCount'], _asMapList(data['atoms']).length);
+          expect(entry['edgeCount'], _asMapList(data['edges']).length);
+          expect(
+            entry['discoveryCount'],
+            _asMapList(data['discoveries']).length,
+          );
+        }
+      },
+    );
 
     test(
       'Core v2 pack meets scale, all-11-category coverage, and editorial hygiene',
@@ -148,9 +169,9 @@ void main() {
     );
 
     test(
-      'Every v2 pack (core + Nocturne theme) has >= 2 traversable edges per atom and 100% bespoke unique mutations',
+      'Every v2 pack (core + Nocturne theme + Museum Night event) has >= 2 traversable edges per atom and 100% bespoke unique mutations',
       () {
-        for (final pack in [coreV2, nocturne]) {
+        for (final pack in [coreV2, nocturne, museumNight]) {
           final packId = pack['id']! as String;
           final atoms = _asMapList(pack['atoms']);
           final edges = _asMapList(pack['edges']);

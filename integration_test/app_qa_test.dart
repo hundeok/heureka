@@ -128,9 +128,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('SETTINGS'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('toggle-sound')));
+    final soundToggle = find.byKey(const Key('toggle-sound'));
+    await _waitForSheetSettled(tester, soundToggle);
+    await tester.tap(soundToggle);
     await tester.pump(const Duration(milliseconds: 250));
-    await tester.tap(find.byKey(const Key('toggle-sound')));
+    await tester.tap(soundToggle);
     await tester.pump(const Duration(milliseconds: 250));
 
     final nocturneCard = find.byKey(
@@ -156,7 +158,7 @@ void main() {
       hasLength(12),
     );
 
-    // Switch back to Core Living Universe so app remains on default core pack
+    // Switch back to Core Living Universe and toggle Museum Night World Event
     await tester.tap(find.byKey(const Key('settings-control')));
     await tester.pump(const Duration(milliseconds: 600));
     final coreCard = find.byKey(const Key('pack-option-pack_core_v2'));
@@ -174,5 +176,38 @@ void main() {
       container.read(universeRepositoryProvider).activePack?.id,
       'pack_core_v2',
     );
+
+    // 7. World Event Delta Overlay (Museum Night) -> verify badge & merged atoms -> toggle off
+    await tester.tap(find.byKey(const Key('settings-control')));
+    await tester.pump(const Duration(milliseconds: 600));
+    final eventCard = find.byKey(const Key('world-event-event_museum_night'));
+    await _waitForSheetSettled(tester, eventCard);
+    await tester.tap(eventCard);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('Back to the sky'));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    for (var i = 0; i < 20; i++) {
+      final count =
+          container.read(universeRepositoryProvider).activePack?.atoms.length ??
+          0;
+      if (count > 80) break;
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      container.read(universeRepositoryProvider).activePack?.atoms.length,
+      greaterThan(80),
+    );
+    expect(find.byKey(const Key('world-event-indicator')), findsOneWidget);
+
+    // Restore clean baseline (event off)
+    await tester.tap(find.byKey(const Key('settings-control')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _waitForSheetSettled(tester, eventCard);
+    await tester.tap(eventCard);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip('Back to the sky'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('world-event-indicator')), findsNothing);
   });
 }
