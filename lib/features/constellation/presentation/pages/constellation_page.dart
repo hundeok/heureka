@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../universe/domain/entities/discovery.dart';
@@ -46,6 +49,16 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
               .sendDiscoveryToSky(selected);
           ref.read(feedbackServiceProvider).keepOrbit();
           if (mounted) context.pop();
+        },
+        onOpenForge: (selected) {
+          ref.read(feedbackServiceProvider).tapCloud();
+          if (mounted) {
+            unawaited(
+              context.push(
+                '${AppRoutes.forge}/${Uri.encodeComponent(selected.id)}',
+              ),
+            );
+          }
         },
       ),
     );

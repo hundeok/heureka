@@ -160,6 +160,35 @@ void main() {
       expect(find.byKey(const Key('detail-title')), findsOneWidget);
       expect(find.text('IDEA DNA'), findsOneWidget);
 
+      // Open Forge (MAKE IT) from Constellation detail, switch mode, copy spec, and return
+      final openForgeBtn = find.byKey(const Key('detail-open-forge'));
+      await tester.ensureVisible(openForgeBtn);
+      await tester.tap(openForgeBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('FORGE · MAKE IT'), findsOneWidget);
+      expect(find.byKey(const Key('forge-title')), findsOneWidget);
+
+      final soloMode = find.byKey(const Key('forge-mode-soloApp'));
+      await tester.ensureVisible(soloMode);
+      await tester.tap(soloMode);
+      await tester.pump();
+
+      final copySpecBtn = find.byKey(const Key('forge-copy-spec'));
+      await tester.ensureVisible(copySpecBtn);
+      await tester.tap(copySpecBtn);
+      await tester.pump();
+      expect(find.text('Copied Master Build Spec'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back to Constellation'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Re-open detail sheet and delete cleanly
+      await tester.tap(find.text('Desk Tide Vial'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.byKey(const Key('delete-discovery')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

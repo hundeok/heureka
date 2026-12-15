@@ -14,11 +14,13 @@ class ConstellationDetailSheet extends ConsumerStatefulWidget {
     required this.discovery,
     required this.onDeleted,
     required this.onSendToSky,
+    this.onOpenForge,
   });
 
   final Discovery discovery;
   final VoidCallback onDeleted;
   final ValueChanged<Discovery> onSendToSky;
+  final ValueChanged<Discovery>? onOpenForge;
 
   @override
   ConsumerState<ConstellationDetailSheet> createState() =>
@@ -297,9 +299,38 @@ class _ConstellationDetailSheetState
                           ),
                         ],
                         const SizedBox(height: 28),
+                        if (widget.onOpenForge != null) ...[
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              key: const Key('detail-open-forge'),
+                              onPressed: _busy
+                                  ? null
+                                  : () {
+                                      final target = discovery;
+                                      Navigator.of(context).pop();
+                                      widget.onOpenForge!(target);
+                                    },
+                              icon: const Icon(
+                                Icons.construction_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Make It · Open Forge'),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 52),
+                                backgroundColor: HeurekaTokens.ink,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         SizedBox(
                           width: double.infinity,
-                          child: FilledButton.icon(
+                          child: OutlinedButton.icon(
                             key: const Key('detail-send-to-sky'),
                             onPressed: _busy
                                 ? null
@@ -314,10 +345,10 @@ class _ConstellationDetailSheetState
                             label: const Text(
                               'Return to Sky for New Collisions',
                             ),
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 52),
-                              backgroundColor: HeurekaTokens.ink,
-                              foregroundColor: Colors.white,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                              foregroundColor: HeurekaTokens.ink,
+                              side: const BorderSide(color: HeurekaTokens.line),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18),
                               ),

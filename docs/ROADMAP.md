@@ -20,14 +20,18 @@
 | **Pass 8** | Spatial & Productization Polish | ✅ Done | `b98b1d7` | Wide-label horizontal cloud bounds (`visualHalfWidth`) + sleeping neighbor-push fix, idle repaint conservation (`hasActiveMotion`), editorial `SettingsPage` (live pack switcher, Haptics/Sound, Refresh the Sky), native modal tap-outside & swipe-down dismiss, scoped `createAppRouter()`, branded Sky icons & native splash, 62 tests + live iPhone 16 Pro QA green. ([Report](./PASS_8_PRODUCTIZATION_POLISH_REPORT.md)) |
 | **Pass 9A** | Living World Sync Engine & World Events | ✅ Done | `b225c84` | `dio` ETag (`304`) remote manifest/delta-pack sync, Drift v4 `CachedRemotePacks` & `SyncStates` (lossless `v1→v4`/`v2→v4`/`v3→v4`), `O(N+E)` `UniversePackMerger`, zero-dead-end 2-hop + `POST /v1/expand` `RemoteDeepBranchExpander`, first playable Blueprint §12 World Event delta pack (*Museum Night*: 12 atoms / 27 edges / 6 discoveries / 18 bespoke mutations), Settings World Events toggle & Sky indicator pill, 70 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_9A_LIVING_WORLD_SYNC_REPORT.md)) |
 | **Pass 9B** | Supabase `pgvector` Backend & Atom Refinery | ✅ Done | `3eb3beb` | Live Seoul (`ap-northeast-2`) Supabase project (`gdgukbsomzavajjhdmkg`): Postgres 17 + `extensions.vector(768)` HNSW index, 7 RLS tables (0 advisor issues), `match_similar_atoms` & `expand_atom_branch` (`SECURITY INVOKER`) RPCs, 4 live Edge Functions (`v1-manifest` 200/304, `v1-packs`, `v1-expand`, `refinery-daily`), deterministic 768-d `seed.sql` (115 atoms / 327 edges / 72 discoveries), `LiveUniverseConfig` Supabase routing. ([Report](./PASS_9B_SUPABASE_REFINERY_REPORT.md)) |
-| **Pass 10** | Personal Universe & Spatial Constellation Map | ✅ Done | *(ready to commit)* | Drift-persisted 60/25/15 `TasteSnapshot` + 5 soft `SkyMood` seeds (`Open Sky`, `Playful`, `Quiet`, `Inventive`, `Strange`), interactive 60fps `ConstellationMapView` Star Map (`ConstellationMapLayout` with golden Idea DNA links & cerulean kinship filaments), multi-generation `getLineageFamily` interactive branch tree inside `ConstellationDetailSheet`, Settings taste resonance & reset, 75 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_10_PERSONAL_UNIVERSE_REPORT.md)) |
+| **Pass 10** | Personal Universe & Spatial Constellation Map | ✅ Done | `bf1c924` | Drift-persisted 60/25/15 `TasteSnapshot` + 5 soft `SkyMood` seeds (`Open Sky`, `Playful`, `Quiet`, `Inventive`, `Strange`), interactive 60fps `ConstellationMapView` Star Map (`ConstellationMapLayout` with golden Idea DNA links & cerulean kinship filaments), multi-generation `getLineageFamily` interactive branch tree inside `ConstellationDetailSheet`, Settings taste resonance & reset, 75 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_10_PERSONAL_UNIVERSE_REPORT.md)) |
+| **Pass 11** | Forge (`MAKE IT`) & AI Creation Gateway | ✅ Done | *(ready to commit)* | Replaced final `PlaceholderPage` with `/forge/:discoveryId` `ForgePage` workspace: 4 `ForgeBuildMode`s, deterministic `ForgeSpecSynthesizer` (1-line definition, validation question, MVP scope, explicit non-goals, 1/3/7-day plan, mutation & feasibility adaptation), one-tap `Copy Master Build Spec` Markdown handoff gateway, accessible exclusively via Constellation (`Make It · Open Forge`), 76 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)) |
 
 ---
 
-## 2. Active Expansion (Stages 5–7: Pass 11)
+## 2. Full Blueprint Stages 1–7 — ✅ COMPLETE
 
-### 🔜 Pass 11 — Stage 5–7: Forge (`MAKE IT`) & AI Creation Gateway *(Next Active Pass)*
-- Crystallize chosen discoveries from Constellation into actionable build specs (1-line definition, MVP scope, non-goals, 1/3/7-day plan, copyable master agent handoff doc) via `/forge/:discoveryId` without ever polluting the core Sky playground loop.
+Every stage in [`PRODUCT_BLUEPRINT.md`](./PRODUCT_BLUEPRINT.md) (Thought Playground, Living World + Seoul Supabase `pgvector`, Personal Universe & Star Map, Idea DNA Evolution, and Forge `MAKE IT` Creation Gateway) is implemented, tested, and zero-placeholder.
+
+### Next Optional Operational Milestones
+- **Activate Live LLM Refinery**: `npx supabase secrets set GEMINI_API_KEY=<KEY>` + schedule daily `refinery-daily` cron trigger on `gdgukbsomzavajjhdmkg`.
+- **Store Distribution**: Signing profiles, TestFlight beta upload, and App Store / Google Play screenshots.
 
 ---
 

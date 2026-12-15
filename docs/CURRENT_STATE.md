@@ -2,14 +2,14 @@
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
 > - **Last Updated**: 2026-12-15
-> - **Completed Pass**: **Pass 10 — Personal Universe & Spatial Constellation Map** ([Report](./PASS_10_PERSONAL_UNIVERSE_REPORT.md)) — **Stages 1–4 Complete**
-> - **Next Active Pass**: **Pass 11 — Stage 5–7 Forge (`MAKE IT`) & AI Creation Gateway** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Completed Pass**: **Pass 11 — Forge (`MAKE IT`) & AI Creation Gateway** ([Report](./PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)) — **Full Blueprint Stages 1–7 Complete**
+> - **Next Active Phase**: **Production Polish, TestFlight/Play Release & Optional Gemini AI Refinery Key Activation** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
 ## 1. Executive Summary
 
-HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). Stages 1–4 (Passes 0–10) are live and verified: V2 spatial physics, offline-first `dio` ETag sync + live Seoul Supabase Postgres 17 / `pgvector(768)` backend (`gdgukbsomzavajjhdmkg`), Drift v4 persistence, persisted 60/25/15 behavioral taste profile + 5 soft `SkyMood` seeds, interactive 60fps Spatial Constellation Star Map, and multi-generation Idea DNA branching trees — all with 0 strict lints, 75 passing unit/widget tests across 9 suites, and live iPhone 16 Pro E2E QA.
+HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). All planned **Stages 1–7 (Passes 0–11)** are complete, verified, and zero-placeholder: V2 spatial physics, offline-first `dio` ETag sync + live Seoul Supabase Postgres 17 / `pgvector(768)` backend (`gdgukbsomzavajjhdmkg`), Drift v4 persistence, persisted 60/25/15 behavioral taste profile + 5 soft `SkyMood` seeds, interactive 60fps Spatial Constellation Star Map, multi-generation Idea DNA branching trees, and the `/forge/:discoveryId` **Forge (`MAKE IT`) & AI Creation Gateway** — all with 0 strict lints, 76 passing unit/widget tests across 10 suites, and full live iPhone 16 Pro E2E QA.
 
 ---
 
@@ -71,7 +71,12 @@ lib/
     ├── constellation/
     │   ├── domain/repositories/constellation_repository.dart
     │   ├── data/repositories/constellation_repository_impl.dart
-    │   └── presentation/                               # constellation_page.dart, constellation_detail_sheet.dart, constellation_provider.dart
+    │   └── presentation/                               # constellation_page.dart, constellation_detail_sheet.dart, constellation_map_view.dart, constellation_map_layout.dart, constellation_provider.dart
+    ├── forge/
+    │   ├── domain/
+    │   │   ├── entities/forge_spec.dart                # ForgeBuildMode, ForgeMilestone, ForgeSpec (+toMarkdownHandoff)
+    │   │   └── services/forge_spec_synthesizer.dart    # Pure deterministic <1ms build spec synthesizer
+    │   └── presentation/                               # forge_page.dart (/forge/:discoveryId), forge_provider.dart
     └── settings/
         └── presentation/pages/settings_page.dart       # Universe Pack switcher, World Events delta toggle, Haptics/Sound, Refresh the Sky, Sync status
 
@@ -133,7 +138,8 @@ assets/
 - **Theme #1 (`pack_theme_nocturne`)**: `24` atoms, `64` edges, `16` curated discoveries (`48` bespoke mutations)
 - **World Event #1 (`pack_event_museum_night`)**: `5c523cdab820639aba5978fcb2f384c2aed76a8e6983c3b5035bffeaf15e7294` — `12` atoms, `27` edges, `6` curated discoveries (`18` bespoke mutations, all 7 axes)
 - **Legacy v1 (`pack_core_01`)**: `63e69b23f2092ccc371853a34b5c94f338201fbd2d6828bdb32542d69019d159` *(byte-identical)*
-- **Automated Tests (`75` unit/widget tests across 9 suites + `1` live iOS Simulator QA suite + Pass 9B SQL contract audit, 100% passing)**:
+- **Automated Tests (`76` unit/widget tests across 10 suites + `1` live iOS Simulator QA suite + Pass 9B SQL contract audit, 100% passing)**:
+  - `test/forge_spec_synthesizer_test.dart` — deterministic tailored `ForgeSpec` & Markdown handoff verification across all 4 `ForgeBuildMode`s
   - `test/personal_universe_test.dart` — persistent `TasteSnapshot` Drift round-trip, `SkyMood` biasing, multi-generation `getLineageFamily` tree reconstruction, and deterministic `ConstellationMapLayout` + hit-testing
   - `test/living_world_sync_test.dart` — `UniversePackMerger`, 2-hop non-dead-end expansion, mock `Dio` 200/304 ETag sync + offline cold-restart hydration, corrupt remote rejection, `POST /v1/expand` live session injection & offline fallback
   - `test/collision_grammar_resolver_test.dart` — Tier 1/2 + recursive Gen 2+ + exhaustive 3,160-pair core v2 matrix
@@ -152,7 +158,7 @@ assets/
 | Item | Status | Planned Pass |
 | :--- | :--- | :--- |
 | Live Supabase deployment (`heureka`, Seoul `ap-northeast-2`) | **LIVE** (`gdgukbsomzavajjhdmkg`, 4 Edge Functions deployed, DB advisors 0 issues, 200/304 verified) | **Done (Pass 9B)** |
-| `/forge/:discoveryId` (`MAKE IT` creation spec generator) | Honest `PlaceholderPage` stub by design | **Pass 11** (Stage 5–7 — Forge) |
+| Optional Gemini API key (`GEMINI_API_KEY` Supabase Secret) for live LLM atom distillation | Deterministic `pgvector(768)` + graph expansion works out-of-the-box; add secret anytime to activate Gemini distillation | **Optional Ops** (`supabase/README.md`) |
 
 ---
 

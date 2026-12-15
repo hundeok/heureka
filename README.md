@@ -12,12 +12,12 @@ HEUREKA turns fragments of human desire, technology, culture, science, and desig
 
 | Field | Value |
 | :--- | :--- |
-| **Latest Completed Pass** | Pass 10 — Personal Universe & Spatial Constellation Map ([Report](./docs/PASS_10_PERSONAL_UNIVERSE_REPORT.md)) |
-| **Next Active Pass** | **Pass 11 — Stage 5–7 Forge (`MAKE IT`) & AI Creation Gateway** |
-| **Stage** | **Stages 1–4 Complete (Thought Playground + Live Seoul Supabase World + Personal Universe & Star Map)** |
-| **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + `pack_event_museum_night` 12/27/6 + legacy v1; 216 bespoke mutations) + live Seoul Supabase `pgvector(768)` (`gdgukbsomzavajjhdmkg`) |
+| **Latest Completed Pass** | Pass 11 — Forge (`MAKE IT`) & AI Creation Gateway ([Report](./docs/PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)) |
+| **Stage** | **Full Blueprint Stages 1–7 Complete (Zero Placeholders · Release-Ready)** |
+| **Live Backend** | Seoul (`ap-northeast-2`) Supabase Postgres 17 + `pgvector(768)` (`gdgukbsomzavajjhdmkg`, 4 Edge Functions, DB advisors 0 issues) |
+| **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + `pack_event_museum_night` 12/27/6 + legacy v1; 216 bespoke mutations) |
 | **Persistence** | Drift SQLite (`schemaVersion = 4`, incl. persisted 60/25/15 `TasteSnapshot` + `SkyMood`) + Live Supabase Postgres 17 & `pgvector(768)` |
-| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 75 unit/widget tests across 9 suites + live iOS Simulator QA + Pass 9B SQL contract audit |
+| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 76 unit/widget tests across 10 suites + live iOS Simulator QA + Pass 9B SQL contract audit |
 
 ---
 
@@ -43,6 +43,7 @@ If you are opening this repository fresh (human or AI agent), read these **4 cor
 - Pass 9A: [`docs/PASS_9A_LIVING_WORLD_SYNC_REPORT.md`](./docs/PASS_9A_LIVING_WORLD_SYNC_REPORT.md)
 - Pass 9B: [`docs/PASS_9B_SUPABASE_REFINERY_REPORT.md`](./docs/PASS_9B_SUPABASE_REFINERY_REPORT.md)
 - Pass 10: [`docs/PASS_10_PERSONAL_UNIVERSE_REPORT.md`](./docs/PASS_10_PERSONAL_UNIVERSE_REPORT.md)
+- Pass 11: [`docs/PASS_11_FORGE_CREATION_GATEWAY_REPORT.md`](./docs/PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)
 - Visual snapshots: `docs/screenshots/`
 
 ---
