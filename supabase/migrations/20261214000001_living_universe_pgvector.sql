@@ -337,13 +337,13 @@ as $$
     a.source_url,
     a.tags,
     a.novelty,
-    1 - (a.embedding extensions.<=> p_query_embedding) as similarity
+    1 - (a.embedding operator(extensions.<=>) p_query_embedding) as similarity
   from public.atoms a
   where a.is_published = true
     and a.embedding is not null
     and not (a.id = any(p_exclude_ids))
-    and 1 - (a.embedding extensions.<=> p_query_embedding) >= p_match_threshold
-  order by a.embedding extensions.<=> p_query_embedding asc
+    and 1 - (a.embedding operator(extensions.<=>) p_query_embedding) >= p_match_threshold
+  order by a.embedding operator(extensions.<=>) p_query_embedding asc
   limit greatest(1, least(p_match_count, 20));
 $$;
 
@@ -399,7 +399,7 @@ as $$
         when a.category = s.category then 'resembles'
         else 'enables'
       end as relation_type,
-      (1 - (a.embedding extensions.<=> s.embedding)) * 0.85 as base_score
+      (1 - (a.embedding operator(extensions.<=>) s.embedding)) * 0.85 as base_score
     from public.atoms a
     cross join source_atom s
     where s.embedding is not null
@@ -407,7 +407,7 @@ as $$
       and a.is_published = true
       and a.id <> p_source_atom_id
       and not (a.id = any(p_exclude_ids))
-    order by a.embedding extensions.<=> s.embedding asc
+    order by a.embedding operator(extensions.<=>) s.embedding asc
     limit 16
   ),
   combined as (

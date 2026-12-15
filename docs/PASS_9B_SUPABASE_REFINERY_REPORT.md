@@ -4,7 +4,7 @@
 - **Milestone**: **Stage 2 — Living World Complete (Repo-Ready Supabase Backend + 4-Stage Atom Refinery)**
 - **Strict Analysis**: `flutter analyze --fatal-infos --fatal-warnings` → **0 issues**
 - **Automated Tests**: **71/71** Flutter unit & widget tests passing across 8 suites (`flutter test`) + automated SQL RLS/pgvector/contract audit (`tool/verify_pass9b_contract.py` → PASSED)
-- **Live Deploy Status**: Ready for 1-minute deployment as soon as a Supabase project slot is freed or upgraded (current `hundeok's Org` free plan has both active slots occupied by `FEEDX` and `zoom-air`).
+- **Live Deploy Status**: **LIVE & VERIFIED** on Supabase Seoul (`ap-northeast-2`, project `heureka` / ref `gdgukbsomzavajjhdmkg`, `https://gdgukbsomzavajjhdmkg.supabase.co`). `supabase db advisors`: **No issues found**. Verified live `HTTP/2 200` on `v1-manifest`, `v1-packs`, `v1-expand` (`pgvector` + taste boost), and `HTTP 304 Not Modified` ETag short-circuit.
 
 ---
 

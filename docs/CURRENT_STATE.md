@@ -150,7 +150,7 @@ assets/
 
 | Item | Status | Planned Pass |
 | :--- | :--- | :--- |
-| Live Supabase deployment (`supabase db push` + `functions deploy`) | Full `supabase/` backend built & audited in Pass 9B; awaiting free project slot on `hundeok's Org` | **Deploy anytime** (`supabase/README.md`) |
+| Live Supabase deployment (`heureka`, Seoul `ap-northeast-2`) | **LIVE** (`gdgukbsomzavajjhdmkg`, 4 Edge Functions deployed, DB advisors 0 issues, 200/304 verified) | **Done (Pass 9B)** |
 | Persisted behavioral taste weights, spatial Constellation map, branching Idea DNA tree | `UserTasteTracker` tracks 60/25/15 in-memory per session | **Pass 10** (Stage 3–4 — Personal Universe & Evolution) |
 | `/forge/:discoveryId` (`MAKE IT` creation spec generator) | Honest `PlaceholderPage` stub by design | **Pass 11** (Stage 5–7 — Forge) |
 
