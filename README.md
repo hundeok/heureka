@@ -12,12 +12,12 @@ HEUREKA turns fragments of human desire, technology, culture, science, and desig
 
 | Field | Value |
 | :--- | :--- |
-| **Latest Completed Pass** | Pass 9B — Supabase `pgvector` Backend & 4-Stage Atom Refinery ([Report](./docs/PASS_9B_SUPABASE_REFINERY_REPORT.md)) |
-| **Next Active Pass** | **Pass 10 — Stage 3–4 Personal Universe & Spatial Constellation Map** |
-| **Stage** | **Stage 2 — Living World Complete (Client Sync + Repo-Ready Supabase Backend)** |
-| **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + `pack_event_museum_night` 12/27/6 + legacy v1; 216 bespoke mutations) + `supabase/seed.sql` (115 768-d `pgvector` atoms) |
-| **Persistence** | Drift SQLite (`schemaVersion = 4`) + Supabase Postgres 17 & `pgvector(768)` (`supabase/`) |
-| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 71 unit/widget tests across 8 suites + live iOS Simulator QA + Pass 9B SQL contract audit |
+| **Latest Completed Pass** | Pass 10 — Personal Universe & Spatial Constellation Map ([Report](./docs/PASS_10_PERSONAL_UNIVERSE_REPORT.md)) |
+| **Next Active Pass** | **Pass 11 — Stage 5–7 Forge (`MAKE IT`) & AI Creation Gateway** |
+| **Stage** | **Stages 1–4 Complete (Thought Playground + Live Seoul Supabase World + Personal Universe & Star Map)** |
+| **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + `pack_event_museum_night` 12/27/6 + legacy v1; 216 bespoke mutations) + live Seoul Supabase `pgvector(768)` (`gdgukbsomzavajjhdmkg`) |
+| **Persistence** | Drift SQLite (`schemaVersion = 4`, incl. persisted 60/25/15 `TasteSnapshot` + `SkyMood`) + Live Supabase Postgres 17 & `pgvector(768)` |
+| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 75 unit/widget tests across 9 suites + live iOS Simulator QA + Pass 9B SQL contract audit |
 
 ---
 
@@ -42,6 +42,7 @@ If you are opening this repository fresh (human or AI agent), read these **4 cor
 - Pass 8: [`docs/PASS_8_PRODUCTIZATION_POLISH_REPORT.md`](./docs/PASS_8_PRODUCTIZATION_POLISH_REPORT.md)
 - Pass 9A: [`docs/PASS_9A_LIVING_WORLD_SYNC_REPORT.md`](./docs/PASS_9A_LIVING_WORLD_SYNC_REPORT.md)
 - Pass 9B: [`docs/PASS_9B_SUPABASE_REFINERY_REPORT.md`](./docs/PASS_9B_SUPABASE_REFINERY_REPORT.md)
+- Pass 10: [`docs/PASS_10_PERSONAL_UNIVERSE_REPORT.md`](./docs/PASS_10_PERSONAL_UNIVERSE_REPORT.md)
 - Visual snapshots: `docs/screenshots/`
 
 ---

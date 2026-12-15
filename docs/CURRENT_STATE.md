@@ -1,15 +1,15 @@
 # HEUREKA — Current State (Living Snapshot)
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
-> - **Last Updated**: 2026-12-14
-> - **Completed Pass**: **Pass 9B — Supabase Postgres 17 + pgvector Backend & 4-Stage Atom Refinery** ([Report](./PASS_9B_SUPABASE_REFINERY_REPORT.md)) — **Stage 2 Living World Code-Complete**
-> - **Next Active Pass**: **Pass 10 — Stage 3–4 Personal Universe & Spatial Constellation Map** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Last Updated**: 2026-12-15
+> - **Completed Pass**: **Pass 10 — Personal Universe & Spatial Constellation Map** ([Report](./PASS_10_PERSONAL_UNIVERSE_REPORT.md)) — **Stages 1–4 Complete**
+> - **Next Active Pass**: **Pass 11 — Stage 5–7 Forge (`MAKE IT`) & AI Creation Gateway** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
 ## 1. Executive Summary
 
-HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). Stage 1 Local MVP (Passes 0–8) and **Stage 2 Living World (Passes 9A–9B)** are code-complete: offline-first `dio` ETag sync, Drift v4 local remote-pack cache, `UniversePackMerger` delta layering, zero-dead-end 2-hop + `POST /v1/expand`, playable *Museum Night* World Event, and a complete repo-ready `supabase/` Postgres 17 + `pgvector(768)` backend (7 RLS tables, HNSW vector index, 4 Deno Edge Functions, 4-stage Atom Refinery, deterministic 768-d `seed.sql`) — verified with 0 strict lints, 71 passing unit/widget tests across 8 suites, SQL security/contract audit, and live iPhone 16 Pro E2E QA.
+HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). Stages 1–4 (Passes 0–10) are live and verified: V2 spatial physics, offline-first `dio` ETag sync + live Seoul Supabase Postgres 17 / `pgvector(768)` backend (`gdgukbsomzavajjhdmkg`), Drift v4 persistence, persisted 60/25/15 behavioral taste profile + 5 soft `SkyMood` seeds, interactive 60fps Spatial Constellation Star Map, and multi-generation Idea DNA branching trees — all with 0 strict lints, 75 passing unit/widget tests across 9 suites, and live iPhone 16 Pro E2E QA.
 
 ---
 
@@ -133,7 +133,8 @@ assets/
 - **Theme #1 (`pack_theme_nocturne`)**: `24` atoms, `64` edges, `16` curated discoveries (`48` bespoke mutations)
 - **World Event #1 (`pack_event_museum_night`)**: `5c523cdab820639aba5978fcb2f384c2aed76a8e6983c3b5035bffeaf15e7294` — `12` atoms, `27` edges, `6` curated discoveries (`18` bespoke mutations, all 7 axes)
 - **Legacy v1 (`pack_core_01`)**: `63e69b23f2092ccc371853a34b5c94f338201fbd2d6828bdb32542d69019d159` *(byte-identical)*
-- **Automated Tests (`71` unit/widget tests across 8 suites + `1` live iOS Simulator QA suite + Pass 9B SQL contract audit, 100% passing)**:
+- **Automated Tests (`75` unit/widget tests across 9 suites + `1` live iOS Simulator QA suite + Pass 9B SQL contract audit, 100% passing)**:
+  - `test/personal_universe_test.dart` — persistent `TasteSnapshot` Drift round-trip, `SkyMood` biasing, multi-generation `getLineageFamily` tree reconstruction, and deterministic `ConstellationMapLayout` + hit-testing
   - `test/living_world_sync_test.dart` — `UniversePackMerger`, 2-hop non-dead-end expansion, mock `Dio` 200/304 ETag sync + offline cold-restart hydration, corrupt remote rejection, `POST /v1/expand` live session injection & offline fallback
   - `test/collision_grammar_resolver_test.dart` — Tier 1/2 + recursive Gen 2+ + exhaustive 3,160-pair core v2 matrix
   - `test/data_validation_test.dart` — v1 hygiene + v2 manifest + Core v2, Nocturne, and Museum Night editorial/bespoke checks
@@ -151,7 +152,6 @@ assets/
 | Item | Status | Planned Pass |
 | :--- | :--- | :--- |
 | Live Supabase deployment (`heureka`, Seoul `ap-northeast-2`) | **LIVE** (`gdgukbsomzavajjhdmkg`, 4 Edge Functions deployed, DB advisors 0 issues, 200/304 verified) | **Done (Pass 9B)** |
-| Persisted behavioral taste weights, spatial Constellation map, branching Idea DNA tree | `UserTasteTracker` tracks 60/25/15 in-memory per session | **Pass 10** (Stage 3–4 — Personal Universe & Evolution) |
 | `/forge/:discoveryId` (`MAKE IT` creation spec generator) | Honest `PlaceholderPage` stub by design | **Pass 11** (Stage 5–7 — Forge) |
 
 ---

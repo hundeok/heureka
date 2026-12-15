@@ -170,6 +170,65 @@ class ConstellationRepositoryImpl implements ConstellationRepository {
   }
 
   @override
+  Future<List<Discovery>> getLineageFamily(String discoveryId) async {
+    try {
+      final allSaved = await getSavedDiscoveries();
+      if (allSaved.isEmpty) return const [];
+      final byId = {for (final d in allSaved) d.id: d};
+      if (!byId.containsKey(discoveryId)) return const [];
+
+      // Walk up to the highest saved ancestor in this family.
+      var rootId = discoveryId;
+      final seenUp = <String>{rootId};
+      while (true) {
+        final parentId = byId[rootId]?.lineage?.parentDiscoveryId;
+        if (parentId == null ||
+            !byId.containsKey(parentId) ||
+            !seenUp.add(parentId)) {
+          break;
+        }
+        rootId = parentId;
+      }
+
+      // Build parent -> children map and BFS downwards from rootId.
+      final childrenByParent = <String, List<String>>{};
+      for (final d in allSaved) {
+        final parentId = d.lineage?.parentDiscoveryId;
+        if (parentId != null && byId.containsKey(parentId)) {
+          childrenByParent.putIfAbsent(parentId, () => []).add(d.id);
+        }
+      }
+
+      final family = <Discovery>[];
+      final visited = <String>{rootId};
+      final queue = <String>[rootId];
+      while (queue.isNotEmpty) {
+        final currentId = queue.removeAt(0);
+        final current = byId[currentId];
+        if (current != null) family.add(current);
+        for (final childId in childrenByParent[currentId] ?? const <String>[]) {
+          if (visited.add(childId)) queue.add(childId);
+        }
+      }
+
+      family.sort((a, b) {
+        final genA = a.lineage?.generation ?? 1;
+        final genB = b.lineage?.generation ?? 1;
+        final genCmp = genA.compareTo(genB);
+        if (genCmp != 0) return genCmp;
+        return a.id.compareTo(b.id);
+      });
+      return List<Discovery>.unmodifiable(family);
+    } catch (error) {
+      throw AppFailure(
+        AppFailureCode.database,
+        'Discovery lineage family could not be loaded.',
+        cause: error,
+      );
+    }
+  }
+
+  @override
   Future<void> saveAtom(IdeaAtom atom) async {
     try {
       await _db

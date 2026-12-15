@@ -19,18 +19,15 @@
 | **Pass 7** | Core Loop Completion & Living Window | ✅ Done | `386bf1d` | In-sheet Mutation stack + Idea DNA evolution, recursive Discovery Clouds (`Send to Sky` → Gen 2+ collisions), Living Sliding Window evaporation (24 phone / 40 tablet), physics safe-area walls, `ConstellationDetailSheet`, `Hold — Keep` atom orbit + Kept Clouds tab, on-device `UserTasteTracker` (60/25/15), unified `FeedbackService`, 59 tests green. ([Report](./PASS_7_CORE_LOOP_COMPLETION_REPORT.md)) |
 | **Pass 8** | Spatial & Productization Polish | ✅ Done | `b98b1d7` | Wide-label horizontal cloud bounds (`visualHalfWidth`) + sleeping neighbor-push fix, idle repaint conservation (`hasActiveMotion`), editorial `SettingsPage` (live pack switcher, Haptics/Sound, Refresh the Sky), native modal tap-outside & swipe-down dismiss, scoped `createAppRouter()`, branded Sky icons & native splash, 62 tests + live iPhone 16 Pro QA green. ([Report](./PASS_8_PRODUCTIZATION_POLISH_REPORT.md)) |
 | **Pass 9A** | Living World Sync Engine & World Events | ✅ Done | `b225c84` | `dio` ETag (`304`) remote manifest/delta-pack sync, Drift v4 `CachedRemotePacks` & `SyncStates` (lossless `v1→v4`/`v2→v4`/`v3→v4`), `O(N+E)` `UniversePackMerger`, zero-dead-end 2-hop + `POST /v1/expand` `RemoteDeepBranchExpander`, first playable Blueprint §12 World Event delta pack (*Museum Night*: 12 atoms / 27 edges / 6 discoveries / 18 bespoke mutations), Settings World Events toggle & Sky indicator pill, 70 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_9A_LIVING_WORLD_SYNC_REPORT.md)) |
-| **Pass 9B** | Supabase `pgvector` Backend & Atom Refinery | ✅ Done | *(ready to commit)* | Complete repo-ready `supabase/` backend: Postgres 17 + `extensions.vector(768)` HNSW index, 7 RLS tables, `match_similar_atoms` & `expand_atom_branch` (`SECURITY INVOKER`) RPCs, 4 Edge Functions (`v1-manifest`, `v1-packs`, `v1-expand`, `refinery-daily`), deterministic 768-d `seed.sql` (115 atoms / 327 edges / 72 discoveries), `LiveUniverseConfig` Supabase routing, SQL contract audit + 71 Flutter tests green. ([Report](./PASS_9B_SUPABASE_REFINERY_REPORT.md)) |
+| **Pass 9B** | Supabase `pgvector` Backend & Atom Refinery | ✅ Done | `3eb3beb` | Live Seoul (`ap-northeast-2`) Supabase project (`gdgukbsomzavajjhdmkg`): Postgres 17 + `extensions.vector(768)` HNSW index, 7 RLS tables (0 advisor issues), `match_similar_atoms` & `expand_atom_branch` (`SECURITY INVOKER`) RPCs, 4 live Edge Functions (`v1-manifest` 200/304, `v1-packs`, `v1-expand`, `refinery-daily`), deterministic 768-d `seed.sql` (115 atoms / 327 edges / 72 discoveries), `LiveUniverseConfig` Supabase routing. ([Report](./PASS_9B_SUPABASE_REFINERY_REPORT.md)) |
+| **Pass 10** | Personal Universe & Spatial Constellation Map | ✅ Done | *(ready to commit)* | Drift-persisted 60/25/15 `TasteSnapshot` + 5 soft `SkyMood` seeds (`Open Sky`, `Playful`, `Quiet`, `Inventive`, `Strange`), interactive 60fps `ConstellationMapView` Star Map (`ConstellationMapLayout` with golden Idea DNA links & cerulean kinship filaments), multi-generation `getLineageFamily` interactive branch tree inside `ConstellationDetailSheet`, Settings taste resonance & reset, 75 unit/widget tests + live iPhone 16 Pro QA green. ([Report](./PASS_10_PERSONAL_UNIVERSE_REPORT.md)) |
 
 ---
 
-## 2. Active & Post-MVP Expansion (Stages 3–7: Passes 10–11+)
+## 2. Active Expansion (Stages 5–7: Pass 11)
 
-### 🔜 Pass 10 — Stage 3–4: Personal Universe & Spatial Constellation Map *(Next Active Pass)*
-- Persist `UserTasteTracker` behavioral signals into Drift + optional sync to drive the **60% familiar / 25% adjacent / 15% unexpected** ratio (Blueprint §21) across daily Delta Packs.
-- Spatial Constellation map clustering related discoveries + interactive multi-generation Idea DNA tree exploration + optional soft Mood seed.
-
-### Pass 11 — Stage 5–7: Forge (`MAKE IT`) & AI Creation Gateway
-- Crystallize chosen discoveries into actionable build specs (1-line definition, MVP scope, non-goals, 1/3/7-day plan, master agent handoff doc) via `/forge/:discoveryId` without ever polluting the core playground loop.
+### 🔜 Pass 11 — Stage 5–7: Forge (`MAKE IT`) & AI Creation Gateway *(Next Active Pass)*
+- Crystallize chosen discoveries from Constellation into actionable build specs (1-line definition, MVP scope, non-goals, 1/3/7-day plan, copyable master agent handoff doc) via `/forge/:discoveryId` without ever polluting the core Sky playground loop.
 
 ---
 

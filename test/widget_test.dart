@@ -137,12 +137,22 @@ void main() {
       expect(container.read(universeSessionProvider).currentDiscovery, isNull);
       await tester.pump(const Duration(seconds: 5));
 
-      // Navigate to Constellation and verify saved mutation + Idea DNA detail + delete
+      // Navigate to Constellation, verify Star Map renders cleanly, then inspect
+      // saved mutation + Idea DNA detail + delete
       await tester.tap(find.byKey(const Key('constellation-control')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('CONSTELLATION'), findsOneWidget);
       expect(find.text('Desk Tide Vial'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('tab-star-map')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byKey(const Key('constellation-star-map')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('tab-discoveries')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
 
       await tester.tap(find.text('Desk Tide Vial'));
       await tester.pump();
@@ -245,6 +255,13 @@ void main() {
       await tester.ensureVisible(eventCard);
       await tester.tap(eventCard);
       await tester.pump();
+
+      final moodChip = find.byKey(const Key('mood-quiet'));
+      await tester.ensureVisible(moodChip);
+      await tester.tap(moodChip);
+      await tester.pump();
+      expect(container.read(activeMoodProvider).name, 'quiet');
+
       await tester.tap(find.byTooltip('Back to the sky'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

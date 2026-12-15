@@ -27,8 +27,40 @@ final universeRepositoryProvider = Provider<UniverseRepository>((ref) {
   return UniverseRepositoryImpl();
 });
 
+class TasteRevisionController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final tasteRevisionProvider = NotifierProvider<TasteRevisionController, int>(
+  TasteRevisionController.new,
+);
+
+class ActiveMoodController extends Notifier<SkyMood> {
+  @override
+  SkyMood build() => SkyMood.open;
+
+  void selectMood(SkyMood mood) {
+    state = mood;
+  }
+}
+
+final activeMoodProvider = NotifierProvider<ActiveMoodController, SkyMood>(
+  ActiveMoodController.new,
+);
+
 final tasteTrackerProvider = Provider<UserTasteTracker>((ref) {
-  return UserTasteTracker();
+  return UserTasteTracker(
+    onChanged: (_) {
+      try {
+        ref.read(tasteRevisionProvider.notifier).bump();
+      } catch (_) {
+        // Safe when container is disposing.
+      }
+    },
+  );
 });
 
 final localPackCacheStoreProvider = Provider<LocalPackCacheStore>((ref) {

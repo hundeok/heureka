@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/providers/preferences_provider.dart';
+import '../../../universe/domain/entities/idea_atom.dart';
 import '../../../universe/domain/entities/pack_manifest.dart';
 import '../../../universe/domain/entities/world_event.dart';
+import '../../../universe/domain/services/taste_profile_tracker.dart';
 import '../../../universe/presentation/providers/universe_provider.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -94,11 +96,37 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     context.pop();
   }
 
+  void _selectMood(SkyMood mood) {
+    ref.read(tasteTrackerProvider).setMood(mood);
+    ref.read(activeMoodProvider.notifier).selectMood(mood);
+    ref.read(universeSessionProvider.notifier).resetSession();
+    ref.read(feedbackServiceProvider).tapCloud();
+  }
+
+  void _resetTaste() {
+    ref.read(tasteTrackerProvider).reset(keepMood: false);
+    ref.read(activeMoodProvider.notifier).selectMood(SkyMood.open);
+    ref.read(universeSessionProvider.notifier).resetSession();
+    ref.read(feedbackServiceProvider).grabCloud();
+  }
+
+  String _formatCategoryName(IdeaCategory category) {
+    return switch (category) {
+      IdeaCategory.visualMotif => 'Visual Motif',
+      IdeaCategory.businessModel => 'Business Model',
+      _ => '${category.name[0].toUpperCase()}${category.name.substring(1)}',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final manifestAsync = ref.watch(packManifestProvider);
     final activePackId = ref.watch(activePackIdProvider);
     final activeEventIds = ref.watch(activeEventIdsProvider);
+    final activeMood = ref.watch(activeMoodProvider);
+    ref.watch(tasteRevisionProvider);
+    final tasteTracker = ref.read(tasteTrackerProvider);
+    final dominantCategories = tasteTracker.dominantCategories();
     final syncReport = ref.watch(syncStatusProvider);
     final remoteConfigured = ref
         .watch(liveUniverseConfigProvider)
@@ -223,6 +251,93 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 ],
                               );
                             },
+                          ),
+                          const SizedBox(height: 20),
+                          const _SettingsLabel('SKY MOOD & PERSONAL UNIVERSE'),
+                          const SizedBox(height: 10),
+                          Material(
+                            color: Colors.white.withValues(alpha: 0.78),
+                            shape: RoundedRectangleBorder(
+                              side: const BorderSide(color: Colors.white),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: SkyMood.values
+                                        .map((mood) {
+                                          final selected = mood == activeMood;
+                                          return ChoiceChip(
+                                            key: Key('mood-${mood.name}'),
+                                            label: Text(
+                                              mood.label,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: selected
+                                                    ? Colors.white
+                                                    : HeurekaTokens.ink,
+                                              ),
+                                            ),
+                                            selected: selected,
+                                            selectedColor: HeurekaTokens.ink,
+                                            backgroundColor: Colors.white,
+                                            side: BorderSide(
+                                              color: selected
+                                                  ? HeurekaTokens.ink
+                                                  : HeurekaTokens.line,
+                                            ),
+                                            onSelected: (_) =>
+                                                _selectMood(mood),
+                                          );
+                                        })
+                                        .toList(growable: false),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    activeMood.subtitle,
+                                    style: const TextStyle(
+                                      color: HeurekaTokens.inkSoft,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Divider(
+                                    height: 1,
+                                    color: HeurekaTokens.line,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          dominantCategories.isEmpty
+                                              ? 'Your sky adapts quietly as you tap, collide, and keep (60/25/15).'
+                                              : 'Resonance: ${dominantCategories.map(_formatCategoryName).join(' · ')} (${tasteTracker.signalCount} signals)',
+                                          key: const Key('taste-resonance'),
+                                          style: const TextStyle(
+                                            color: HeurekaTokens.inkFaint,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      if (tasteTracker.hasSignals ||
+                                          activeMood != SkyMood.open)
+                                        TextButton(
+                                          key: const Key('reset-taste'),
+                                          onPressed: _resetTaste,
+                                          child: const Text('Reset'),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 20),
                           const _SettingsLabel('FEEL & FEEDBACK'),

@@ -14,6 +14,8 @@ abstract class AppPreferencesRepository {
   Future<void> setSoundEnabled(bool enabled);
   Future<Set<String>> getActiveEventIds();
   Future<void> setActiveEventIds(Set<String> eventIds);
+  Future<String?> getTasteSnapshotJson();
+  Future<void> saveTasteSnapshotJson(String? snapshotJson);
 }
 
 class DriftAppPreferencesRepository implements AppPreferencesRepository {
@@ -23,6 +25,7 @@ class DriftAppPreferencesRepository implements AppPreferencesRepository {
   static const String _keyHapticsEnabled = 'haptics_enabled';
   static const String _keySoundEnabled = 'sound_enabled';
   static const String _keyActiveEventIds = 'active_event_ids';
+  static const String _keyTasteSnapshot = 'taste_snapshot_v1';
 
   final AppDatabase _db;
 
@@ -81,6 +84,18 @@ class DriftAppPreferencesRepository implements AppPreferencesRepository {
     }
     final sorted = eventIds.toList()..sort();
     await _writeString(_keyActiveEventIds, json.encode(sorted));
+  }
+
+  @override
+  Future<String?> getTasteSnapshotJson() => _readString(_keyTasteSnapshot);
+
+  @override
+  Future<void> saveTasteSnapshotJson(String? snapshotJson) async {
+    if (snapshotJson == null || snapshotJson.trim().isEmpty) {
+      await _deleteKey(_keyTasteSnapshot);
+      return;
+    }
+    await _writeString(_keyTasteSnapshot, snapshotJson);
   }
 
   Future<String?> _readString(String key) async {

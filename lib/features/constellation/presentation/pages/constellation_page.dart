@@ -10,8 +10,9 @@ import '../../../universe/domain/entities/idea_atom.dart';
 import '../../../universe/presentation/providers/universe_provider.dart';
 import '../providers/constellation_provider.dart';
 import '../widgets/constellation_detail_sheet.dart';
+import '../widgets/constellation_map_view.dart';
 
-enum _ConstellationTab { discoveries, keptClouds }
+enum _ConstellationTab { discoveries, starMap, keptClouds }
 
 class ConstellationPage extends ConsumerStatefulWidget {
   const ConstellationPage({super.key});
@@ -131,6 +132,14 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
                     ),
                     const SizedBox(width: 8),
                     _TabChip(
+                      key: const Key('tab-star-map'),
+                      label: 'Star Map',
+                      selected: _tab == _ConstellationTab.starMap,
+                      onTap: () =>
+                          setState(() => _tab = _ConstellationTab.starMap),
+                    ),
+                    const SizedBox(width: 8),
+                    _TabChip(
                       key: const Key('tab-kept-clouds'),
                       label: 'Kept Clouds',
                       selected: _tab == _ConstellationTab.keptClouds,
@@ -141,32 +150,44 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
                 ),
               ),
               Expanded(
-                child: _tab == _ConstellationTab.discoveries
-                    ? discoveriesAsync.when(
-                        loading: () => const _ConstellationLoading(),
-                        error: (error, stack) => _ConstellationError(
-                          onRetry: () =>
-                              ref.invalidate(savedDiscoveriesProvider),
-                        ),
-                        data: (items) => items.isEmpty
-                            ? const _EmptyConstellation()
-                            : _DiscoveryCollection(
-                                items: items,
-                                onSelect: _openDetail,
-                              ),
-                      )
-                    : atomsAsync.when(
-                        loading: () => const _ConstellationLoading(),
-                        error: (error, stack) => _ConstellationError(
-                          onRetry: () => ref.invalidate(savedAtomsProvider),
-                        ),
-                        data: (atoms) => atoms.isEmpty
-                            ? const _EmptyKeptClouds()
-                            : _KeptAtomsList(
-                                atoms: atoms,
-                                onRemove: _removeKeptAtom,
-                              ),
-                      ),
+                child: switch (_tab) {
+                  _ConstellationTab.discoveries => discoveriesAsync.when(
+                    loading: () => const _ConstellationLoading(),
+                    error: (error, stack) => _ConstellationError(
+                      onRetry: () => ref.invalidate(savedDiscoveriesProvider),
+                    ),
+                    data: (items) => items.isEmpty
+                        ? const _EmptyConstellation()
+                        : _DiscoveryCollection(
+                            items: items,
+                            onSelect: _openDetail,
+                          ),
+                  ),
+                  _ConstellationTab.starMap => discoveriesAsync.when(
+                    loading: () => const _ConstellationLoading(),
+                    error: (error, stack) => _ConstellationError(
+                      onRetry: () => ref.invalidate(savedDiscoveriesProvider),
+                    ),
+                    data: (items) => items.isEmpty
+                        ? const _EmptyConstellation()
+                        : ConstellationMapView(
+                            discoveries: items,
+                            onSelect: _openDetail,
+                          ),
+                  ),
+                  _ConstellationTab.keptClouds => atomsAsync.when(
+                    loading: () => const _ConstellationLoading(),
+                    error: (error, stack) => _ConstellationError(
+                      onRetry: () => ref.invalidate(savedAtomsProvider),
+                    ),
+                    data: (atoms) => atoms.isEmpty
+                        ? const _EmptyKeptClouds()
+                        : _KeptAtomsList(
+                            atoms: atoms,
+                            onRemove: _removeKeptAtom,
+                          ),
+                  ),
+                },
               ),
             ],
           ),

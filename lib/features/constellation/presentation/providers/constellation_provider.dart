@@ -29,3 +29,9 @@ final discoveryLineageProvider = FutureProvider.autoDispose
       final repo = ref.watch(constellationRepositoryProvider);
       return repo.getLineageChain(discoveryId);
     });
+
+final discoveryFamilyProvider = FutureProvider.autoDispose
+    .family<List<Discovery>, String>((ref, discoveryId) {
+      final repo = ref.watch(constellationRepositoryProvider);
+      return repo.getLineageFamily(discoveryId);
+    });

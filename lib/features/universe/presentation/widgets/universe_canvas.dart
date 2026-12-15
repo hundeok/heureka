@@ -13,6 +13,7 @@ import '../../../constellation/presentation/providers/constellation_provider.dar
 import '../../../discovery/presentation/widgets/discovery_sheet.dart';
 import '../../domain/entities/discovery.dart';
 import '../../domain/entities/universe_pack.dart';
+import '../../domain/services/taste_profile_tracker.dart';
 import '../debug/interaction_profile_probe.dart';
 import '../painters/universe_painter.dart';
 import '../providers/universe_provider.dart';
@@ -80,6 +81,17 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       final sound = await prefs.isSoundEnabled();
       final savedPackId = await prefs.getActivePackId();
       final savedEventIds = await prefs.getActiveEventIds();
+      final savedTasteJson = await prefs.getTasteSnapshotJson();
+      final tasteSnapshot = TasteSnapshot.fromJsonString(savedTasteJson);
+      if (mounted &&
+          (tasteSnapshot.signalCount > 0 ||
+              tasteSnapshot.activeMood != SkyMood.open)) {
+        ref.read(tasteTrackerProvider).hydrateFrom(tasteSnapshot);
+        ref
+            .read(activeMoodProvider.notifier)
+            .selectMood(tasteSnapshot.activeMood);
+        ref.read(tasteRevisionProvider.notifier).bump();
+      }
       ref
           .read(feedbackServiceProvider)
           .configure(hapticsEnabled: haptics, soundEnabled: sound);
@@ -461,6 +473,19 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(tasteRevisionProvider, (_, _) {
+      final snapshotJson = ref
+          .read(tasteTrackerProvider)
+          .toSnapshot()
+          .toJsonString();
+      unawaited(
+        ref
+            .read(appPreferencesRepositoryProvider)
+            .saveTasteSnapshotJson(snapshotJson)
+            .catchError((_) {}),
+      );
+    });
+
     ref.listen(universeSessionProvider, (previous, next) {
       if (previous?.sessionSeed != next.sessionSeed && _currentPack != null) {
         _spawnInitialAtoms(_currentPack!, _simulation.screenSize);

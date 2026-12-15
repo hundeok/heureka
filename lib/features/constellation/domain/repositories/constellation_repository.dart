@@ -8,6 +8,7 @@ abstract class ConstellationRepository {
   Future<Discovery?> getDiscoveryById(String discoveryId);
   Future<void> deleteDiscovery(String discoveryId);
   Future<List<DiscoveryLineage>> getLineageChain(String discoveryId);
+  Future<List<Discovery>> getLineageFamily(String discoveryId);
 
   Future<void> saveAtom(IdeaAtom atom);
   Future<List<IdeaAtom>> getSavedAtoms();

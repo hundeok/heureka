@@ -27,14 +27,21 @@ class ConstellationDetailSheet extends ConsumerStatefulWidget {
 
 class _ConstellationDetailSheetState
     extends ConsumerState<ConstellationDetailSheet> {
+  late Discovery _current;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _current = widget.discovery;
+  }
 
   Future<void> _delete() async {
     if (_busy) return;
     setState(() => _busy = true);
     await ref
         .read(constellationRepositoryProvider)
-        .deleteDiscovery(widget.discovery.id);
+        .deleteDiscovery(_current.id);
     ref.invalidate(savedDiscoveriesProvider);
     if (!mounted) return;
     ref.read(feedbackServiceProvider).grabCloud();
@@ -45,12 +52,17 @@ class _ConstellationDetailSheetState
   Future<void> _mutateAndSave(DiscoveryMutation mutation) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final child = widget.discovery.deriveMutation(mutation);
+    final child = _current.deriveMutation(mutation);
     await ref.read(constellationRepositoryProvider).saveDiscovery(child);
     ref.invalidate(savedDiscoveriesProvider);
+    ref.invalidate(discoveryFamilyProvider(_current.id));
+    ref.invalidate(discoveryFamilyProvider(child.id));
     if (!mounted) return;
     ref.read(feedbackServiceProvider).mutateIdea();
-    Navigator.of(context).pop();
+    setState(() {
+      _current = child;
+      _busy = false;
+    });
   }
 
   String _originLabel(DiscoveryOriginType origin) {
@@ -63,11 +75,12 @@ class _ConstellationDetailSheetState
 
   @override
   Widget build(BuildContext context) {
-    final discovery = widget.discovery;
+    final discovery = _current;
     final screen = MediaQuery.sizeOf(context);
     final wide = screen.width >= 700;
     final repo = ref.read(universeRepositoryProvider);
     final lineageAsync = ref.watch(discoveryLineageProvider(discovery.id));
+    final familyAsync = ref.watch(discoveryFamilyProvider(discovery.id));
     final ingredientLabels = discovery.atomIds
         .map((id) => repo.atomById(id)?.label ?? id.replaceAll('_', ' '))
         .toList(growable: false);
@@ -223,6 +236,12 @@ class _ConstellationDetailSheetState
                             discovery: discovery,
                             chain: chain,
                             ingredientLabels: ingredientLabels,
+                            family: familyAsync.asData?.value ?? const [],
+                            onSelectNode: (selected) {
+                              if (selected.id == _current.id) return;
+                              ref.read(feedbackServiceProvider).tapCloud();
+                              setState(() => _current = selected);
+                            },
                           ),
                         ),
                         if (discovery.mutations.isNotEmpty) ...[
@@ -323,11 +342,15 @@ class _LineageTimeline extends StatelessWidget {
     required this.discovery,
     required this.chain,
     required this.ingredientLabels,
+    required this.family,
+    required this.onSelectNode,
   });
 
   final Discovery discovery;
   final List<DiscoveryLineage> chain;
   final List<String> ingredientLabels;
+  final List<Discovery> family;
+  final ValueChanged<Discovery> onSelectNode;
 
   @override
   Widget build(BuildContext context) {
@@ -378,6 +401,51 @@ class _LineageTimeline extends StatelessWidget {
               ],
             ),
             if (index < steps.length - 1) const SizedBox(height: 8),
+          ],
+          if (family.length > 1) ...[
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: HeurekaTokens.line),
+            const SizedBox(height: 10),
+            const Text(
+              'SAVED BRANCHES IN THIS TREE',
+              style: TextStyle(
+                color: HeurekaTokens.inkFaint,
+                fontSize: 10,
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: family
+                  .map((member) {
+                    final active = member.id == discovery.id;
+                    final gen = member.lineage?.generation ?? 1;
+                    return ChoiceChip(
+                      key: Key('dna-branch-${member.id}'),
+                      label: Text(
+                        'Gen $gen · ${member.title}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: active ? Colors.white : HeurekaTokens.ink,
+                          fontWeight: active
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      selected: active,
+                      selectedColor: HeurekaTokens.ink,
+                      backgroundColor: Colors.white,
+                      side: BorderSide(
+                        color: active ? HeurekaTokens.ink : HeurekaTokens.line,
+                      ),
+                      onSelected: (_) => onSelectNode(member),
+                    );
+                  })
+                  .toList(growable: false),
+            ),
           ],
         ],
       ),

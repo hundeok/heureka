@@ -115,7 +115,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text(evolved.title), findsNothing);
 
-    // Check Kept Clouds tab renders cleanly
+    // Check Star Map and Kept Clouds tabs render cleanly
+    await tester.tap(find.byKey(const Key('tab-star-map')));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('tab-kept-clouds')));
     await tester.pump(const Duration(milliseconds: 300));
 
