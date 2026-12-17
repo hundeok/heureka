@@ -2,6 +2,7 @@ import {
   generateAtomEmbedding,
   toPgVectorLiteral,
 } from "../_shared/embedding.ts";
+import { generateGeminiJson } from "../_shared/gemini.ts";
 import { corsHeaders, jsonError } from "../_shared/http.ts";
 import { createPublicClient, createServiceClient } from "../_shared/supabase.ts";
 
@@ -41,6 +42,17 @@ const VALID_CATEGORIES = new Set([
   "medium",
   "businessModel",
   "constraint",
+]);
+
+const VALID_RELATIONS = new Set([
+  "related",
+  "enables",
+  "contrasts",
+  "resembles",
+  "solves",
+  "amplifies",
+  "transforms",
+  "reflects",
 ]);
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -89,11 +101,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Optional Stage 2 AI distillation boost: only runs if GEMINI_API_KEY is
     // configured in Supabase Edge Function secrets AND pgvector catalog returned
     // fewer fresh atoms than requested.
-    const geminiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
-    if (selected.length < limit && geminiKey && body.sourceLabel) {
+    if (selected.length < limit && Deno.env.get("GEMINI_API_KEY")?.trim() && body.sourceLabel) {
       const remaining = limit - selected.length;
-      const generated = await distillAndPersistFreshAtoms({
-        geminiKey,
+      const generated = await distillFreshAtoms({
         sourceAtomId,
         sourceLabel: body.sourceLabel,
         sourceCategory: body.sourceCategory ?? "concept",
@@ -141,8 +151,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 });
 
-async function distillAndPersistFreshAtoms(params: {
-  geminiKey: string;
+async function distillFreshAtoms(params: {
   sourceAtomId: string;
   sourceLabel: string;
   sourceCategory: string;
@@ -151,45 +160,32 @@ async function distillAndPersistFreshAtoms(params: {
 }): Promise<ExpandedRow[]> {
   try {
     const prompt = [
-      `Generate ${params.limit} crisp, evocative 1-to-3-word Idea Atoms conceptually adjacent to "${params.sourceLabel}" (${params.sourceCategory}) for a creativity game.`,
+      `Generate ${params.limit} crisp, evocative 1-to-3-word Idea Atoms conceptually adjacent to "${params.sourceLabel}" (${params.sourceCategory}) for a quiet creativity game called HEUREKA.`,
+      `Keep labels poetic, concrete, timeless, and combinable (no proper nouns or news dates).`,
       `Return strict JSON array: [{"label": "...", "summary": "1 concise sentence", "category": "concept|desire|problem|mechanism|technology|worldview|emotion|visualMotif|medium|businessModel|constraint", "rarity": "common|rare", "sourceName": "domain/field", "tags": ["tag1","tag2"], "novelty": 0.65, "relationType": "enables|amplifies|contrasts|resembles|reflects|transforms"}].`,
     ].join(" ");
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(params.geminiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" },
-        }),
-      },
-    );
-    if (!res.ok) return [];
-
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return [];
-    const parsed = JSON.parse(rawText) as Array<Record<string, unknown>>;
-    if (!Array.isArray(parsed)) return [];
+    const gemini = await generateGeminiJson<Array<Record<string, unknown>>>({
+      prompt,
+      temperature: 0.75,
+      timeoutMs: 18_000,
+    });
+    if (!gemini || !Array.isArray(gemini.data)) return [];
 
     const serviceClient = createServiceClient();
     const created: ExpandedRow[] = [];
 
-    for (const item of parsed.slice(0, params.limit)) {
-      const label = String(item.label ?? "").trim();
-      const summary = String(item.summary ?? "").trim();
+    for (const item of gemini.data.slice(0, params.limit)) {
+      const label = String(item.label ?? "").trim().slice(0, 36);
+      const summary = String(item.summary ?? "").trim().slice(0, 160);
       const category = String(item.category ?? "concept").trim();
       if (!label || !summary || !VALID_CATEGORIES.has(category)) continue;
 
       const slug = `live_${label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`;
-      if (!slug || params.excludeIds.has(slug)) continue;
+      if (!slug || slug === "live_" || params.excludeIds.has(slug)) continue;
 
       const tags = Array.isArray(item.tags)
-        ? item.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 4)
+        ? item.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean).slice(0, 4)
         : ["living_world"];
       const embedding = await generateAtomEmbedding({
         label,
@@ -209,8 +205,9 @@ async function distillAndPersistFreshAtoms(params: {
 
       const novelty = Math.min(0.95, Math.max(0.2, Number(item.novelty ?? 0.65)));
       const rarity = item.rarity === "rare" ? "rare" : "common";
-      const sourceName = String(item.sourceName ?? "Living Refinery").trim();
-      const relationType = String(item.relationType ?? "enables").trim();
+      const sourceName = String(item.sourceName ?? "Living Refinery").trim() || "Living Refinery";
+      const rawRelation = String(item.relationType ?? "enables").trim();
+      const relationType = VALID_RELATIONS.has(rawRelation) ? rawRelation : "enables";
 
       created.push({
         id: slug,

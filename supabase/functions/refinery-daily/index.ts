@@ -2,6 +2,7 @@ import {
   generateAtomEmbedding,
   toPgVectorLiteral,
 } from "../_shared/embedding.ts";
+import { generateGeminiJson } from "../_shared/gemini.ts";
 import { corsHeaders, jsonError } from "../_shared/http.ts";
 import { createServiceClient } from "../_shared/supabase.ts";
 
@@ -11,6 +12,62 @@ interface CandidateRow {
   raw_title: string;
   raw_excerpt: string;
   source_url: string;
+}
+
+interface RawFeedItem {
+  source_channel: string;
+  raw_title: string;
+  raw_excerpt: string;
+  source_url: string;
+}
+
+interface DistilledAtom {
+  candidateId: number;
+  id: string;
+  label: string;
+  summary: string;
+  category: string;
+  rarity: string;
+  sourceName: string;
+  sourceUrl: string;
+  tags: string[];
+  novelty: number;
+}
+
+interface DistilledDiscovery {
+  atomAIndex: number;
+  atomBIndex: number;
+  title: string;
+  pitch: string;
+  whyItWorks: string;
+  tags: string[];
+  possibleForms: string[];
+  noveltyScore: number;
+  feasibilityScore: number;
+}
+
+interface GeminiBatchPayload {
+  atoms?: Array<{
+    candidateIndex?: number;
+    label?: string;
+    summary?: string;
+    category?: string;
+    rarity?: string;
+    tags?: string[];
+    novelty?: number;
+    sourceName?: string;
+  }>;
+  discoveries?: Array<{
+    atomAIndex?: number;
+    atomBIndex?: number;
+    title?: string;
+    pitch?: string;
+    whyItWorks?: string;
+    tags?: string[];
+    possibleForms?: string[];
+    noveltyScore?: number;
+    feasibilityScore?: number;
+  }>;
 }
 
 const VALID_CATEGORIES = new Set([
@@ -27,14 +84,19 @@ const VALID_CATEGORIES = new Set([
   "constraint",
 ]);
 
+const VALID_RARITIES = new Set(["common", "rare", "legendary"]);
+
 /**
- * 4-Stage Atom Refinery (Scheduled Daily Delta Pack Job):
- *   Stage 1: Ingest queued candidates from `public.refinery_candidates`
- *   Stage 2: Distill into crisp 1–3 word Idea Atoms (Gemini when secret is set,
- *            or deterministic editorial distiller fallback)
- *   Stage 3: pgvector cosine deduplication (>= 0.88 rejected) & quality gate
- *   Stage 4: Emit & publish versioned daily delta pack (`pack_daily_YYYYMMDD`)
- *            ready for ETag manifest sync by all Flutter clients.
+ * 4-Stage Automated Atom Refinery (Daily Living World Pipeline):
+ *   Stage 0: Auto-ingest fresh zero-auth public cultural/science/tech signals
+ *            (Hacker News, Wikipedia Featured, arXiv) when queue < 8
+ *   Stage 1: Fetch queued candidates from `public.refinery_candidates`
+ *   Stage 2: Single-call Gemini batch distillation (`gemini-3.5-flash-lite`)
+ *            into timeless 1–3 word Idea Atoms + curated cross-atom Discoveries
+ *            (falls back deterministically if API is unavailable)
+ *   Stage 3: `gemini-embedding-001` (768-d) + pgvector cosine dedup (>= 0.88)
+ *   Stage 4: Emit & publish `pack_daily_YYYYMMDD` + active `dailyDrop` World
+ *            Event + internal ring edges + semantic bridges into `pack_core_v2`
  */
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
@@ -45,13 +107,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const expectedSecret = Deno.env.get("REFINERY_CRON_SECRET")?.trim();
-  const providedSecret = req.headers.get("x-refinery-secret")?.trim();
-  if (expectedSecret && providedSecret !== expectedSecret) {
+  const providedSecret = req.headers.get("x-refinery-secret")?.trim() ?? "";
+  if (!expectedSecret) {
+    return jsonError(503, "Refinery secret is not configured.");
+  }
+  if (!timingSafeEqual(providedSecret, expectedSecret)) {
     return jsonError(401, "Unauthorized refinery trigger.");
   }
 
   const supabase = createServiceClient();
-  const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const now = new Date();
+  const isoDate = now.toISOString().slice(0, 10);
+  const today = isoDate.replace(/-/g, "");
   const runKey = `daily_${today}_${crypto.randomUUID().slice(0, 8)}`;
 
   const { data: runRow, error: runErr } = await supabase
@@ -64,13 +131,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   try {
-    // Stage 1: Fetch queued raw candidates
+    // Stage 0: Check existing queue & auto-ingest public signals if needed
+    const { count: initialQueuedCount } = await supabase
+      .from("refinery_candidates")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "queued");
+
+    let autoIngested = 0;
+    if ((initialQueuedCount ?? 0) < 8) {
+      autoIngested = await autoIngestPublicSignals(supabase, isoDate);
+    }
+
+    // Stage 1: Fetch up to 10 queued raw candidates
     const { data: queued, error: queueErr } = await supabase
       .from("refinery_candidates")
       .select("id, source_channel, raw_title, raw_excerpt, source_url")
       .eq("status", "queued")
       .order("created_at", { ascending: true })
-      .limit(12);
+      .limit(10);
     if (queueErr) throw queueErr;
 
     const candidates = (queued ?? []) as CandidateRow[];
@@ -79,12 +157,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .from("refinery_runs")
         .update({
           status: "completed",
-          notes: "No queued candidates to refine.",
+          notes: "No queued candidates available even after public feed ingest.",
           completed_at: new Date().toISOString(),
         })
         .eq("id", runRow.id);
       return new Response(
-        JSON.stringify({ runKey, status: "completed", publishedAtoms: 0 }),
+        JSON.stringify({
+          runKey,
+          status: "completed",
+          autoIngested,
+          publishedAtoms: 0,
+        }),
         {
           status: 200,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -92,26 +175,34 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    // Stage 2: Batch distill all queued candidates in ONE Gemini call
+    const batchResult = await distillBatchWithGemini(candidates);
+    const modelUsed = batchResult.modelUsed;
+    const distilledByIndex = new Map<number, DistilledAtom>();
+    for (let i = 0; i < candidates.length; i++) {
+      const fromGemini = batchResult.atomsByIndex.get(i);
+      distilledByIndex.set(
+        i,
+        fromGemini ?? distillDeterministically(candidates[i]),
+      );
+    }
+
     const packId = `pack_daily_${today}`;
     let dedupRejected = 0;
-    const acceptedAtoms: Array<{
-      candidateId: number;
-      id: string;
-      label: string;
-      summary: string;
-      category: string;
-      rarity: string;
-      sourceName: string;
-      sourceUrl: string;
-      tags: string[];
-      novelty: number;
-      embeddingLiteral: string;
-    }> = [];
+    const acceptedAtoms: Array<
+      DistilledAtom & {
+        candidateIndex: number;
+        embeddingLiteral: string;
+        bridgeTargetId: string | null;
+      }
+    > = [];
+    const seenSlugs = new Set<string>();
 
-    for (const candidate of candidates) {
-      // Stage 2: Distill candidate to compact IdeaAtom
-      const distilled = distillDeterministically(candidate);
-      if (!VALID_CATEGORIES.has(distilled.category)) {
+    // Stage 3: Embed with gemini-embedding-001 (768d) & pgvector cosine dedup
+    for (let i = 0; i < candidates.length; i++) {
+      const candidate = candidates[i];
+      const distilled = distilledByIndex.get(i);
+      if (!distilled || !VALID_CATEGORIES.has(distilled.category)) {
         await supabase
           .from("refinery_candidates")
           .update({
@@ -123,7 +214,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
         continue;
       }
 
-      // Stage 3: Embed & pgvector cosine deduplication (>= 0.88 rejected)
+      if (seenSlugs.has(distilled.id)) {
+        dedupRejected++;
+        await supabase
+          .from("refinery_candidates")
+          .update({
+            status: "duplicate",
+            rejection_reason: `batch_duplicate:${distilled.id}`,
+            processed_at: new Date().toISOString(),
+          })
+          .eq("id", candidate.id);
+        continue;
+      }
+
       const embedding = await generateAtomEmbedding({
         label: distilled.label,
         summary: distilled.summary,
@@ -153,31 +256,51 @@ Deno.serve(async (req: Request): Promise<Response> => {
         continue;
       }
 
+      // Find closest existing semantic cousin (0.40..0.87) for cross-pack graph bridge
+      const { data: cousins } = await supabase.rpc("match_similar_atoms", {
+        p_query_embedding: embeddingLiteral,
+        p_match_threshold: 0.40,
+        p_match_count: 1,
+        p_exclude_ids: [distilled.id],
+      });
+      const bridgeTargetId =
+        Array.isArray(cousins) && cousins.length > 0
+          ? String(cousins[0].id)
+          : null;
+
+      seenSlugs.add(distilled.id);
       acceptedAtoms.push({
-        candidateId: candidate.id,
         ...distilled,
+        candidateIndex: i,
         embeddingLiteral,
+        bridgeTargetId,
       });
     }
 
-    // Stage 4: Emit & publish daily Delta Pack when >= 2 vetted atoms pass gate
+    // Stage 4: Emit & publish daily Delta Pack + Daily Drop World Event
     let emittedPackId: string | null = null;
+    let emittedEventId: string | null = null;
+    let publishedDiscoveries = 0;
+
     if (acceptedAtoms.length >= 2) {
       emittedPackId = packId;
+      emittedEventId = `event_daily_${today}`;
+      const etag = `W/"daily-${today}-${acceptedAtoms.length}-${now.getTime().toString(36)}"`;
+
       await supabase.from("packs").upsert({
         id: packId,
-        name: `Daily Signal · ${today}`,
+        name: `Daily Signal · ${isoDate}`,
         description:
-          "Freshly distilled cross-domain thoughts from the Living World refinery.",
+          "Freshly distilled cross-domain ideas from today's science, culture, and invention currents.",
         version: `1.0.${today}`,
         schema_version: 2,
         kind: "daily",
         target_base_pack_id: "pack_core_v2",
         is_published: true,
         is_default: false,
-        etag: `W/"daily-${today}-${acceptedAtoms.length}"`,
-        published_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        etag,
+        published_at: now.toISOString(),
+        updated_at: now.toISOString(),
       });
 
       for (const atom of acceptedAtoms) {
@@ -199,30 +322,107 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .from("refinery_candidates")
           .update({
             status: "published",
-            distilled_atom: atom,
+            distilled_atom: {
+              id: atom.id,
+              label: atom.label,
+              summary: atom.summary,
+              category: atom.category,
+              rarity: atom.rarity,
+              tags: atom.tags,
+              novelty: atom.novelty,
+              modelUsed,
+            },
             embedding: atom.embeddingLiteral,
-            processed_at: new Date().toISOString(),
+            processed_at: now.toISOString(),
           })
           .eq("id", atom.candidateId);
       }
 
-      // Connect each accepted daily atom into a cohesive traversable ring
+      // Connect accepted daily atoms in a rich traversable ring + chord
       for (let i = 0; i < acceptedAtoms.length; i++) {
         const current = acceptedAtoms[i];
         const next = acceptedAtoms[(i + 1) % acceptedAtoms.length];
-        if (current.id === next.id) continue;
-        const { error: edgeErr } = await supabase.from("atom_edges").insert({
-          pack_id: packId,
-          source_atom_id: current.id,
-          target_atom_id: next.id,
-          type: "enables",
-          directionality: "bidirectional",
-          weight: 0.78,
-        });
-        if (edgeErr && edgeErr.code !== "23505") {
-          throw edgeErr;
+        if (current.id !== next.id) {
+          const { error: edgeErr } = await supabase.from("atom_edges").insert({
+            pack_id: packId,
+            source_atom_id: current.id,
+            target_atom_id: next.id,
+            type: i % 2 === 0 ? "enables" : "amplifies",
+            directionality: "bidirectional",
+            weight: 0.78,
+          });
+          if (edgeErr && edgeErr.code !== "23505") throw edgeErr;
+        }
+
+        // Cross-pack semantic bridge into existing catalog (powers v1-expand)
+        if (current.bridgeTargetId && current.bridgeTargetId !== current.id) {
+          const { error: bridgeErr } = await supabase.from("atom_edges").insert({
+            pack_id: packId,
+            source_atom_id: current.id,
+            target_atom_id: current.bridgeTargetId,
+            type: "resembles",
+            directionality: "bidirectional",
+            weight: 0.74,
+          });
+          if (bridgeErr && bridgeErr.code !== "23505") {
+            // Ignore FK/duplicate errors silently so bridge never aborts pack publish.
+          }
         }
       }
+
+      // Publish Gemini-curated cross-atom discoveries for today's pack
+      const acceptedByCandidateIdx = new Map(
+        acceptedAtoms.map((a) => [a.candidateIndex, a]),
+      );
+      for (let dIdx = 0; dIdx < batchResult.discoveries.length; dIdx++) {
+        const disc = batchResult.discoveries[dIdx];
+        const atomA = acceptedByCandidateIdx.get(disc.atomAIndex);
+        const atomB = acceptedByCandidateIdx.get(disc.atomBIndex);
+        if (!atomA || !atomB || atomA.id === atomB.id) continue;
+
+        const [firstId, secondId] =
+          atomA.id.localeCompare(atomB.id) < 0
+            ? [atomA.id, atomB.id]
+            : [atomB.id, atomA.id];
+        const discoveryId = `disc_${today}_${dIdx + 1}_${firstId.slice(0, 12)}`;
+
+        const { error: discErr } = await supabase.from("discoveries").upsert({
+          id: discoveryId,
+          pack_id: packId,
+          atom_a_id: firstId,
+          atom_b_id: secondId,
+          title: disc.title,
+          pitch: disc.pitch,
+          why_it_works: disc.whyItWorks,
+          tags: disc.tags,
+          possible_forms: disc.possibleForms,
+          novelty_score: disc.noveltyScore,
+          feasibility_score: disc.feasibilityScore,
+          origin_type: "curated",
+          mutations: [],
+        });
+        if (!discErr) publishedDiscoveries++;
+      }
+
+      // Surface today's Daily Drop as an active World Event (keeps latest 3 days active)
+      const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const staleCutoff = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+      await supabase
+        .from("world_events")
+        .update({ is_active: false })
+        .eq("kind", "dailyDrop")
+        .lt("starts_at", staleCutoff.toISOString());
+
+      await supabase.from("world_events").upsert({
+        id: emittedEventId,
+        title: `Daily Signal · ${isoDate}`,
+        subtitle: `${acceptedAtoms.length} freshly distilled ideas from science, design, and culture.`,
+        pack_id: packId,
+        kind: "dailyDrop",
+        starts_at: now.toISOString(),
+        ends_at: expiresAt.toISOString(),
+        is_active: true,
+      });
     }
 
     await supabase
@@ -233,6 +433,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         dedup_rejected_count: dedupRejected,
         published_atom_count: acceptedAtoms.length,
         emitted_pack_id: emittedPackId,
+        notes: `model=${modelUsed}; autoIngested=${autoIngested}; discoveries=${publishedDiscoveries}`,
         completed_at: new Date().toISOString(),
       })
       .eq("id", runRow.id);
@@ -241,10 +442,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       JSON.stringify({
         runKey,
         status: "completed",
+        modelUsed,
+        autoIngested,
         ingested: candidates.length,
         dedupRejected,
         publishedAtoms: acceptedAtoms.length,
+        publishedDiscoveries,
         emittedPackId,
+        emittedEventId,
       }),
       {
         status: 200,
@@ -267,7 +472,336 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 });
 
-function distillDeterministically(candidate: CandidateRow) {
+// ─────────────────────────────────────────────────────────────────────────────
+// Stage 0: Zero-Auth Public Signal Harvesters (HN + Wikipedia + arXiv)
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function autoIngestPublicSignals(
+  supabase: ReturnType<typeof createServiceClient>,
+  isoDate: string,
+): Promise<number> {
+  const [hnItems, wikiItems, arxivItems] = await Promise.all([
+    fetchHackerNewsSignals(4),
+    fetchWikipediaSignals(isoDate, 4),
+    fetchArxivSignals(4),
+  ]);
+
+  const combined: RawFeedItem[] = [...hnItems, ...wikiItems, ...arxivItems];
+  if (combined.length === 0) return 0;
+
+  // Deduplicate against recent candidate URLs/titles
+  const { data: recentRows } = await supabase
+    .from("refinery_candidates")
+    .select("source_url, raw_title")
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  const seenUrls = new Set<string>();
+  const seenTitles = new Set<string>();
+  for (const row of recentRows ?? []) {
+    if (row.source_url) seenUrls.add(String(row.source_url));
+    if (row.raw_title) seenTitles.add(String(row.raw_title).toLowerCase());
+  }
+
+  const freshRows: RawFeedItem[] = [];
+  for (const item of combined) {
+    const titleKey = item.raw_title.trim().toLowerCase();
+    if (!titleKey || seenTitles.has(titleKey)) continue;
+    if (item.source_url && seenUrls.has(item.source_url)) continue;
+    seenTitles.add(titleKey);
+    if (item.source_url) seenUrls.add(item.source_url);
+    freshRows.push(item);
+  }
+
+  if (freshRows.length === 0) return 0;
+
+  const { error } = await supabase.from("refinery_candidates").insert(
+    freshRows.map((item) => ({
+      source_channel: item.source_channel,
+      raw_title: item.raw_title,
+      raw_excerpt: item.raw_excerpt,
+      source_url: item.source_url,
+      status: "queued",
+    })),
+  );
+  if (error) return 0;
+  return freshRows.length;
+}
+
+async function fetchWithTimeout(url: string, timeoutMs = 8_000, headers?: HeadersInit): Promise<Response | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "HEUREKA-Living-Refinery/1.0 (+https://github.com/hundeok/heureka)",
+        ...headers,
+      },
+      signal: controller.signal,
+    });
+    return res.ok ? res : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchHackerNewsSignals(limit: number): Promise<RawFeedItem[]> {
+  const topRes = await fetchWithTimeout(
+    "https://hacker-news.firebaseio.com/v0/topstories.json",
+  );
+  if (!topRes) return [];
+  const ids = (await topRes.json()) as number[];
+  if (!Array.isArray(ids)) return [];
+
+  const sampleIds = ids.slice(0, limit * 2);
+  const stories = await Promise.all(
+    sampleIds.map(async (id) => {
+      const res = await fetchWithTimeout(
+        `https://hacker-news.firebaseio.com/v0/item/${id}.json`,
+        5_000,
+      );
+      if (!res) return null;
+      return (await res.json()) as {
+        title?: string;
+        url?: string;
+        text?: string;
+        type?: string;
+      };
+    }),
+  );
+
+  const items: RawFeedItem[] = [];
+  for (const s of stories) {
+    if (!s || s.type !== "story" || !s.title) continue;
+    const title = s.title.trim();
+    if (title.length < 12) continue;
+    items.push({
+      source_channel: "Hacker News",
+      raw_title: title.slice(0, 180),
+      raw_excerpt: stripHtml(s.text ?? title).slice(0, 320),
+      source_url: s.url ?? "",
+    });
+    if (items.length >= limit) break;
+  }
+  return items;
+}
+
+async function fetchWikipediaSignals(
+  isoDate: string,
+  limit: number,
+): Promise<RawFeedItem[]> {
+  const [yyyy, mm, dd] = isoDate.split("-");
+  const res = await fetchWithTimeout(
+    `https://en.wikipedia.org/api/rest_v1/feed/featured/${yyyy}/${mm}/${dd}`,
+  );
+  if (!res) return [];
+  const data = (await res.json()) as {
+    tfa?: {
+      titles?: { normalized?: string };
+      extract?: string;
+      content_urls?: { desktop?: { page?: string } };
+    };
+    mostread?: {
+      articles?: Array<{
+        titles?: { normalized?: string };
+        description?: string;
+        extract?: string;
+        content_urls?: { desktop?: { page?: string } };
+      }>;
+    };
+  };
+
+  const items: RawFeedItem[] = [];
+  if (data.tfa?.titles?.normalized && data.tfa.extract) {
+    items.push({
+      source_channel: "Wikipedia Featured",
+      raw_title: data.tfa.titles.normalized.slice(0, 180),
+      raw_excerpt: data.tfa.extract.slice(0, 320),
+      source_url: data.tfa.content_urls?.desktop?.page ?? "",
+    });
+  }
+
+  for (const art of data.mostread?.articles ?? []) {
+    const title = art.titles?.normalized?.trim() ?? "";
+    const excerpt = (art.extract ?? art.description ?? "").trim();
+    if (!title || !excerpt || title.includes(":") || title.startsWith("Main Page")) {
+      continue;
+    }
+    items.push({
+      source_channel: "Wikipedia Culture",
+      raw_title: title.slice(0, 180),
+      raw_excerpt: excerpt.slice(0, 320),
+      source_url: art.content_urls?.desktop?.page ?? "",
+    });
+    if (items.length >= limit) break;
+  }
+  return items;
+}
+
+async function fetchArxivSignals(limit: number): Promise<RawFeedItem[]> {
+  const res = await fetchWithTimeout(
+    `https://export.arxiv.org/api/query?search_query=cat:cs.HC+OR+cat:cs.AI+OR+cat:physics.pop-ph&sortBy=submittedDate&sortOrder=descending&max_results=${limit + 2}`,
+    10_000,
+  );
+  if (!res) return [];
+  const xml = await res.text();
+  const entries = xml.split("<entry>").slice(1);
+  const items: RawFeedItem[] = [];
+
+  for (const entry of entries) {
+    const titleMatch = entry.match(/<title>([\s\S]*?)<\/title>/i);
+    const summaryMatch = entry.match(/<summary>([\s\S]*?)<\/summary>/i);
+    const idMatch = entry.match(/<id>([\s\S]*?)<\/id>/i);
+    if (!titleMatch || !summaryMatch) continue;
+
+    const title = titleMatch[1].replace(/\s+/g, " ").trim();
+    const excerpt = summaryMatch[1].replace(/\s+/g, " ").trim();
+    const url = idMatch ? idMatch[1].trim() : "";
+    if (!title || !excerpt) continue;
+
+    items.push({
+      source_channel: "arXiv Frontier",
+      raw_title: title.slice(0, 180),
+      raw_excerpt: excerpt.slice(0, 320),
+      source_url: url,
+    });
+    if (items.length >= limit) break;
+  }
+  return items;
+}
+
+function stripHtml(text: string): string {
+  return text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Stage 2: Single-Call Gemini Batch Distillation (1 API call / day!)
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
+  modelUsed: string;
+  atomsByIndex: Map<number, DistilledAtom>;
+  discoveries: DistilledDiscovery[];
+}> {
+  const atomsByIndex = new Map<number, DistilledAtom>();
+  const discoveries: DistilledDiscovery[] = [];
+
+  const numberedInputs = candidates
+    .map(
+      (c, i) =>
+        `[${i}] (${c.source_channel}) ${c.raw_title} — ${c.raw_excerpt.slice(0, 220)}`,
+    )
+    .join("\n");
+
+  const prompt = [
+    `You are the editorial distiller for HEUREKA, a serene sky-themed creativity game where players collide poetic 1-to-3-word Idea Atoms to spark original inventions, films, products, and artifacts.`,
+    `Distill EVERY numbered raw cultural/scientific signal below into a timeless, concrete, evocative 1-to-3-word English Idea Atom. Strip away breaking-news phrasing, dates, company names, and celebrity names—extract the underlying enduring concept, mechanism, desire, visual motif, or tension.`,
+    `Then invent 3 surprising cross-domain Discoveries by colliding pairs of these distilled atoms (use their candidateIndex values).`,
+    `Valid categories ONLY: concept, desire, problem, mechanism, technology, worldview, emotion, visualMotif, medium, businessModel, constraint.`,
+    `Valid rarities ONLY: common, rare, legendary (use legendary at most once).`,
+    `Return STRICT JSON object with this exact shape:`,
+    `{"atoms":[{"candidateIndex":0,"label":"1-3 Word Title Case","summary":"One crisp evocative sentence (<=130 chars).","category":"mechanism","rarity":"rare","sourceName":"Domain or Field","tags":["tag_one","tag_two"],"novelty":0.74}],"discoveries":[{"atomAIndex":0,"atomBIndex":1,"title":"Memorable Concept Name","pitch":"One vivid sentence describing the invention or artifact.","whyItWorks":"One sharp sentence explaining why the collision sparks magic.","tags":["tag1","tag2"],"possibleForms":["Mobile App","Interactive Installation"],"noveltyScore":0.82,"feasibilityScore":0.76}]}`,
+    `\nRaw signals:\n${numberedInputs}`,
+  ].join("\n");
+
+  const result = await generateGeminiJson<GeminiBatchPayload>({
+    prompt,
+    temperature: 0.7,
+    timeoutMs: 28_000,
+  });
+
+  if (!result) {
+    return { modelUsed: "deterministic-fallback", atomsByIndex, discoveries };
+  }
+
+  for (const item of result.data.atoms ?? []) {
+    const idx = Number(item.candidateIndex);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= candidates.length) continue;
+    const candidate = candidates[idx];
+
+    const label = String(item.label ?? "").trim().slice(0, 36);
+    const summary = String(item.summary ?? "").trim().slice(0, 150);
+    const category = String(item.category ?? "concept").trim();
+    const rawRarity = String(item.rarity ?? "rare").trim();
+    const rarity = VALID_RARITIES.has(rawRarity) ? rawRarity : "rare";
+    if (!label || !summary || !VALID_CATEGORIES.has(category)) continue;
+
+    const slug = `daily_${label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`;
+    if (!slug || slug === "daily_") continue;
+
+    const tags = Array.isArray(item.tags)
+      ? item.tags
+          .map((t) => String(t).trim().toLowerCase().replace(/\s+/g, "_"))
+          .filter(Boolean)
+          .slice(0, 4)
+      : ["daily_signal"];
+    if (!tags.includes("daily_drop")) tags.unshift("daily_drop");
+
+    const novelty = Math.min(0.96, Math.max(0.35, Number(item.novelty ?? 0.74)));
+    const sourceName =
+      String(item.sourceName ?? candidate.source_channel).trim() ||
+      candidate.source_channel;
+
+    atomsByIndex.set(idx, {
+      candidateId: candidate.id,
+      id: slug,
+      label,
+      summary,
+      category,
+      rarity,
+      sourceName,
+      sourceUrl: candidate.source_url,
+      tags: tags.slice(0, 4),
+      novelty,
+    });
+  }
+
+  for (const disc of (result.data.discoveries ?? []).slice(0, 4)) {
+    const aIdx = Number(disc.atomAIndex);
+    const bIdx = Number(disc.atomBIndex);
+    if (
+      !Number.isInteger(aIdx) ||
+      !Number.isInteger(bIdx) ||
+      aIdx === bIdx ||
+      !atomsByIndex.has(aIdx) ||
+      !atomsByIndex.has(bIdx)
+    ) {
+      continue;
+    }
+    const title = String(disc.title ?? "").trim().slice(0, 72);
+    const pitch = String(disc.pitch ?? "").trim().slice(0, 220);
+    const whyItWorks = String(disc.whyItWorks ?? "").trim().slice(0, 220);
+    if (!title || !pitch || !whyItWorks) continue;
+
+    const tags = Array.isArray(disc.tags)
+      ? disc.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean).slice(0, 4)
+      : ["daily_drop"];
+    const possibleForms = Array.isArray(disc.possibleForms)
+      ? disc.possibleForms.map((f) => String(f).trim()).filter(Boolean).slice(0, 4)
+      : ["Interactive Prototype", "Micro-App"];
+
+    discoveries.push({
+      atomAIndex: aIdx,
+      atomBIndex: bIdx,
+      title,
+      pitch,
+      whyItWorks,
+      tags,
+      possibleForms,
+      noveltyScore: Math.min(0.98, Math.max(0.35, Number(disc.noveltyScore ?? 0.8))),
+      feasibilityScore: Math.min(
+        0.98,
+        Math.max(0.35, Number(disc.feasibilityScore ?? 0.75)),
+      ),
+    });
+  }
+
+  return { modelUsed: result.model, atomsByIndex, discoveries };
+}
+
+function distillDeterministically(candidate: CandidateRow): DistilledAtom {
   const words = candidate.raw_title
     .replace(/[^a-zA-Z0-9\s-]/g, " ")
     .trim()
@@ -280,6 +814,7 @@ function distillDeterministically(candidate: CandidateRow) {
     `Distilled cultural signal exploring ${label.toLowerCase()}.`;
 
   return {
+    candidateId: candidate.id,
     id: slug,
     label,
     summary,
@@ -287,7 +822,22 @@ function distillDeterministically(candidate: CandidateRow) {
     rarity: "rare",
     sourceName: candidate.source_channel,
     sourceUrl: candidate.source_url,
-    tags: ["daily_drop", candidate.source_channel.toLowerCase().replace(/\s+/g, "_")],
+    tags: [
+      "daily_drop",
+      candidate.source_channel.toLowerCase().replace(/\s+/g, "_"),
+    ],
     novelty: 0.72,
   };
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const aBytes = encoder.encode(a);
+  const bBytes = encoder.encode(b);
+  if (aBytes.length !== bBytes.length) return false;
+  let diff = 0;
+  for (let i = 0; i < aBytes.length; i++) {
+    diff |= aBytes[i] ^ bBytes[i];
+  }
+  return diff === 0;
 }

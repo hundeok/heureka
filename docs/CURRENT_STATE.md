@@ -1,9 +1,9 @@
 # HEUREKA — Current State (Living Snapshot)
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
-> - **Last Updated**: 2026-12-15
-> - **Completed Pass**: **Pass 11 — Forge (`MAKE IT`) & AI Creation Gateway** ([Report](./PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)) — **Full Blueprint Stages 1–7 Complete**
-> - **Next Active Phase**: **Production Polish, TestFlight/Play Release & Optional Gemini AI Refinery Key Activation** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Last Updated**: 2026-12-17
+> - **Completed Pass**: **Pass 11 — Forge (`MAKE IT`) & AI Creation Gateway** ([Report](./PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)) + **Live Zero-Cost Automated Gemini Refinery** — **Full Blueprint Stages 1–7 Complete**
+> - **Next Active Phase**: **Production Polish & TestFlight / App Store Distribution** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
@@ -20,7 +20,7 @@ lib/
 ├── main.dart                                           # App entry, StartupProfileProbe, Stateful HeurekaApp owning GoRouter
 ├── app/
 │   ├── router/
-│   │   ├── app_router.dart                             # createAppRouter(): /universe, /constellation, /settings, /forge/:discoveryId (placeholder)
+│   │   ├── app_router.dart                             # createAppRouter(): /universe, /constellation, /settings, /forge/:discoveryId (ForgePage)
 │   │   └── app_routes.dart                             # Route path constants
 │   └── theme/
 │       └── universe_theme.dart                         # HeurekaTokens & UniverseThemeData.sky
@@ -90,11 +90,11 @@ supabase/
 ├── migrations/
 │   └── 20261214000001_living_universe_pgvector.sql     # 7 RLS tables, HNSW pgvector(768), match_similar_atoms & expand_atom_branch RPCs
 └── functions/
-    ├── _shared/                                        # http.ts (CORS/ETag), supabase.ts, embedding.ts (Gemini + 768-d FNV-1a fallback)
+    ├── _shared/                                        # http.ts (CORS/ETag), supabase.ts, gemini.ts (gemini-3.5-flash-lite + fallback), embedding.ts (gemini-embedding-001 768-d + FNV-1a fallback)
     ├── v1-manifest/index.ts                            # GET /functions/v1/v1-manifest (ETag 304)
     ├── v1-packs/index.ts                               # GET /functions/v1/v1-packs?id=... (ETag 304)
-    ├── v1-expand/index.ts                              # POST /functions/v1/v1-expand (pgvector + taste boost + optional Gemini)
-    └── refinery-daily/index.ts                         # 4-stage Atom Refinery emitting pack_daily_YYYYMMDD
+    ├── v1-expand/index.ts                              # POST /functions/v1/v1-expand (pgvector + taste boost + Gemini 3.5 Flash-Lite)
+    └── refinery-daily/index.ts                         # Automated 4-stage Refinery (HN/Wiki/arXiv ingest -> Gemini batch -> 768d pgvector dedup -> dailyDrop pack + event, scheduled 06:00 KST)
 
 tool/
 ├── generate_pack_v2.py                                 # Deterministic generator for v2 core, Nocturne theme, Museum Night event, and v2 manifest

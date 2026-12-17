@@ -1,11 +1,12 @@
 const VECTOR_DIM = 768;
+const EMBEDDING_MODEL = "gemini-embedding-001";
 
 /**
  * Generates a 768-d unit-normalized embedding.
- * Uses Gemini `text-embedding-004` when `GEMINI_API_KEY` is configured in
- * Supabase Secrets, and falls back deterministically to a hashed semantic
- * feature vector so pgvector dedup and similarity queries work out of the box
- * with zero external API keys.
+ * Uses Gemini `gemini-embedding-001` (`outputDimensionality: 768`, passed via
+ * `x-goog-api-key` header) when `GEMINI_API_KEY` is configured in Supabase
+ * Secrets, and falls back deterministically to a hashed semantic feature vector
+ * so pgvector dedup and similarity queries work seamlessly offline or on 429.
  */
 export async function generateAtomEmbedding(input: {
   label: string;
@@ -15,17 +16,24 @@ export async function generateAtomEmbedding(input: {
 }): Promise<number[]> {
   const geminiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
   if (geminiKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
     try {
       const text = `${input.label} (${input.category}): ${input.summary} [${input.tags.join(", ")}]`;
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${encodeURIComponent(geminiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${EMBEDDING_MODEL}:embedContent`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "x-goog-api-key": geminiKey,
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
-            model: "models/text-embedding-004",
+            model: `models/${EMBEDDING_MODEL}`,
             content: { parts: [{ text }] },
+            outputDimensionality: VECTOR_DIM,
           }),
+          signal: controller.signal,
         },
       );
       if (response.ok) {
@@ -39,6 +47,8 @@ export async function generateAtomEmbedding(input: {
       }
     } catch {
       // Fall through cleanly to deterministic local semantic hashing.
+    } finally {
+      clearTimeout(timer);
     }
   }
   return deterministicFeatureEmbedding(input);

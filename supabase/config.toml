@@ -29,4 +29,4 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.refinery-daily]
-verify_jwt = true
+verify_jwt = false
