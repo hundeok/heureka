@@ -1,5 +1,5 @@
 import {
-  generateAtomEmbedding,
+  generateAtomEmbeddingsBatch,
   toPgVectorLiteral,
 } from "../_shared/embedding.ts";
 import { generateGeminiJson } from "../_shared/gemini.ts";
@@ -70,6 +70,14 @@ interface GeminiBatchPayload {
   }>;
 }
 
+interface HousekeepingStats {
+  staleRunsClosed: number;
+  dailyPacksUnpublished: number;
+  dailyEventsDeactivated: number;
+  candidatesPruned: number;
+  runsPruned: number;
+}
+
 const VALID_CATEGORIES = new Set([
   "concept",
   "desire",
@@ -86,17 +94,25 @@ const VALID_CATEGORIES = new Set([
 
 const VALID_RARITIES = new Set(["common", "rare", "legendary"]);
 
+const RETENTION_DAILY_PACK_DAYS = 7;
+const RETENTION_DAILY_EVENT_DAYS = 3;
+const RETENTION_CANDIDATE_DAYS = 30;
+const RETENTION_RUN_LOG_DAYS = 90;
+
 /**
- * 4-Stage Automated Atom Refinery (Daily Living World Pipeline):
+ * 4-Stage Automated Atom Refinery (Zero-Maintenance Living World Pipeline):
  *   Stage 0: Auto-ingest fresh zero-auth public cultural/science/tech signals
  *            (Hacker News, Wikipedia Featured, arXiv) when queue < 8
  *   Stage 1: Fetch queued candidates from `public.refinery_candidates`
  *   Stage 2: Single-call Gemini batch distillation (`gemini-3.5-flash-lite`)
  *            into timeless 1–3 word Idea Atoms + curated cross-atom Discoveries
  *            (falls back deterministically if API is unavailable)
- *   Stage 3: `gemini-embedding-001` (768-d) + pgvector cosine dedup (>= 0.88)
- *   Stage 4: Emit & publish `pack_daily_YYYYMMDD` + active `dailyDrop` World
- *            Event + internal ring edges + semantic bridges into `pack_core_v2`
+ *   Stage 3: Single-call `gemini-embedding-001:batchEmbedContents` (768-d) +
+ *            existing-slug protection + pgvector cosine dedup (>= 0.88)
+ *            => Total Gemini API calls per day: 2!
+ *   Stage 4: Strictly verified publish of `pack_daily_YYYYMMDD` + active
+ *            `dailyDrop` World Event + internal ring + semantic bridges into
+ *            `pack_core_v2` + automated retention housekeeping (7d/30d/90d)
  */
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
@@ -132,10 +148,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   try {
     // Stage 0: Check existing queue & auto-ingest public signals if needed
-    const { count: initialQueuedCount } = await supabase
+    const { count: initialQueuedCount, error: countErr } = await supabase
       .from("refinery_candidates")
       .select("id", { count: "exact", head: true })
       .eq("status", "queued");
+    if (countErr) throw new Error(`queue_count: ${countErr.message}`);
 
     let autoIngested = 0;
     if ((initialQueuedCount ?? 0) < 8) {
@@ -149,24 +166,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .eq("status", "queued")
       .order("created_at", { ascending: true })
       .limit(10);
-    if (queueErr) throw queueErr;
+    if (queueErr) throw new Error(`queue_fetch: ${queueErr.message}`);
 
     const candidates = (queued ?? []) as CandidateRow[];
     if (candidates.length === 0) {
-      await supabase
-        .from("refinery_runs")
-        .update({
-          status: "completed",
-          notes: "No queued candidates available even after public feed ingest.",
-          completed_at: new Date().toISOString(),
-        })
-        .eq("id", runRow.id);
+      const housekeeping = await runRetentionHousekeeping(supabase, now, runRow.id);
+      await assertOk(
+        "run_complete_empty",
+        supabase
+          .from("refinery_runs")
+          .update({
+            status: "completed",
+            notes: `empty_queue; autoIngested=${autoIngested}; housekeeping=${JSON.stringify(housekeeping)}`,
+            completed_at: new Date().toISOString(),
+          })
+          .eq("id", runRow.id),
+      );
       return new Response(
         JSON.stringify({
           runKey,
           status: "completed",
           autoIngested,
           publishedAtoms: 0,
+          housekeeping,
         }),
         {
           status: 200,
@@ -178,16 +200,67 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Stage 2: Batch distill all queued candidates in ONE Gemini call
     const batchResult = await distillBatchWithGemini(candidates);
     const modelUsed = batchResult.modelUsed;
-    const distilledByIndex = new Map<number, DistilledAtom>();
+
+    const validEntries: Array<{
+      candidateIndex: number;
+      candidate: CandidateRow;
+      distilled: DistilledAtom;
+    }> = [];
+
     for (let i = 0; i < candidates.length; i++) {
-      const fromGemini = batchResult.atomsByIndex.get(i);
-      distilledByIndex.set(
-        i,
-        fromGemini ?? distillDeterministically(candidates[i]),
-      );
+      const candidate = candidates[i];
+      const distilled =
+        batchResult.atomsByIndex.get(i) ?? distillDeterministically(candidate);
+
+      if (!VALID_CATEGORIES.has(distilled.category) || !distilled.id) {
+        await assertOk(
+          "candidate_reject_invalid",
+          supabase
+            .from("refinery_candidates")
+            .update({
+              status: "rejected",
+              rejection_reason: "invalid_category",
+              processed_at: now.toISOString(),
+            })
+            .eq("id", candidate.id),
+        );
+        continue;
+      }
+
+      validEntries.push({ candidateIndex: i, candidate, distilled });
     }
 
+    // Stage 3A: ONE single Gemini batchEmbedContents call for all valid atoms
+    const batchEmbeddings = await generateAtomEmbeddingsBatch(
+      validEntries.map((entry) => ({
+        label: entry.distilled.label,
+        summary: entry.distilled.summary,
+        category: entry.distilled.category,
+        tags: entry.distilled.tags,
+      })),
+    );
+    const embeddingMode = batchEmbeddings.mode;
+
+    // Pre-check existing atom IDs in DB so a daily run NEVER overwrites an atom
+    // owned by another pack (core, theme, event, or an earlier daily pack).
     const packId = `pack_daily_${today}`;
+    const candidateSlugs = Array.from(
+      new Set(validEntries.map((e) => e.distilled.id)),
+    );
+    const { data: existingAtomRows, error: existingAtomsErr } =
+      candidateSlugs.length > 0
+        ? await supabase
+            .from("atoms")
+            .select("id, pack_id")
+            .in("id", candidateSlugs)
+        : { data: [], error: null };
+    if (existingAtomsErr) {
+      throw new Error(`existing_atoms_check: ${existingAtomsErr.message}`);
+    }
+    const existingOwnerBySlug = new Map<string, string>(
+      (existingAtomRows ?? []).map((row) => [String(row.id), String(row.pack_id)]),
+    );
+
     let dedupRejected = 0;
     const acceptedAtoms: Array<
       DistilledAtom & {
@@ -198,86 +271,99 @@ Deno.serve(async (req: Request): Promise<Response> => {
     > = [];
     const seenSlugs = new Set<string>();
 
-    // Stage 3: Embed with gemini-embedding-001 (768d) & pgvector cosine dedup
-    for (let i = 0; i < candidates.length; i++) {
-      const candidate = candidates[i];
-      const distilled = distilledByIndex.get(i);
-      if (!distilled || !VALID_CATEGORIES.has(distilled.category)) {
-        await supabase
-          .from("refinery_candidates")
-          .update({
-            status: "rejected",
-            rejection_reason: "invalid_category",
-            processed_at: new Date().toISOString(),
-          })
-          .eq("id", candidate.id);
-        continue;
-      }
+    // Stage 3B: Existing-slug protection + pgvector cosine dedup (>= 0.88)
+    for (let idx = 0; idx < validEntries.length; idx++) {
+      const { candidateIndex, candidate, distilled } = validEntries[idx];
+      const embeddingLiteral = toPgVectorLiteral(batchEmbeddings.vectors[idx]);
 
       if (seenSlugs.has(distilled.id)) {
         dedupRejected++;
-        await supabase
-          .from("refinery_candidates")
-          .update({
-            status: "duplicate",
-            rejection_reason: `batch_duplicate:${distilled.id}`,
-            processed_at: new Date().toISOString(),
-          })
-          .eq("id", candidate.id);
+        await assertOk(
+          "candidate_batch_dup",
+          supabase
+            .from("refinery_candidates")
+            .update({
+              status: "duplicate",
+              rejection_reason: `batch_duplicate:${distilled.id}`,
+              embedding: embeddingLiteral,
+              processed_at: now.toISOString(),
+            })
+            .eq("id", candidate.id),
+        );
         continue;
       }
 
-      const embedding = await generateAtomEmbedding({
-        label: distilled.label,
-        summary: distilled.summary,
-        category: distilled.category,
-        tags: distilled.tags,
-      });
-      const embeddingLiteral = toPgVectorLiteral(embedding);
+      const existingOwner = existingOwnerBySlug.get(distilled.id);
+      if (existingOwner && existingOwner !== packId) {
+        dedupRejected++;
+        await assertOk(
+          "candidate_slug_dup",
+          supabase
+            .from("refinery_candidates")
+            .update({
+              status: "duplicate",
+              rejection_reason: `slug_owned_by:${existingOwner}`,
+              embedding: embeddingLiteral,
+              processed_at: now.toISOString(),
+            })
+            .eq("id", candidate.id),
+        );
+        continue;
+      }
 
-      const { data: similar } = await supabase.rpc("match_similar_atoms", {
-        p_query_embedding: embeddingLiteral,
-        p_match_threshold: 0.88,
-        p_match_count: 1,
-        p_exclude_ids: [],
-      });
+      const { data: similar, error: simErr } = await supabase.rpc(
+        "match_similar_atoms",
+        {
+          p_query_embedding: embeddingLiteral,
+          p_match_threshold: 0.88,
+          p_match_count: 1,
+          p_exclude_ids: [distilled.id],
+        },
+      );
+      if (simErr) throw new Error(`pgvector_dedup: ${simErr.message}`);
 
       if (Array.isArray(similar) && similar.length > 0) {
         dedupRejected++;
-        await supabase
-          .from("refinery_candidates")
-          .update({
-            status: "duplicate",
-            rejection_reason: `pgvector_duplicate:${similar[0].id}`,
-            embedding: embeddingLiteral,
-            processed_at: new Date().toISOString(),
-          })
-          .eq("id", candidate.id);
+        await assertOk(
+          "candidate_pgvector_dup",
+          supabase
+            .from("refinery_candidates")
+            .update({
+              status: "duplicate",
+              rejection_reason: `pgvector_duplicate:${similar[0].id}`,
+              embedding: embeddingLiteral,
+              processed_at: now.toISOString(),
+            })
+            .eq("id", candidate.id),
+        );
         continue;
       }
 
-      // Find closest existing semantic cousin (0.40..0.87) for cross-pack graph bridge
-      const { data: cousins } = await supabase.rpc("match_similar_atoms", {
-        p_query_embedding: embeddingLiteral,
-        p_match_threshold: 0.40,
-        p_match_count: 1,
-        p_exclude_ids: [distilled.id],
-      });
+      // Find closest existing semantic cousin (0.40..0.87) for cross-pack bridge
+      const { data: cousins, error: cousinErr } = await supabase.rpc(
+        "match_similar_atoms",
+        {
+          p_query_embedding: embeddingLiteral,
+          p_match_threshold: 0.40,
+          p_match_count: 1,
+          p_exclude_ids: [distilled.id],
+        },
+      );
       const bridgeTargetId =
-        Array.isArray(cousins) && cousins.length > 0
+        !cousinErr && Array.isArray(cousins) && cousins.length > 0
           ? String(cousins[0].id)
           : null;
 
       seenSlugs.add(distilled.id);
       acceptedAtoms.push({
         ...distilled,
-        candidateIndex: i,
+        candidateIndex,
         embeddingLiteral,
         bridgeTargetId,
       });
     }
 
-    // Stage 4: Emit & publish daily Delta Pack + Daily Drop World Event
+    // Stage 4: Strictly verified publish of Daily Delta Pack + Daily Drop Event
     let emittedPackId: string | null = null;
     let emittedEventId: string | null = null;
     let publishedDiscoveries = 0;
@@ -287,58 +373,68 @@ Deno.serve(async (req: Request): Promise<Response> => {
       emittedEventId = `event_daily_${today}`;
       const etag = `W/"daily-${today}-${acceptedAtoms.length}-${now.getTime().toString(36)}"`;
 
-      await supabase.from("packs").upsert({
-        id: packId,
-        name: `Daily Signal · ${isoDate}`,
-        description:
-          "Freshly distilled cross-domain ideas from today's science, culture, and invention currents.",
-        version: `1.0.${today}`,
-        schema_version: 2,
-        kind: "daily",
-        target_base_pack_id: "pack_core_v2",
-        is_published: true,
-        is_default: false,
-        etag,
-        published_at: now.toISOString(),
-        updated_at: now.toISOString(),
-      });
+      await assertOk(
+        "upsert_daily_pack",
+        supabase.from("packs").upsert({
+          id: packId,
+          name: `Daily Signal · ${isoDate}`,
+          description:
+            "Freshly distilled cross-domain ideas from today's science, culture, and invention currents.",
+          version: `1.0.${today}`,
+          schema_version: 2,
+          kind: "daily",
+          target_base_pack_id: "pack_core_v2",
+          is_published: true,
+          is_default: false,
+          etag,
+          published_at: now.toISOString(),
+          updated_at: now.toISOString(),
+        }),
+      );
 
       for (const atom of acceptedAtoms) {
-        await supabase.from("atoms").upsert({
-          id: atom.id,
-          pack_id: packId,
-          label: atom.label,
-          summary: atom.summary,
-          category: atom.category,
-          rarity: atom.rarity,
-          source_name: atom.sourceName,
-          source_url: atom.sourceUrl,
-          tags: atom.tags,
-          novelty: atom.novelty,
-          embedding: atom.embeddingLiteral,
-          is_published: true,
-        });
-        await supabase
-          .from("refinery_candidates")
-          .update({
-            status: "published",
-            distilled_atom: {
-              id: atom.id,
-              label: atom.label,
-              summary: atom.summary,
-              category: atom.category,
-              rarity: atom.rarity,
-              tags: atom.tags,
-              novelty: atom.novelty,
-              modelUsed,
-            },
+        await assertOk(
+          `upsert_atom:${atom.id}`,
+          supabase.from("atoms").upsert({
+            id: atom.id,
+            pack_id: packId,
+            label: atom.label,
+            summary: atom.summary,
+            category: atom.category,
+            rarity: atom.rarity,
+            source_name: atom.sourceName,
+            source_url: atom.sourceUrl,
+            tags: atom.tags,
+            novelty: atom.novelty,
             embedding: atom.embeddingLiteral,
-            processed_at: now.toISOString(),
-          })
-          .eq("id", atom.candidateId);
+            is_published: true,
+          }),
+        );
+        await assertOk(
+          `mark_candidate_published:${atom.candidateId}`,
+          supabase
+            .from("refinery_candidates")
+            .update({
+              status: "published",
+              distilled_atom: {
+                id: atom.id,
+                label: atom.label,
+                summary: atom.summary,
+                category: atom.category,
+                rarity: atom.rarity,
+                tags: atom.tags,
+                novelty: atom.novelty,
+                modelUsed,
+                embeddingMode,
+              },
+              embedding: atom.embeddingLiteral,
+              processed_at: now.toISOString(),
+            })
+            .eq("id", atom.candidateId),
+        );
       }
 
-      // Connect accepted daily atoms in a rich traversable ring + chord
+      // Connect accepted daily atoms in a traversable ring + cross-pack bridges
       for (let i = 0; i < acceptedAtoms.length; i++) {
         const current = acceptedAtoms[i];
         const next = acceptedAtoms[(i + 1) % acceptedAtoms.length];
@@ -351,10 +447,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
             directionality: "bidirectional",
             weight: 0.78,
           });
-          if (edgeErr && edgeErr.code !== "23505") throw edgeErr;
+          if (edgeErr && edgeErr.code !== "23505") {
+            throw new Error(`insert_ring_edge: ${edgeErr.message}`);
+          }
         }
 
-        // Cross-pack semantic bridge into existing catalog (powers v1-expand)
         if (current.bridgeTargetId && current.bridgeTargetId !== current.id) {
           const { error: bridgeErr } = await supabase.from("atom_edges").insert({
             pack_id: packId,
@@ -364,16 +461,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
             directionality: "bidirectional",
             weight: 0.74,
           });
-          if (bridgeErr && bridgeErr.code !== "23505") {
-            // Ignore FK/duplicate errors silently so bridge never aborts pack publish.
+          if (bridgeErr && bridgeErr.code !== "23505" && bridgeErr.code !== "23503") {
+            throw new Error(`insert_bridge_edge: ${bridgeErr.message}`);
           }
         }
       }
 
-      // Publish Gemini-curated cross-atom discoveries for today's pack
+      // Publish Gemini-curated cross-atom discoveries (deduped by canonical pair)
       const acceptedByCandidateIdx = new Map(
         acceptedAtoms.map((a) => [a.candidateIndex, a]),
       );
+      const seenDiscoveryPairs = new Set<string>();
       for (let dIdx = 0; dIdx < batchResult.discoveries.length; dIdx++) {
         const disc = batchResult.discoveries[dIdx];
         const atomA = acceptedByCandidateIdx.get(disc.atomAIndex);
@@ -384,8 +482,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
           atomA.id.localeCompare(atomB.id) < 0
             ? [atomA.id, atomB.id]
             : [atomB.id, atomA.id];
-        const discoveryId = `disc_${today}_${dIdx + 1}_${firstId.slice(0, 12)}`;
+        const pairKey = `${firstId}::${secondId}`;
+        if (seenDiscoveryPairs.has(pairKey)) continue;
+        seenDiscoveryPairs.add(pairKey);
 
+        const discoveryId = `disc_${today}_${dIdx + 1}_${firstId.slice(0, 12)}`;
         const { error: discErr } = await supabase.from("discoveries").upsert({
           id: discoveryId,
           pack_id: packId,
@@ -401,55 +502,78 @@ Deno.serve(async (req: Request): Promise<Response> => {
           origin_type: "curated",
           mutations: [],
         });
+        if (discErr && discErr.code !== "23505") {
+          throw new Error(`upsert_discovery: ${discErr.message}`);
+        }
         if (!discErr) publishedDiscoveries++;
       }
 
-      // Surface today's Daily Drop as an active World Event (keeps latest 3 days active)
-      const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-      const staleCutoff = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
-      await supabase
-        .from("world_events")
-        .update({ is_active: false })
-        .eq("kind", "dailyDrop")
-        .lt("starts_at", staleCutoff.toISOString());
-
-      await supabase.from("world_events").upsert({
-        id: emittedEventId,
-        title: `Daily Signal · ${isoDate}`,
-        subtitle: `${acceptedAtoms.length} freshly distilled ideas from science, design, and culture.`,
-        pack_id: packId,
-        kind: "dailyDrop",
-        starts_at: now.toISOString(),
-        ends_at: expiresAt.toISOString(),
-        is_active: true,
-      });
+      // Surface today's Daily Drop as an active World Event
+      const expiresAt = new Date(now.getTime() + RETENTION_DAILY_PACK_DAYS * 86_400_000);
+      await assertOk(
+        "upsert_daily_event",
+        supabase.from("world_events").upsert({
+          id: emittedEventId,
+          title: `Daily Signal · ${isoDate}`,
+          subtitle: `${acceptedAtoms.length} freshly distilled ideas from science, design, and culture.`,
+          pack_id: packId,
+          kind: "dailyDrop",
+          starts_at: now.toISOString(),
+          ends_at: expiresAt.toISOString(),
+          is_active: true,
+        }),
+      );
+    } else if (acceptedAtoms.length === 1) {
+      // Single surviving atom is returned to queue? Mark rejected_insufficient_batch
+      // only if nothing can pair; keeping it queued would cause infinite re-processing.
+      const solo = acceptedAtoms[0];
+      await assertOk(
+        "candidate_insufficient_batch",
+        supabase
+          .from("refinery_candidates")
+          .update({
+            status: "rejected",
+            rejection_reason: "insufficient_batch_size",
+            embedding: solo.embeddingLiteral,
+            processed_at: now.toISOString(),
+          })
+          .eq("id", solo.candidateId),
+      );
     }
 
-    await supabase
-      .from("refinery_runs")
-      .update({
-        status: "completed",
-        ingested_count: candidates.length,
-        dedup_rejected_count: dedupRejected,
-        published_atom_count: acceptedAtoms.length,
-        emitted_pack_id: emittedPackId,
-        notes: `model=${modelUsed}; autoIngested=${autoIngested}; discoveries=${publishedDiscoveries}`,
-        completed_at: new Date().toISOString(),
-      })
-      .eq("id", runRow.id);
+    // Stage 5: Automated 10-year DB & Manifest retention housekeeping
+    const housekeeping = await runRetentionHousekeeping(supabase, now, runRow.id);
+
+    await assertOk(
+      "complete_refinery_run",
+      supabase
+        .from("refinery_runs")
+        .update({
+          status: "completed",
+          ingested_count: candidates.length,
+          dedup_rejected_count: dedupRejected,
+          published_atom_count: emittedPackId ? acceptedAtoms.length : 0,
+          emitted_pack_id: emittedPackId,
+          notes: `model=${modelUsed}; embed=${embeddingMode}; autoIngested=${autoIngested}; discoveries=${publishedDiscoveries}; housekeeping=${JSON.stringify(housekeeping)}`,
+          completed_at: new Date().toISOString(),
+        })
+        .eq("id", runRow.id),
+    );
 
     return new Response(
       JSON.stringify({
         runKey,
         status: "completed",
         modelUsed,
+        embeddingMode,
         autoIngested,
         ingested: candidates.length,
         dedupRejected,
-        publishedAtoms: acceptedAtoms.length,
+        publishedAtoms: emittedPackId ? acceptedAtoms.length : 0,
         publishedDiscoveries,
         emittedPackId,
         emittedEventId,
+        housekeeping,
       }),
       {
         status: 200,
@@ -457,20 +581,117 @@ Deno.serve(async (req: Request): Promise<Response> => {
       },
     );
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     await supabase
       .from("refinery_runs")
       .update({
         status: "failed",
-        notes: error instanceof Error ? error.message : String(error),
+        notes: message.slice(0, 500),
         completed_at: new Date().toISOString(),
       })
       .eq("id", runRow.id);
-    return jsonError(
-      500,
-      error instanceof Error ? error.message : "Refinery run failed.",
-    );
+    return jsonError(500, message || "Refinery run failed.");
   }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Stage 5: Automated Retention & DB Hygiene (Keeps Manifest & 500MB DB Bounded)
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function runRetentionHousekeeping(
+  supabase: ReturnType<typeof createServiceClient>,
+  now: Date,
+  currentRunId: number,
+): Promise<HousekeepingStats> {
+  const stats: HousekeepingStats = {
+    staleRunsClosed: 0,
+    dailyPacksUnpublished: 0,
+    dailyEventsDeactivated: 0,
+    candidatesPruned: 0,
+    runsPruned: 0,
+  };
+
+  try {
+    // 1. Close any abandoned `running` runs older than 1 hour
+    const staleRunCutoff = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
+    const { data: closedRuns } = await supabase
+      .from("refinery_runs")
+      .update({
+        status: "failed",
+        notes: "stale_run_timeout",
+        completed_at: now.toISOString(),
+      })
+      .eq("status", "running")
+      .neq("id", currentRunId)
+      .lt("started_at", staleRunCutoff)
+      .select("id");
+    stats.staleRunsClosed = closedRuns?.length ?? 0;
+
+    // 2. Unpublish daily packs older than 7 days so `v1-manifest` stays lean forever
+    const packCutoff = new Date(
+      now.getTime() - RETENTION_DAILY_PACK_DAYS * 86_400_000,
+    ).toISOString();
+    const { data: unpublishedPacks } = await supabase
+      .from("packs")
+      .update({ is_published: false, updated_at: now.toISOString() })
+      .eq("kind", "daily")
+      .eq("is_published", true)
+      .lt("published_at", packCutoff)
+      .select("id");
+    stats.dailyPacksUnpublished = unpublishedPacks?.length ?? 0;
+
+    // 3. Deactivate dailyDrop events older than 3 days
+    const eventCutoff = new Date(
+      now.getTime() - RETENTION_DAILY_EVENT_DAYS * 86_400_000,
+    ).toISOString();
+    const { data: deactivatedEvents } = await supabase
+      .from("world_events")
+      .update({ is_active: false })
+      .eq("kind", "dailyDrop")
+      .eq("is_active", true)
+      .lt("starts_at", eventCutoff)
+      .select("id");
+    stats.dailyEventsDeactivated = deactivatedEvents?.length ?? 0;
+
+    // 4. Prune processed candidate staging rows older than 30 days
+    const candidateCutoff = new Date(
+      now.getTime() - RETENTION_CANDIDATE_DAYS * 86_400_000,
+    ).toISOString();
+    const { data: prunedCandidates } = await supabase
+      .from("refinery_candidates")
+      .delete()
+      .in("status", ["published", "duplicate", "rejected"])
+      .lt("processed_at", candidateCutoff)
+      .select("id");
+    stats.candidatesPruned = prunedCandidates?.length ?? 0;
+
+    // 5. Prune historical run audit logs older than 90 days
+    const runCutoff = new Date(
+      now.getTime() - RETENTION_RUN_LOG_DAYS * 86_400_000,
+    ).toISOString();
+    const { data: prunedRuns } = await supabase
+      .from("refinery_runs")
+      .delete()
+      .neq("id", currentRunId)
+      .lt("started_at", runCutoff)
+      .select("id");
+    stats.runsPruned = prunedRuns?.length ?? 0;
+  } catch {
+    // Housekeeping is strictly best-effort and must never fail a published daily pack.
+  }
+
+  return stats;
+}
+
+async function assertOk(
+  context: string,
+  operation: PromiseLike<{ error: { message: string } | null }>,
+): Promise<void> {
+  const { error } = await operation;
+  if (error) {
+    throw new Error(`${context}: ${error.message}`);
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Stage 0: Zero-Auth Public Signal Harvesters (HN + Wikipedia + arXiv)
@@ -489,7 +710,6 @@ async function autoIngestPublicSignals(
   const combined: RawFeedItem[] = [...hnItems, ...wikiItems, ...arxivItems];
   if (combined.length === 0) return 0;
 
-  // Deduplicate against recent candidate URLs/titles
   const { data: recentRows } = await supabase
     .from("refinery_candidates")
     .select("source_url, raw_title")
@@ -528,7 +748,11 @@ async function autoIngestPublicSignals(
   return freshRows.length;
 }
 
-async function fetchWithTimeout(url: string, timeoutMs = 8_000, headers?: HeadersInit): Promise<Response | null> {
+async function fetchWithTimeout(
+  url: string,
+  timeoutMs = 8_000,
+  headers?: HeadersInit,
+): Promise<Response | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
