@@ -133,7 +133,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const supabase = createServiceClient();
   const now = new Date();
-  const isoDate = now.toISOString().slice(0, 10);
+  const utcIsoDate = now.toISOString().slice(0, 10);
+  // Align pack/event calendar naming to KST (UTC+9) so the 06:00 KST daily run
+  // stamps today's local date instead of yesterday's UTC date.
+  const isoDate = new Date(now.getTime() + 9 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
   const today = isoDate.replace(/-/g, "");
   const runKey = `daily_${today}_${crypto.randomUUID().slice(0, 8)}`;
 
@@ -156,7 +161,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     let autoIngested = 0;
     if ((initialQueuedCount ?? 0) < 8) {
-      autoIngested = await autoIngestPublicSignals(supabase, isoDate);
+      autoIngested = await autoIngestPublicSignals(supabase, utcIsoDate);
     }
 
     // Stage 1: Fetch up to 10 queued raw candidates
@@ -200,6 +205,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Stage 2: Batch distill all queued candidates in ONE Gemini call
     const batchResult = await distillBatchWithGemini(candidates);
     const modelUsed = batchResult.modelUsed;
+    const usedGemini = modelUsed !== "deterministic-fallback";
 
     const validEntries: Array<{
       candidateIndex: number;
@@ -209,17 +215,44 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     for (let i = 0; i < candidates.length; i++) {
       const candidate = candidates[i];
-      const distilled =
-        batchResult.atomsByIndex.get(i) ?? distillDeterministically(candidate);
+      const fromGemini = batchResult.atomsByIndex.get(i);
 
-      if (!VALID_CATEGORIES.has(distilled.category) || !distilled.id) {
+      // When Gemini succeeded but intentionally omitted a noisy/political item,
+      // reject it cleanly instead of leaking raw headline fallback text.
+      if (usedGemini && !fromGemini) {
+        await assertOk(
+          "candidate_reject_gemini_omitted",
+          supabase
+            .from("refinery_candidates")
+            .update({
+              status: "rejected",
+              rejection_reason: "gemini_omitted",
+              processed_at: now.toISOString(),
+            })
+            .eq("id", candidate.id),
+        );
+        continue;
+      }
+
+      const distilled = fromGemini ?? distillDeterministically(candidate);
+
+      if (
+        !VALID_CATEGORIES.has(distilled.category) ||
+        !distilled.id ||
+        hasNoisyUrlOrHtml(distilled.label) ||
+        hasNoisyUrlOrHtml(distilled.summary)
+      ) {
         await assertOk(
           "candidate_reject_invalid",
           supabase
             .from("refinery_candidates")
             .update({
               status: "rejected",
-              rejection_reason: "invalid_category",
+              rejection_reason:
+                hasNoisyUrlOrHtml(distilled.label) ||
+                hasNoisyUrlOrHtml(distilled.summary)
+                  ? "noisy_raw_text"
+                  : "invalid_category",
               processed_at: now.toISOString(),
             })
             .eq("id", candidate.id),
@@ -1026,16 +1059,23 @@ async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
 }
 
 function distillDeterministically(candidate: CandidateRow): DistilledAtom {
-  const words = candidate.raw_title
+  const cleanTitle = decodeBasicEntities(candidate.raw_title)
+    .replace(/https?:\/\/\S+/gi, " ")
     .replace(/[^a-zA-Z0-9\s-]/g, " ")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 3);
+    .replace(/\s+/g, " ")
+    .trim();
+  const words = cleanTitle.split(/\s+/).filter((w) => w.length >= 2).slice(0, 3);
   const label = words.join(" ") || "Fresh Signal";
   const slug = `daily_${label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`;
+  const cleanExcerpt = decodeBasicEntities(candidate.raw_excerpt)
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/\bwww\.\S+/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
   const summary =
-    candidate.raw_excerpt.trim().slice(0, 140) ||
-    `Distilled cultural signal exploring ${label.toLowerCase()}.`;
+    cleanExcerpt.length >= 24
+      ? cleanExcerpt.slice(0, 140)
+      : `Distilled cultural signal exploring ${label.toLowerCase()}.`;
 
   return {
     candidateId: candidate.id,
@@ -1052,6 +1092,22 @@ function distillDeterministically(candidate: CandidateRow): DistilledAtom {
     ],
     novelty: 0.72,
   };
+}
+
+function decodeBasicEntities(text: string): string {
+  return text
+    .replace(/&#x2F;/gi, "/")
+    .replace(/&#x27;|&#39;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">");
+}
+
+function hasNoisyUrlOrHtml(text: string): boolean {
+  return /(?:https?:\/\/|\bwww\.|&#x[0-9a-f]+;|&#\d+;|&(?:amp|lt|gt|quot);)/i.test(
+    text,
+  );
 }
 
 function timingSafeEqual(a: string, b: string): boolean {
