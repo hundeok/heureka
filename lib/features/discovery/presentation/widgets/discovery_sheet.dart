@@ -366,61 +366,83 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 30),
-                        Row(
-                          children: [
-                            if (widget.onSendToSky != null) ...[
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  key: const Key('send-to-sky'),
-                                  onPressed: _saving ? null : _sendToSky,
-                                  icon: const Icon(
-                                    Icons.cloud_upload_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Send to Sky'),
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size(0, 54),
-                                    foregroundColor: HeurekaTokens.ink,
-                                    side: const BorderSide(
-                                      color: HeurekaTokens.line,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                            ],
-                            Expanded(
-                              flex: 2,
-                              child: FilledButton.icon(
-                                key: const Key('save-discovery'),
-                                onPressed: _saving ? null : _save,
-                                icon: _saving
-                                    ? const SizedBox.square(
-                                        dimension: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(Icons.add_rounded),
-                                label: const Text('Save to Constellation'),
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 54),
-                                  backgroundColor: HeurekaTokens.ink,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.fromLTRB(
+                    wide ? 48 : 24,
+                    12,
+                    wide ? 48 : 24,
+                    16,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: HeurekaTokens.paper,
+                    border: Border(top: BorderSide(color: HeurekaTokens.line)),
+                  ),
+                  child: Row(
+                    children: [
+                      if (widget.onSendToSky != null) ...[
+                        Expanded(
+                          flex: 4,
+                          child: OutlinedButton.icon(
+                            key: const Key('send-to-sky'),
+                            onPressed: _saving ? null : _sendToSky,
+                            icon: const Icon(
+                              Icons.cloud_upload_outlined,
+                              size: 17,
+                            ),
+                            label: const Text(
+                              'Send to Sky',
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              foregroundColor: HeurekaTokens.ink,
+                              side: const BorderSide(color: HeurekaTokens.line),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        flex: 5,
+                        child: FilledButton.icon(
+                          key: const Key('save-discovery'),
+                          onPressed: _saving ? null : _save,
+                          icon: _saving
+                              ? const SizedBox.square(
+                                  dimension: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.add_rounded, size: 18),
+                          label: const Text(
+                            'Save',
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            backgroundColor: HeurekaTokens.ink,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

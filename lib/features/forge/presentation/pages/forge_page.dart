@@ -206,6 +206,7 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                         ),
                         selected: selected,
                         selectedColor: HeurekaTokens.ink,
+                        checkmarkColor: Colors.white,
                         backgroundColor: Colors.white.withValues(alpha: 0.85),
                         side: BorderSide(
                           color: selected ? HeurekaTokens.ink : Colors.white,

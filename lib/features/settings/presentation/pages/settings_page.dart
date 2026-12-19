@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/providers/preferences_provider.dart';
+import '../../../universe/data/repositories/universe_sync_service.dart';
 import '../../../universe/domain/entities/idea_atom.dart';
 import '../../../universe/domain/entities/pack_manifest.dart';
 import '../../../universe/domain/entities/world_event.dart';
@@ -66,8 +67,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       final report = await ref.read(universeSyncServiceProvider).syncNow();
       if (!mounted) return;
       ref.read(syncStatusProvider.notifier).setReport(report);
-      if (report.downloadedPackIds.isNotEmpty) {
+      if (report.outcome == SyncOutcome.synced ||
+          report.outcome == SyncOutcome.upToDate) {
         ref.invalidate(packManifestProvider);
+      }
+      if (report.downloadedPackIds.isNotEmpty) {
         ref.invalidate(universePackProvider);
       }
       ref.read(feedbackServiceProvider).tapCloud();

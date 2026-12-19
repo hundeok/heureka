@@ -315,65 +315,79 @@ class _ConstellationDetailSheetState
                                 .toList(growable: false),
                           ),
                         ],
-                        const SizedBox(height: 28),
-                        if (widget.onOpenForge != null) ...[
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              key: const Key('detail-open-forge'),
-                              onPressed: _busy
-                                  ? null
-                                  : () {
-                                      final target = discovery;
-                                      Navigator.of(context).pop();
-                                      widget.onOpenForge!(target);
-                                    },
-                              icon: const Icon(
-                                Icons.construction_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('Make It · Open Forge'),
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(0, 52),
-                                backgroundColor: HeurekaTokens.ink,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.fromLTRB(
+                    wide ? 48 : 24,
+                    12,
+                    wide ? 48 : 24,
+                    16,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: HeurekaTokens.paper,
+                    border: Border(top: BorderSide(color: HeurekaTokens.line)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.onOpenForge != null) ...[
                         SizedBox(
                           width: double.infinity,
-                          child: OutlinedButton.icon(
-                            key: const Key('detail-send-to-sky'),
+                          child: FilledButton.icon(
+                            key: const Key('detail-open-forge'),
                             onPressed: _busy
                                 ? null
                                 : () {
+                                    final target = discovery;
                                     Navigator.of(context).pop();
-                                    widget.onSendToSky(discovery);
+                                    widget.onOpenForge!(target);
                                   },
                             icon: const Icon(
-                              Icons.cloud_upload_outlined,
+                              Icons.construction_rounded,
                               size: 18,
                             ),
-                            label: const Text(
-                              'Return to Sky for New Collisions',
-                            ),
-                            style: OutlinedButton.styleFrom(
+                            label: const Text('Make It · Open Forge'),
+                            style: FilledButton.styleFrom(
                               minimumSize: const Size(0, 50),
-                              foregroundColor: HeurekaTokens.ink,
-                              side: const BorderSide(color: HeurekaTokens.line),
+                              backgroundColor: HeurekaTokens.ink,
+                              foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18),
                               ),
                             ),
                           ),
                         ),
+                        const SizedBox(height: 8),
                       ],
-                    ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const Key('detail-send-to-sky'),
+                          onPressed: _busy
+                              ? null
+                              : () {
+                                  Navigator.of(context).pop();
+                                  widget.onSendToSky(discovery);
+                                },
+                          icon: const Icon(
+                            Icons.cloud_upload_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Return to Sky for New Collisions'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                            foregroundColor: HeurekaTokens.ink,
+                            side: const BorderSide(color: HeurekaTokens.line),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

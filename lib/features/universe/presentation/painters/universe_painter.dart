@@ -147,23 +147,28 @@ class UniversePainter extends CustomPainter {
       canvas.translate(0, 0.045);
       canvas.drawPath(cloudPath, _cloudShadowPaint);
       canvas.restore();
-      canvas.drawPath(cloudPath, _cloudPaint);
 
+      // Draw synthesis/kept halo behind the opaque cloud fill so the outer rim
+      // forms one continuous silhouette without internal lobe seams.
       if (body.isSynthesis) {
         final synthRim = _linePaint
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.036
-          ..color = HeurekaTokens.warm.withValues(alpha: currentOpacity * 0.72);
+          ..strokeWidth = 0.074
+          ..color = HeurekaTokens.warm.withValues(alpha: currentOpacity * 0.80);
         canvas.drawPath(cloudPath, synthRim);
       } else if (body.isKept) {
         final keptRim = _linePaint
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.028
+          ..strokeWidth = 0.056
           ..color = HeurekaTokens.accent.withValues(
-            alpha: currentOpacity * 0.58,
+            alpha: currentOpacity * 0.68,
           );
         canvas.drawPath(cloudPath, keptRim);
-      } else if (body.rarityLevel > 0) {
+      }
+
+      canvas.drawPath(cloudPath, _cloudPaint);
+
+      if (!body.isSynthesis && !body.isKept && body.rarityLevel > 0) {
         final rarityPaint = _linePaint
           ..style = PaintingStyle.stroke
           ..strokeWidth = body.rarityLevel == 2 ? 0.032 : 0.018

@@ -11,6 +11,7 @@ import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/providers/preferences_provider.dart';
 import '../../../constellation/presentation/providers/constellation_provider.dart';
 import '../../../discovery/presentation/widgets/discovery_sheet.dart';
+import '../../data/repositories/universe_sync_service.dart';
 import '../../domain/entities/discovery.dart';
 import '../../domain/entities/universe_pack.dart';
 import '../../domain/services/taste_profile_tracker.dart';
@@ -75,6 +76,9 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     try {
       final syncService = ref.read(universeSyncServiceProvider);
       await syncService.hydrateLocalCache();
+      if (mounted) {
+        ref.invalidate(packManifestProvider);
+      }
 
       final prefs = ref.read(appPreferencesRepositoryProvider);
       final haptics = await prefs.isHapticsEnabled();
@@ -124,8 +128,11 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           syncService.syncNow().then((report) {
             if (!mounted) return;
             ref.read(syncStatusProvider.notifier).setReport(report);
-            if (report.downloadedPackIds.isNotEmpty) {
+            if (report.outcome == SyncOutcome.synced ||
+                report.outcome == SyncOutcome.upToDate) {
               ref.invalidate(packManifestProvider);
+            }
+            if (report.downloadedPackIds.isNotEmpty) {
               ref.invalidate(universePackProvider);
             }
           }),

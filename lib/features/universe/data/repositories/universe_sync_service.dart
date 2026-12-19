@@ -75,6 +75,10 @@ class UniverseSyncService {
 
       final now = DateTime.now();
       if (manifestFetch.notModified) {
+        if (previous?.manifest != null) {
+          final merged = await _mergeWithBundledManifest(previous!.manifest!);
+          repository.registerCachedManifest(merged);
+        }
         return SyncReport(
           outcome: SyncOutcome.upToDate,
           syncedAt: previous?.lastSyncedAt ?? now,
