@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/universe_theme.dart';
 import '../providers/universe_provider.dart';
+import '../widgets/sky_onboarding_overlay.dart';
 import '../widgets/universe_canvas.dart';
 
 class UniversePage extends ConsumerWidget {
@@ -22,6 +23,7 @@ class UniversePage extends ConsumerWidget {
       body: Stack(
         children: [
           const UniverseCanvas(),
+          const SkyOnboardingOverlay(),
           SafeArea(
             child: IgnorePointer(
               child: Padding(

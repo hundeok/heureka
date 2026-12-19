@@ -111,6 +111,21 @@ void main() {
     );
     expect(find.text('IDEA DNA'), findsOneWidget);
 
+    // Pass 12: Open Shareable Sky Poster Card -> Copy share text -> Close
+    final shareBtn = find.byKey(const Key('share-discovery-card'));
+    await _waitForSheetSettled(tester, shareBtn);
+    await tester.tap(shareBtn);
+    await _waitForSheetSettled(
+      tester,
+      find.byKey(const Key('copy-idea-text-action')),
+    );
+    expect(find.text('SKY POSTER CARD'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('copy-idea-text-action')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close share sheet'));
+    await tester.pump(const Duration(milliseconds: 500));
+
     // Open Forge (MAKE IT) -> switch build shape -> copy master spec -> return
     final openForgeBtn = find.byKey(const Key('detail-open-forge'));
     await _waitForSheetSettled(tester, openForgeBtn);

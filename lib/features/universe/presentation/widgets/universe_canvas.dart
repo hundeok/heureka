@@ -82,6 +82,12 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       final savedPackId = await prefs.getActivePackId();
       final savedEventIds = await prefs.getActiveEventIds();
       final savedTasteJson = await prefs.getTasteSnapshotJson();
+      final onboardingDone = await prefs.hasCompletedOnboarding();
+      if (mounted) {
+        ref
+            .read(skyOnboardingProvider.notifier)
+            .startIfNeeded(alreadyCompleted: onboardingDone);
+      }
       final tasteSnapshot = TasteSnapshot.fromJsonString(savedTasteJson);
       if (mounted &&
           (tasteSnapshot.signalCount > 0 ||
@@ -310,6 +316,15 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     );
     if (discovery != null) {
       ref.read(feedbackServiceProvider).collisionSpark();
+      if (ref.read(skyOnboardingProvider) != SkyOnboardingStage.completed) {
+        ref.read(skyOnboardingProvider.notifier).complete();
+        unawaited(
+          ref
+              .read(appPreferencesRepositoryProvider)
+              .setOnboardingCompleted(true)
+              .catchError((_) {}),
+        );
+      }
     }
   }
 
@@ -468,6 +483,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     final body = _findBodyAt(details.localPosition);
     if (body == null) return;
     ref.read(feedbackServiceProvider).tapCloud();
+    ref.read(skyOnboardingProvider.notifier).onCloudTapped();
     ref.read(universeSessionProvider.notifier).expandFrom(body.atomId);
   }
 

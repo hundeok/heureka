@@ -137,6 +137,43 @@ final syncStatusProvider = NotifierProvider<SyncStatusController, SyncReport?>(
   SyncStatusController.new,
 );
 
+/// Gentle two-beat onboarding state for first-time visitors to the Sky.
+enum SkyOnboardingStage { hidden, tapCloud, dragToCollide, completed }
+
+class SkyOnboardingController extends Notifier<SkyOnboardingStage> {
+  @override
+  SkyOnboardingStage build() => SkyOnboardingStage.hidden;
+
+  void startIfNeeded({required bool alreadyCompleted}) {
+    if (alreadyCompleted) {
+      state = SkyOnboardingStage.completed;
+      return;
+    }
+    if (state == SkyOnboardingStage.hidden) {
+      state = SkyOnboardingStage.tapCloud;
+    }
+  }
+
+  void replay() {
+    state = SkyOnboardingStage.tapCloud;
+  }
+
+  void onCloudTapped() {
+    if (state == SkyOnboardingStage.tapCloud) {
+      state = SkyOnboardingStage.dragToCollide;
+    }
+  }
+
+  void complete() {
+    state = SkyOnboardingStage.completed;
+  }
+}
+
+final skyOnboardingProvider =
+    NotifierProvider<SkyOnboardingController, SkyOnboardingStage>(
+      SkyOnboardingController.new,
+    );
+
 final packManifestProvider = FutureProvider<PackManifest>((ref) {
   final repo = ref.watch(universeRepositoryProvider);
   return repo.loadManifest();

@@ -1,15 +1,15 @@
 # HEUREKA — Current State (Living Snapshot)
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
-> - **Last Updated**: 2026-12-17
-> - **Completed Pass**: **Pass 11 — Forge (`MAKE IT`) & AI Creation Gateway** ([Report](./PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)) + **Live Zero-Cost Automated Gemini Refinery** — **Full Blueprint Stages 1–7 Complete**
-> - **Next Active Phase**: **Production Polish & TestFlight / App Store Distribution** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Last Updated**: 2026-12-19
+> - **Completed Pass**: **Pass 12 — Sensory Polish, Onboarding & Shareable Sky Cards** ([Report](./PASS_12_SENSORY_POLISH_REPORT.md)) — **Full Blueprint Stages 1–7 + Live 0-Won AI Living World + Store-Ready Sensory Polish Complete**
+> - **Next Active Phase**: **Pass 13 — Real Device & Store Packaging (TestFlight / Google Play Internal)** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
 ## 1. Executive Summary
 
-HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). All planned **Stages 1–7 (Passes 0–11)** are complete, verified, and zero-placeholder: V2 spatial physics, offline-first `dio` ETag sync + live Seoul Supabase Postgres 17 / `pgvector(768)` backend (`gdgukbsomzavajjhdmkg`), Drift v4 persistence, persisted 60/25/15 behavioral taste profile + 5 soft `SkyMood` seeds, interactive 60fps Spatial Constellation Star Map, multi-generation Idea DNA branching trees, and the `/forge/:discoveryId` **Forge (`MAKE IT`) & AI Creation Gateway** — all with 0 strict lints, 76 passing unit/widget tests across 10 suites, and full live iPhone 16 Pro E2E QA.
+HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). All planned **Stages 1–7 (Passes 0–11)**, the **live 0-won automated Gemini Living World refinery (Pass 11.5)**, and **Pass 12 sensory polish** are complete, verified, and zero-placeholder: V2 spatial physics, offline-first `dio` ETag sync + live Seoul Supabase Postgres 17 / `pgvector(768)` backend (`gdgukbsomzavajjhdmkg`) with unattended daily `06:00 KST` Gemini 3.5 + `batchEmbedContents` drops, Drift v4 persistence, persisted 60/25/15 behavioral taste profile + 5 soft `SkyMood` seeds, interactive 60fps Spatial Constellation Star Map, `/forge/:discoveryId` **Forge (`MAKE IT`)**, bespoke ambient Sky WAV audio (`AVAudioSession.ambient` / `SoundPool`), non-blocking 2-beat Sky gesture onboarding, and 4:5 **Shareable Sky Poster Card** PNG export — all with 0 strict lints, **83 passing unit/widget tests across 11 suites**, and full live `iPhone 16 Pro` E2E QA.
 
 ---
 
@@ -32,11 +32,13 @@ lib/
 │   │   └── tables/heureka_tables.dart                  # SavedAtoms, SavedDiscoveries, DiscoveryLineages, AppPreferences, CachedRemotePacks, SyncStates
 │   ├── debug/startup_profile_probe.dart                # Compile-time opt-in startup timing probe
 │   ├── errors/app_failure.dart                         # Typed AppFailure
-│   ├── preferences/app_preferences_repository.dart     # Typed Drift-backed AppPreferencesRepository (+activeEventIds)
-│   ├── services/feedback_service.dart                  # Unified non-blocking haptics + system sound feedback service
+│   ├── preferences/app_preferences_repository.dart     # Typed Drift-backed AppPreferencesRepository (+activeEventIds, tasteSnapshot, onboarding)
+│   ├── services/
+│   │   ├── feedback_service.dart                       # Unified non-blocking haptics + bespoke Sky WAV audio bridge (com.heureka/audio)
+│   │   └── sky_share_service.dart                      # Native share sheet PNG poster bridge (com.heureka/share) with clipboard fallback
 │   └── providers/
 │       ├── database_provider.dart                      # AppDatabase provider
-│       ├── feedback_provider.dart                      # FeedbackService provider
+│       ├── feedback_provider.dart                      # FeedbackService & SkyShareService providers
 │       └── preferences_provider.dart                   # AppPreferencesRepository provider
 └── features/
     ├── universe/
@@ -65,9 +67,9 @@ lib/
     │       ├── painters/universe_painter.dart          # Pure CustomPainter (5-lobe clouds, Synthesis/Kept rims, wide-label fit)
     │       ├── providers/universe_provider.dart        # Sync, active pack/event, merged universePackProvider, session controller + deep-branch hook
     │       ├── simulation/                             # cloud_body.dart, interaction_tuning.dart, spatial_grid.dart, spatial_metrics.dart, universe_simulation.dart
-    │       └── widgets/                                # universe_canvas.dart, universe_loading_shell.dart, universe_error_state.dart
+    │       └── widgets/                                # universe_canvas.dart, sky_onboarding_overlay.dart, universe_loading_shell.dart, universe_error_state.dart
     ├── discovery/
-    │   └── presentation/widgets/discovery_sheet.dart   # Editorial bottom sheet (Mutation stack, Send to Sky, Save, native tap-outside & swipe-down dismiss)
+    │   └── presentation/widgets/                       # discovery_sheet.dart (Mutation stack, Send to Sky, Save, Share), sky_share_card_sheet.dart (4:5 PNG poster card)
     ├── constellation/
     │   ├── domain/repositories/constellation_repository.dart
     │   ├── data/repositories/constellation_repository_impl.dart
@@ -104,9 +106,11 @@ tool/
 ├── seed_supabase.py                                    # Generates supabase/seed.sql with 768-d pgvector embeddings
 ├── verify_pass9b_contract.py                           # Automated RLS / pgvector / Edge Function contract audit
 ├── generate_brand_assets.py                            # 2x supersampled Sky app icon & native splash generator
+├── generate_sky_audio.py                               # Deterministic 5-chime 44.1kHz Sky WAV synthesizer (assets/audio/)
 └── visual_review.dart                                  # Screenshot/visual review entry point
 
 assets/
+├── audio/                                              # 5 bespoke Sky acoustic WAV chimes (145 KB total)
 ├── data/
 │   ├── pack_manifest.json                              # v2 manifest: 4 packs + 1 World Event (default: pack_core_v2)
 │   ├── universe_pack_v2.json                           # Core v2 pack (80 atoms, 236 edges, 50 discoveries, 150 bespoke mutations)

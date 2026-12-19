@@ -16,6 +16,8 @@ abstract class AppPreferencesRepository {
   Future<void> setActiveEventIds(Set<String> eventIds);
   Future<String?> getTasteSnapshotJson();
   Future<void> saveTasteSnapshotJson(String? snapshotJson);
+  Future<bool> hasCompletedOnboarding();
+  Future<void> setOnboardingCompleted(bool completed);
 }
 
 class DriftAppPreferencesRepository implements AppPreferencesRepository {
@@ -26,6 +28,7 @@ class DriftAppPreferencesRepository implements AppPreferencesRepository {
   static const String _keySoundEnabled = 'sound_enabled';
   static const String _keyActiveEventIds = 'active_event_ids';
   static const String _keyTasteSnapshot = 'taste_snapshot_v1';
+  static const String _keyOnboardingCompleted = 'onboarding_completed_v1';
 
   final AppDatabase _db;
 
@@ -97,6 +100,16 @@ class DriftAppPreferencesRepository implements AppPreferencesRepository {
     }
     await _writeString(_keyTasteSnapshot, snapshotJson);
   }
+
+  @override
+  Future<bool> hasCompletedOnboarding() async {
+    final value = await _readString(_keyOnboardingCompleted);
+    return value == 'true';
+  }
+
+  @override
+  Future<void> setOnboardingCompleted(bool completed) =>
+      _writeString(_keyOnboardingCompleted, completed ? 'true' : 'false');
 
   Future<String?> _readString(String key) async {
     try {

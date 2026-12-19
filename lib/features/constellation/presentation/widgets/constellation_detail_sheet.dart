@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/providers/feedback_provider.dart';
+import '../../../discovery/presentation/widgets/sky_share_card_sheet.dart';
 import '../../../universe/domain/entities/discovery.dart';
 import '../../../universe/domain/entities/discovery_lineage.dart';
 import '../../../universe/presentation/providers/universe_provider.dart';
@@ -146,6 +147,22 @@ class _ConstellationDetailSheetState
                                 letterSpacing: 1.5,
                                 fontWeight: FontWeight.w700,
                               ),
+                            ),
+                          ),
+                          IconButton(
+                            key: const Key('share-discovery-card'),
+                            tooltip: 'Share Sky Poster Card',
+                            onPressed: _busy
+                                ? null
+                                : () => showSkyShareCardSheet(
+                                    context: context,
+                                    discovery: discovery,
+                                    ingredientLabels: ingredientLabels,
+                                  ),
+                            icon: const Icon(
+                              Icons.ios_share_rounded,
+                              size: 20,
+                              color: HeurekaTokens.inkSoft,
                             ),
                           ),
                           IconButton(

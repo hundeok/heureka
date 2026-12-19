@@ -7,6 +7,7 @@ import '../../../constellation/presentation/providers/constellation_provider.dar
 import '../../../universe/domain/entities/discovery.dart';
 import '../../../universe/domain/entities/discovery_lineage.dart';
 import '../../../universe/presentation/providers/universe_provider.dart';
+import 'sky_share_card_sheet.dart';
 
 class DiscoverySheet extends ConsumerStatefulWidget {
   const DiscoverySheet({
@@ -191,6 +192,20 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                 ),
                               ),
                             ),
+                          IconButton(
+                            key: const Key('share-discovery-card'),
+                            tooltip: 'Share Sky Poster Card',
+                            onPressed: () => showSkyShareCardSheet(
+                              context: context,
+                              discovery: discovery,
+                              ingredientLabels: ingredientLabels,
+                            ),
+                            icon: const Icon(
+                              Icons.ios_share_rounded,
+                              size: 20,
+                              color: HeurekaTokens.inkSoft,
+                            ),
+                          ),
                           IconButton(
                             tooltip: 'Close',
                             onPressed: widget.onClose,

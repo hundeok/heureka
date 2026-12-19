@@ -96,6 +96,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     context.pop();
   }
 
+  Future<void> _replaySkyGuide() async {
+    await ref
+        .read(appPreferencesRepositoryProvider)
+        .setOnboardingCompleted(false);
+    ref.read(skyOnboardingProvider.notifier).replay();
+    ref.read(feedbackServiceProvider).tapCloud();
+    if (mounted) context.pop();
+  }
+
   void _selectMood(SkyMood mood) {
     ref.read(tasteTrackerProvider).setMood(mood);
     ref.read(activeMoodProvider.notifier).selectMood(mood);
@@ -433,6 +442,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             style: TextStyle(
                               color: HeurekaTokens.inkFaint,
                               fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              key: const Key('replay-sky-guide'),
+                              onPressed: _replaySkyGuide,
+                              icon: const Icon(
+                                Icons.auto_awesome_outlined,
+                                size: 16,
+                              ),
+                              label: const Text('Replay Sky Guide'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: HeurekaTokens.inkSoft,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 6,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 24),
