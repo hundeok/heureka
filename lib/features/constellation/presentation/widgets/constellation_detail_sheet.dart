@@ -516,6 +516,7 @@ class _LineageTimeline extends StatelessWidget {
                       ),
                       selected: active,
                       selectedColor: HeurekaTokens.ink,
+                      checkmarkColor: Colors.white,
                       backgroundColor: Colors.white,
                       side: BorderSide(
                         color: active ? HeurekaTokens.ink : HeurekaTokens.line,

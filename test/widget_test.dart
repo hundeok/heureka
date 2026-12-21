@@ -67,10 +67,12 @@ void main() {
       }
       expect(expandableIndex, greaterThanOrEqualTo(0));
       final selectedAtom = initialAtoms[expandableIndex];
-      final paintFinder = find.descendant(
-        of: find.byType(UniverseCanvas),
-        matching: find.byType(CustomPaint),
-      ).last;
+      final paintFinder = find
+          .descendant(
+            of: find.byType(UniverseCanvas),
+            matching: find.byType(CustomPaint),
+          )
+          .last;
       final placements = SpatialLayout.poissonLike(
         viewport: tester.getSize(paintFinder),
         count: 12,

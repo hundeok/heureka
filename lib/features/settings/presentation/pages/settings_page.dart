@@ -299,6 +299,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                             ),
                                             selected: selected,
                                             selectedColor: HeurekaTokens.ink,
+                                            checkmarkColor: Colors.white,
                                             backgroundColor: Colors.white,
                                             side: BorderSide(
                                               color: selected

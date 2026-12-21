@@ -103,6 +103,21 @@ void main() {
         );
       },
     );
+
+    test('large dt on app resume smoothly advances spawn without stalling', () {
+      final sim = UniverseSimulation(screenSize: const Size(430, 932));
+      final cloud = CloudBody(
+        id: 'a',
+        atomId: 'a',
+        label: 'Bioluminescence',
+        position: const Offset(200, 300),
+      );
+      sim.addBody(cloud);
+      expect(cloud.spawnProgress, 0.0);
+
+      sim.update(0.25);
+      expect(cloud.spawnProgress, greaterThan(0.0));
+    });
   });
 
   group('SkyDismissibleSheet full-body swipe-down UX', () {
@@ -229,5 +244,52 @@ void main() {
 
       expect(dismissed, isFalse);
     });
+
+    testWidgets(
+      'top header drag zone dismisses even while body is scrolled mid-content',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        var dismissed = false;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SkyDismissibleSheet(
+                scrollController: controller,
+                onDismiss: () => dismissed = true,
+                child: SizedBox(
+                  height: 460,
+                  child: Column(
+                    children: [
+                      const SizedBox(
+                        height: 52,
+                        child: Center(child: Text('Header Handle')),
+                      ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          controller: controller,
+                          physics: const ClampingScrollPhysics(),
+                          child: const SizedBox(height: 900),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        controller.jumpTo(260);
+        await tester.pump();
+        expect(controller.offset, 260);
+
+        await tester.drag(find.text('Header Handle'), const Offset(0, 150));
+        await tester.pumpAndSettle();
+
+        expect(dismissed, isTrue);
+      },
+    );
   });
 }

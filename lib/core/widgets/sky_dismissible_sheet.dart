@@ -14,6 +14,7 @@ class SkyDismissibleSheet extends StatefulWidget {
     required this.child,
     this.dismissDistance = 104.0,
     this.dismissVelocity = 520.0,
+    this.headerDragHeight = 64.0,
   });
 
   final ScrollController scrollController;
@@ -21,6 +22,7 @@ class SkyDismissibleSheet extends StatefulWidget {
   final Widget child;
   final double dismissDistance;
   final double dismissVelocity;
+  final double headerDragHeight;
 
   @override
   State<SkyDismissibleSheet> createState() => _SkyDismissibleSheetState();
@@ -37,6 +39,7 @@ class _SkyDismissibleSheetState extends State<SkyDismissibleSheet>
   Duration _lastMoveTime = Duration.zero;
   double _velocityY = 0;
   bool _startedAtTop = false;
+  bool _startedInHeader = false;
   bool _draggingSheet = false;
   bool _dismissed = false;
   double _dragOffset = 0;
@@ -80,6 +83,7 @@ class _SkyDismissibleSheetState extends State<SkyDismissibleSheet>
     _lastMoveTime = event.timeStamp;
     _velocityY = 0;
     _startedAtTop = _isScrollAtTop;
+    _startedInHeader = event.localPosition.dy <= widget.headerDragHeight;
     _draggingSheet = false;
   }
 
@@ -90,7 +94,8 @@ class _SkyDismissibleSheetState extends State<SkyDismissibleSheet>
     final totalDy = event.position.dy - _downPosition.dy;
 
     if (!_draggingSheet) {
-      if (!_startedAtTop || !_isScrollAtTop) return;
+      final canDragFromBody = _startedAtTop && _isScrollAtTop;
+      if (!_startedInHeader && !canDragFromBody) return;
       // Require clear downward vertical intent before engaging sheet drag so
       // button/chip taps and horizontal gestures are never interrupted.
       if (totalDy > 10.0 && totalDy > totalDx.abs() * 1.2) {

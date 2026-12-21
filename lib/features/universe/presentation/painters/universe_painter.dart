@@ -258,22 +258,7 @@ class UniversePainter extends CustomPainter {
       // Text (Atom Label)
       var textPainter = _textPainters[body.label];
       if (textPainter == null) {
-        final textSpan = TextSpan(
-          text: body.label,
-          style: TextStyle(
-            color: theme.textColor,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-          ),
-        );
-        textPainter = TextPainter(
-          text: textSpan,
-          textDirection: TextDirection.ltr,
-          textAlign: TextAlign.center,
-        );
-        textPainter.layout(
-          maxWidth: max(body.radius * 2.0, body.visualHalfWidth * 1.56),
-        );
+        textPainter = _buildLabelPainter(body);
         _textPainters[body.label] = textPainter;
       }
 
@@ -287,6 +272,37 @@ class UniversePainter extends CustomPainter {
         );
       }
     }
+  }
+
+  TextPainter _buildLabelPainter(CloudBody body) {
+    final maxWidth = max(body.radius * 2.0, body.visualHalfWidth * 1.62);
+    final isSingleWord = !body.label.contains(' ') && !body.label.contains('-');
+    var fontSize = 12.5;
+    TextPainter buildWith(double size) {
+      return TextPainter(
+        text: TextSpan(
+          text: body.label,
+          style: TextStyle(
+            color: theme.textColor,
+            fontSize: size,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+      )..layout(maxWidth: maxWidth);
+    }
+
+    var painter = buildWith(fontSize);
+    if (isSingleWord) {
+      // Prevent ugly mid-word syllable breaks (e.g. "Bioluminescen / ce").
+      while (painter.computeLineMetrics().length > 1 && fontSize > 10.0) {
+        painter.dispose();
+        fontSize -= 0.75;
+        painter = buildWith(fontSize);
+      }
+    }
+    return painter;
   }
 
   Path _buildCloudPath(String id, String label) {

@@ -447,7 +447,11 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   CloudBody? _findBodyAt(Offset position) {
     for (var index = _simulation.bodies.length - 1; index >= 0; index--) {
       final body = _simulation.bodies[index];
-      if ((body.position - position).distance <= body.radius + 10) return body;
+      final rx = body.visualHalfWidth + 10;
+      final ry = body.visualHalfHeight + 10;
+      final dx = (position.dx - body.position.dx) / rx;
+      final dy = (position.dy - body.position.dy) / ry;
+      if (dx * dx + dy * dy <= 1.0) return body;
     }
     return null;
   }

@@ -259,6 +259,7 @@ class _ConstellationMapPainter extends CustomPainter {
           node.position.dy + node.radius + 7,
         ),
       );
+      textPainter.dispose();
     }
   }
 

@@ -294,9 +294,10 @@ class UniverseSimulation extends ChangeNotifier {
   }
 
   void update(double dt) {
-    if (dt <= 0 || dt > 0.1) return;
+    if (dt <= 0) return;
+    final clampedDt = dt > 0.1 ? fixedStep * 4 : dt;
     final hadMotionBefore = hasActiveMotion;
-    _accumulator = min(_accumulator + dt, fixedStep * 12);
+    _accumulator = min(_accumulator + clampedDt, fixedStep * 12);
     var stepped = false;
     while (_accumulator >= fixedStep) {
       _step(fixedStep);

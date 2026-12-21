@@ -17,7 +17,7 @@ HEUREKA turns fragments of human desire, technology, culture, science, and desig
 | **Live Backend** | Seoul (`ap-northeast-2`) Supabase Postgres 17 + `pgvector(768)` (`gdgukbsomzavajjhdmkg`, 4 Edge Functions, 0 advisor issues) + daily `06:00 KST` Gemini 3.5 Flash-Lite / `batchEmbedContents` Cloud Scheduler |
 | **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + `pack_event_museum_night` 12/27/6 + legacy v1; 216 bespoke mutations) + 5 Sky WAV chimes (`assets/audio/`) |
 | **Persistence** | Drift SQLite (`schemaVersion = 4`, incl. persisted 60/25/15 `TasteSnapshot`, `SkyMood`, onboarding state) + Live Supabase Postgres 17 & `pgvector(768)` |
-| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 88 unit/widget tests across 12 suites + live iPhone 16 Pro E2E QA + Pass 9B SQL contract audit |
+| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 90 unit/widget tests across 12 suites + live iPhone 16 Pro E2E QA + Pass 9B SQL contract audit |
 
 ---
 
