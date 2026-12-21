@@ -2,14 +2,14 @@
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
 > - **Last Updated**: 2026-12-21
-> - **Completed Pass**: **Pass 13 — Real Device, Store Compliance & TestFlight Beta #1 (`1.0.0+1`)** ([Report](./PASS_13_TESTFLIGHT_DISTRIBUTION_REPORT.md)) — **Uploaded to App Store Connect (`HEUREKA: Idea Sky`, Apple ID `6849515806`)**
-> - **Next Active Phase**: **Real-Device TestFlight Beta Feedback → App Store Review Submission / Pass 14 Cloud Sync** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Completed Pass**: **Pass 13.5 — 120Hz Physics/Render Engine Overhaul, Full-Body Sheet Dismiss & TestFlight Beta #2 (`1.0.0+2`)** — **Uploaded to App Store Connect (`HEUREKA: Idea Sky`, Apple ID `6849515806`)**
+> - **Next Active Phase**: **Real-Device TestFlight Beta #2 Verification → App Store Review Submission / Pass 14 Cloud Sync** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
 ## 1. Executive Summary
 
-HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). All planned **Stages 1–7 (Passes 0–11)**, the **live 0-won automated Gemini Living World refinery (Pass 11.5)**, and **Pass 12 sensory polish** are complete, verified, and zero-placeholder: V2 spatial physics, offline-first `dio` ETag sync + live Seoul Supabase Postgres 17 / `pgvector(768)` backend (`gdgukbsomzavajjhdmkg`) with unattended daily `06:00 KST` Gemini 3.5 + `batchEmbedContents` drops, Drift v4 persistence, persisted 60/25/15 behavioral taste profile + 5 soft `SkyMood` seeds, interactive 60fps Spatial Constellation Star Map, `/forge/:discoveryId` **Forge (`MAKE IT`)**, bespoke ambient Sky WAV audio (`AVAudioSession.ambient` / `SoundPool`), non-blocking 2-beat Sky gesture onboarding, and 4:5 **Shareable Sky Poster Card** PNG export — all with 0 strict lints, **83 passing unit/widget tests across 11 suites**, and full live `iPhone 16 Pro` E2E QA.
+HEUREKA is a Flutter mobile-first creativity game (**"Play First, Produce Later"**). All planned **Stages 1–7 (Passes 0–11)**, the **live 0-won automated Gemini Living World refinery (Pass 11.5)**, **Pass 12 sensory polish**, **Pass 13 App Store Connect / TestFlight Beta #1**, and **Pass 13.5 fundamental 120Hz physics/renderer overhaul & full-body sheet dismiss (TestFlight Beta #2 `1.0.0+2`)** are complete, verified, and zero-placeholder: zero-allocation 120Hz spatial physics + dual-`RepaintBoundary` zero-blur canvas (`SkyBackdropPainter` + persistent `UniversePainter`), offline-first `dio` ETag sync + live Seoul Supabase Postgres 17 / `pgvector(768)` backend (`gdgukbsomzavajjhdmkg`) with unattended daily `06:00 KST` Gemini 3.5 + `batchEmbedContents` drops, Drift v4 persistence, persisted 60/25/15 behavioral taste profile + 5 soft `SkyMood` seeds, interactive 60fps Spatial Constellation Star Map, `/forge/:discoveryId` **Forge (`MAKE IT`)**, bespoke ambient Sky WAV audio (`AVAudioSession.ambient` / `SoundPool`), non-blocking 2-beat Sky gesture onboarding, native full-body swipe-down sheet dismissal (`SkyDismissibleSheet`), and 4:5 **Shareable Sky Poster Card** PNG export — all with 0 strict lints, **88 passing unit/widget tests across 12 suites**, and full live `iPhone 16 Pro` E2E QA.
 
 ---
 
@@ -36,6 +36,8 @@ lib/
 │   ├── services/
 │   │   ├── feedback_service.dart                       # Unified non-blocking haptics + bespoke Sky WAV audio bridge (com.heureka/audio)
 │   │   └── sky_share_service.dart                      # Native share sheet PNG poster bridge (com.heureka/share) with clipboard fallback
+│   ├── widgets/
+│   │   └── sky_dismissible_sheet.dart                  # Full-body swipe-down sheet dismiss wrapper (top-of-scroll gated + velocity snap-back)
 │   └── providers/
 │       ├── database_provider.dart                      # AppDatabase provider
 │       ├── feedback_provider.dart                      # FeedbackService & SkyShareService providers
@@ -64,10 +66,10 @@ lib/
     │   └── presentation/
     │       ├── debug/interaction_profile_probe.dart    # Compile-time frame/simulation probe
     │       ├── pages/universe_page.dart                # Main Sky page + title + active World Event pill + Settings + Constellation capsule
-    │       ├── painters/universe_painter.dart          # Pure CustomPainter (5-lobe clouds, Synthesis/Kept rims, wide-label fit)
+    │       ├── painters/universe_painter.dart          # Static SkyBackdropPainter (zero-blur) + persistent UniversePainter (bounded cache + TextPainter.dispose)
     │       ├── providers/universe_provider.dart        # Sync, active pack/event, merged universePackProvider, session controller + deep-branch hook
-    │       ├── simulation/                             # cloud_body.dart, interaction_tuning.dart, spatial_grid.dart, spatial_metrics.dart, universe_simulation.dart
-    │       └── widgets/                                # universe_canvas.dart, sky_onboarding_overlay.dart, universe_loading_shell.dart, universe_error_state.dart
+    │       ├── simulation/                             # cloud_body.dart (precomputed geometry), interaction_tuning.dart, spatial_grid.dart (zero-alloc int-keyed), spatial_metrics.dart, universe_simulation.dart (ResolvedEdge)
+    │       └── widgets/                                # universe_canvas.dart (dual RepaintBoundary), sky_onboarding_overlay.dart, universe_loading_shell.dart, universe_error_state.dart
     ├── discovery/
     │   └── presentation/widgets/                       # discovery_sheet.dart (Mutation stack, Send to Sky, Save, Share), sky_share_card_sheet.dart (4:5 PNG poster card)
     ├── constellation/
@@ -142,7 +144,9 @@ assets/
 - **Theme #1 (`pack_theme_nocturne`)**: `24` atoms, `64` edges, `16` curated discoveries (`48` bespoke mutations)
 - **World Event #1 (`pack_event_museum_night`)**: `5c523cdab820639aba5978fcb2f384c2aed76a8e6983c3b5035bffeaf15e7294` — `12` atoms, `27` edges, `6` curated discoveries (`18` bespoke mutations, all 7 axes)
 - **Legacy v1 (`pack_core_01`)**: `63e69b23f2092ccc371853a34b5c94f338201fbd2d6828bdb32542d69019d159` *(byte-identical)*
-- **Automated Tests (`76` unit/widget tests across 10 suites + `1` live iOS Simulator QA suite + Pass 9B SQL contract audit, 100% passing)**:
+- **Automated Tests (`88` unit/widget tests across 12 suites + `1` live iOS Simulator QA suite + Pass 9B SQL contract audit, 100% passing)**:
+  - `test/performance_and_sheet_test.dart` — zero-duplicate/zero-miss `SpatialGrid` half-neighborhood sweep, 40-body + 60-edge 120Hz step benchmark (`< 2.0ms/step` in unoptimized VM), and `SkyDismissibleSheet` full-body dismiss / mid-scroll guard / snap-back tests
+  - `test/sensory_and_share_test.dart` — bespoke Sky WAV audio feedback gating, 2-beat `SkyOnboardingOverlay` progression, and 4:5 `SkyShareCardSheet` poster rendering & share export
   - `test/forge_spec_synthesizer_test.dart` — deterministic tailored `ForgeSpec` & Markdown handoff verification across all 4 `ForgeBuildMode`s
   - `test/personal_universe_test.dart` — persistent `TasteSnapshot` Drift round-trip, `SkyMood` biasing, multi-generation `getLineageFamily` tree reconstruction, and deterministic `ConstellationMapLayout` + hit-testing
   - `test/living_world_sync_test.dart` — `UniversePackMerger`, 2-hop non-dead-end expansion, mock `Dio` 200/304 ETag sync + offline cold-restart hydration, corrupt remote rejection, `POST /v1/expand` live session injection & offline fallback

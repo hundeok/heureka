@@ -70,7 +70,7 @@ void main() {
       final paintFinder = find.descendant(
         of: find.byType(UniverseCanvas),
         matching: find.byType(CustomPaint),
-      );
+      ).last;
       final placements = SpatialLayout.poissonLike(
         viewport: tester.getSize(paintFinder),
         count: 12,

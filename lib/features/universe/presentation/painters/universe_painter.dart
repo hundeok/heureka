@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -7,99 +8,169 @@ import '../../../../app/theme/universe_theme.dart';
 import '../simulation/cloud_body.dart';
 import '../simulation/universe_simulation.dart';
 
+/// Static Sky backdrop painter placed inside its own [RepaintBoundary].
+/// Rasterized ONCE per viewport resize instead of re-creating shaders and
+/// running two 45px full-screen blur passes at 60–120Hz.
+class SkyBackdropPainter extends CustomPainter {
+  SkyBackdropPainter({required this.theme});
+
+  final UniverseThemeData theme;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final bgPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..shader = theme.backgroundGradient.createShader(rect);
+    canvas.drawRect(rect, bgPaint);
+
+    // Soft radial horizon & atmospheric glow (zero Gaussian blur pass).
+    final horizonCenter = Offset(size.width * 0.5, size.height * 0.78);
+    final horizonRadius = size.width * 0.78;
+    final horizonPaint = Paint()
+      ..shader = ui.Gradient.radial(horizonCenter, horizonRadius, [
+        theme.horizonColor.withValues(alpha: 0.42),
+        theme.horizonColor.withValues(alpha: 0.0),
+      ]);
+    canvas.drawCircle(horizonCenter, horizonRadius, horizonPaint);
+
+    final atmosphereCenter = Offset(size.width * 0.16, size.height * 0.28);
+    final atmosphereRadius = size.width * 0.48;
+    final atmospherePaint = Paint()
+      ..shader = ui.Gradient.radial(atmosphereCenter, atmosphereRadius, [
+        theme.atmosphereColor.withValues(alpha: 0.10),
+        theme.atmosphereColor.withValues(alpha: 0.0),
+      ]);
+    canvas.drawCircle(atmosphereCenter, atmosphereRadius, atmospherePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant SkyBackdropPainter oldDelegate) =>
+      oldDelegate.theme != theme;
+}
+
+/// Zero-blur, allocation-minimized foreground painter for live Idea Clouds and
+/// semantic filaments. Holds persistent cached [Path] & [TextPainter] maps with
+/// bounded eviction + proper native [TextPainter.dispose] for marathon sessions.
 class UniversePainter extends CustomPainter {
   UniversePainter({required this.simulation, required this.theme})
     : _semanticsVersion = simulation.membershipVersion,
+      _synthesisFill = Color.lerp(
+        theme.cloudFillColors.first,
+        HeurekaTokens.warm,
+        0.16,
+      )!,
+      _categoryFills = List<Color>.unmodifiable(
+        theme.categoryTints.map(
+          (tint) => Color.lerp(theme.cloudFillColors.first, tint, 0.07)!,
+        ),
+      ),
       super(repaint: simulation) {
     _linePaint = Paint()
       ..color = theme.relationLineColor
       ..strokeWidth = 2.0
       ..style = PaintingStyle.stroke;
 
-    _bgPaint = Paint()..style = PaintingStyle.fill;
-
-    _atmospherePaint = Paint()
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 45);
-
     _cloudPaint = Paint()..color = theme.cloudFillColors.first;
-
     _cloudShadowPaint = Paint()..color = theme.cloudShadowColor;
-
-    _selectedPaint = Paint()
+    _selectedOuterPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+      ..strokeWidth = 8.0;
+    _selectedInnerPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4;
   }
+
+  static const int _maxCacheEntries = 96;
 
   final UniverseSimulation simulation;
   final UniverseThemeData theme;
   final int _semanticsVersion;
-  late final Paint _linePaint;
-  late final Paint _bgPaint;
-  late final Paint _atmospherePaint;
+  final Color _synthesisFill;
+  final List<Color> _categoryFills;
 
+  late final Paint _linePaint;
   late final Paint _cloudPaint;
   late final Paint _cloudShadowPaint;
-  late final Paint _selectedPaint;
+  late final Paint _selectedOuterPaint;
+  late final Paint _selectedInnerPaint;
 
   final Map<String, TextPainter> _textPainters = {};
   final Map<String, Path> _cloudPaths = {};
+  int _lastPrunedMembershipVersion = -1;
+
+  void disposeCaches() {
+    for (final painter in _textPainters.values) {
+      painter.dispose();
+    }
+    _textPainters.clear();
+    _cloudPaths.clear();
+  }
+
+  void _pruneCachesIfNeeded() {
+    final version = simulation.membershipVersion;
+    if (version == _lastPrunedMembershipVersion) return;
+    _lastPrunedMembershipVersion = version;
+    if (_cloudPaths.length <= _maxCacheEntries &&
+        _textPainters.length <= _maxCacheEntries) {
+      return;
+    }
+
+    final liveIds = <String>{};
+    final liveLabels = <String>{};
+    for (var i = 0; i < simulation.bodies.length; i++) {
+      final body = simulation.bodies[i];
+      liveIds.add(body.id);
+      liveLabels.add(body.label);
+    }
+
+    _cloudPaths.removeWhere((id, _) => !liveIds.contains(id));
+    final staleLabels = <String>[];
+    for (final entry in _textPainters.entries) {
+      if (!liveLabels.contains(entry.key)) {
+        entry.value.dispose();
+        staleLabels.add(entry.key);
+      }
+    }
+    for (var i = 0; i < staleLabels.length; i++) {
+      _textPainters.remove(staleLabels[i]);
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 1. Draw Background
-    _bgPaint.shader = theme.backgroundGradient.createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, _bgPaint);
-    _atmospherePaint.color = theme.horizonColor.withValues(alpha: 0.42);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(size.width * 0.5, size.height * 0.78),
-        width: size.width * 1.35,
-        height: size.height * 0.26,
-      ),
-      _atmospherePaint,
-    );
-    _atmospherePaint.color = theme.atmosphereColor.withValues(alpha: 0.08);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(size.width * 0.16, size.height * 0.28),
-        width: size.width * 0.72,
-        height: size.height * 0.18,
-      ),
-      _atmospherePaint,
-    );
+    _pruneCachesIfNeeded();
 
-    // 2. Draw Edges
-    final denseGraph = simulation.bodies.length >= 20;
-    for (final edgeKey in simulation.activeEdgePairs) {
-      final parts = edgeKey.split('::');
-      if (parts.length != 2) continue;
+    // 1. Draw Pre-Resolved Semantic Filaments (zero string split, zero map lookup)
+    final bodies = simulation.bodies;
+    final denseGraph = bodies.length >= 20;
+    final selectedAtomId = simulation.selectedAtomId;
+    final edges = simulation.resolvedEdges;
 
-      final body1 = simulation.bodyById[parts[0]];
-      final body2 = simulation.bodyById[parts[1]];
-
-      if (body1 != null && body2 != null) {
-        final selected =
-            body1.atomId == simulation.selectedAtomId ||
-            body2.atomId == simulation.selectedAtomId;
-        if (denseGraph && !selected) {
-          if (simulation.selectedAtomId != null ||
-              edgeKey.hashCode.abs() % 4 != 0) {
-            continue;
-          }
+    for (var i = 0; i < edges.length; i++) {
+      final edge = edges[i];
+      final body1 = edge.first;
+      final body2 = edge.second;
+      final selected =
+          body1.atomId == selectedAtomId || body2.atomId == selectedAtomId;
+      if (denseGraph && !selected) {
+        if (selectedAtomId != null || !edge.denseVisible) {
+          continue;
         }
-        _linePaint
-          ..color = selected
-              ? theme.selectedGlowColor.withValues(alpha: 0.52)
-              : theme.relationLineColor
-          ..strokeWidth = selected ? 2.6 : 1.5;
-        canvas.drawLine(body1.position, body2.position, _linePaint);
       }
+      _linePaint
+        ..color = selected
+            ? theme.selectedGlowColor.withValues(alpha: 0.52)
+            : theme.relationLineColor
+        ..strokeWidth = selected ? 2.6 : 1.5;
+      canvas.drawLine(body1.position, body2.position, _linePaint);
     }
 
-    // 3. Draw Cloud Bodies
-    for (final body in simulation.bodies) {
+    // 2. Draw Cloud Bodies (zero MaskFilter.blur, zero Color.lerp per frame)
+    final categoryCount = _categoryFills.length;
+    for (var i = 0; i < bodies.length; i++) {
+      final body = bodies[i];
       final fadeOpacity = body.isRemoving
           ? max(0.0, 1.0 - body.removalProgress)
           : body.spawnProgress;
@@ -108,13 +179,8 @@ class UniversePainter extends CustomPainter {
       if (currentOpacity <= 0) continue;
 
       final baseFill = body.isSynthesis
-          ? Color.lerp(theme.cloudFillColors.first, HeurekaTokens.warm, 0.16)!
-          : Color.lerp(
-              theme.cloudFillColors.first,
-              theme.categoryTints[body.categoryIndex %
-                  theme.categoryTints.length],
-              0.07,
-            )!;
+          ? _synthesisFill
+          : _categoryFills[body.categoryIndex % categoryCount];
       _cloudPaint.color = baseFill.withValues(alpha: currentOpacity);
       _cloudShadowPaint.color =
           (body.isSynthesis ? HeurekaTokens.warm : theme.cloudShadowColor)
@@ -122,18 +188,21 @@ class UniversePainter extends CustomPainter {
                 alpha: currentOpacity * (body.isSynthesis ? 0.28 : 0.24),
               );
 
-      if (body.atomId == simulation.selectedAtomId) {
-        _selectedPaint.color = theme.selectedGlowColor.withValues(
+      if (body.atomId == selectedAtomId) {
+        // Soft concentric non-blur halo (avoids expensive GPU offscreen blur pass).
+        final haloRect = Rect.fromCenter(
+          center: body.position,
+          width: body.radius * body.scale * 2.35,
+          height: body.radius * body.scale * 1.72,
+        );
+        _selectedOuterPaint.color = theme.selectedGlowColor.withValues(
+          alpha: currentOpacity * 0.14,
+        );
+        _selectedInnerPaint.color = theme.selectedGlowColor.withValues(
           alpha: currentOpacity * 0.42,
         );
-        canvas.drawOval(
-          Rect.fromCenter(
-            center: body.position,
-            width: body.radius * body.scale * 2.35,
-            height: body.radius * body.scale * 1.72,
-          ),
-          _selectedPaint,
-        );
+        canvas.drawOval(haloRect, _selectedOuterPaint);
+        canvas.drawOval(haloRect, _selectedInnerPaint);
       }
 
       final cloudPath = _cloudPaths.putIfAbsent(
@@ -151,25 +220,25 @@ class UniversePainter extends CustomPainter {
       // Draw synthesis/kept halo behind the opaque cloud fill so the outer rim
       // forms one continuous silhouette without internal lobe seams.
       if (body.isSynthesis) {
-        final synthRim = _linePaint
+        _linePaint
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.074
           ..color = HeurekaTokens.warm.withValues(alpha: currentOpacity * 0.80);
-        canvas.drawPath(cloudPath, synthRim);
+        canvas.drawPath(cloudPath, _linePaint);
       } else if (body.isKept) {
-        final keptRim = _linePaint
+        _linePaint
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.056
           ..color = HeurekaTokens.accent.withValues(
             alpha: currentOpacity * 0.68,
           );
-        canvas.drawPath(cloudPath, keptRim);
+        canvas.drawPath(cloudPath, _linePaint);
       }
 
       canvas.drawPath(cloudPath, _cloudPaint);
 
       if (!body.isSynthesis && !body.isKept && body.rarityLevel > 0) {
-        final rarityPaint = _linePaint
+        _linePaint
           ..style = PaintingStyle.stroke
           ..strokeWidth = body.rarityLevel == 2 ? 0.032 : 0.018
           ..color = theme.rareParticleStyle.withValues(
@@ -180,10 +249,9 @@ class UniversePainter extends CustomPainter {
           -pi * 0.9,
           pi * 0.5,
           false,
-          rarityPaint,
+          _linePaint,
         );
       }
-      _linePaint.style = PaintingStyle.stroke;
 
       canvas.restore();
 
@@ -210,11 +278,13 @@ class UniversePainter extends CustomPainter {
       }
 
       if (currentOpacity >= 0.5) {
-        final textOffset = Offset(
-          body.position.dx - textPainter.width / 2,
-          body.position.dy - textPainter.height / 2,
+        textPainter.paint(
+          canvas,
+          Offset(
+            body.position.dx - textPainter.width * 0.5,
+            body.position.dy - textPainter.height * 0.5,
+          ),
         );
-        textPainter.paint(canvas, textOffset);
       }
     }
   }
@@ -290,8 +360,6 @@ class UniversePainter extends CustomPainter {
   };
 
   @override
-  bool shouldRebuildSemantics(covariant UniversePainter oldDelegate) {
-    return oldDelegate._semanticsVersion != _semanticsVersion ||
-        oldDelegate.simulation != simulation;
-  }
+  bool shouldRebuildSemantics(covariant UniversePainter oldDelegate) =>
+      oldDelegate._semanticsVersion != simulation.membershipVersion;
 }

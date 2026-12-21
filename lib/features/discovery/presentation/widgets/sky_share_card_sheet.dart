@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/providers/feedback_provider.dart';
+import '../../../../core/widgets/sky_dismissible_sheet.dart';
 import '../../../universe/domain/entities/discovery.dart';
 import '../../../universe/domain/entities/discovery_lineage.dart';
 
@@ -42,6 +43,7 @@ Future<void> showSkyShareCardSheet({
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    enableDrag: false,
     backgroundColor: Colors.transparent,
     builder: (context) => SkyShareCardSheet(
       discovery: discovery,
@@ -65,10 +67,17 @@ class SkyShareCardSheet extends ConsumerStatefulWidget {
 }
 
 class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
+  final ScrollController _scrollController = ScrollController();
   final GlobalKey _posterBoundaryKey = GlobalKey();
   bool _sharing = false;
   bool _copied = false;
   String? _statusMessage;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _sharePoster() async {
     if (_sharing) return;
@@ -152,165 +161,172 @@ class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
       alignment: Alignment.bottomCenter,
       heightFactor: 1.0,
       widthFactor: 1.0,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: wide ? 560 : double.infinity,
-          maxHeight: screen.height * 0.90,
-        ),
-        child: Material(
-          color: HeurekaTokens.paper,
-          clipBehavior: Clip.antiAlias,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(HeurekaTokens.radiusLarge),
+      child: SkyDismissibleSheet(
+        scrollController: _scrollController,
+        onDismiss: () => Navigator.of(context).pop(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: wide ? 560 : double.infinity,
+            maxHeight: screen.height * 0.90,
           ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 16, 4),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 42,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: HeurekaTokens.line,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.ios_share_rounded,
-                            size: 17,
-                            color: HeurekaTokens.accentDeep,
-                          ),
-                          const SizedBox(width: 8),
-                          const Expanded(
-                            child: Text(
-                              'SKY POSTER CARD',
-                              style: TextStyle(
-                                color: HeurekaTokens.inkFaint,
-                                fontSize: 11,
-                                letterSpacing: 1.6,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Close share sheet',
-                            onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    physics: const ClampingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
+          child: Material(
+            color: HeurekaTokens.paper,
+            clipBehavior: Clip.antiAlias,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(HeurekaTokens.radiusLarge),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 16, 4),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Center(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: (screen.height * 0.46).clamp(
-                                240.0,
-                                340.0,
-                              ),
-                            ),
-                            child: RepaintBoundary(
-                              key: _posterBoundaryKey,
-                              child: SkySharePosterCard(
-                                discovery: widget.discovery,
-                                ingredientLabels: widget.ingredientLabels,
-                              ),
+                          child: Container(
+                            width: 42,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: HeurekaTokens.line,
+                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 10),
                         Row(
                           children: [
-                            Expanded(
-                              flex: 3,
-                              child: FilledButton.icon(
-                                key: const Key('share-poster-action'),
-                                onPressed: _sharing ? null : _sharePoster,
-                                icon: Icon(
-                                  _sharing
-                                      ? Icons.hourglass_top_rounded
-                                      : Icons.ios_share_rounded,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  _sharing ? 'Preparing…' : 'Share Poster Card',
-                                ),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: HeurekaTokens.ink,
-                                  foregroundColor: HeurekaTokens.paper,
-                                  minimumSize: const Size(0, 52),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
+                            const Icon(
+                              Icons.ios_share_rounded,
+                              size: 17,
+                              color: HeurekaTokens.accentDeep,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'SKY POSTER CARD',
+                                style: TextStyle(
+                                  color: HeurekaTokens.inkFaint,
+                                  fontSize: 11,
+                                  letterSpacing: 1.6,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              flex: 2,
-                              child: OutlinedButton.icon(
-                                key: const Key('copy-idea-text-action'),
-                                onPressed: _copyText,
-                                icon: Icon(
-                                  _copied
-                                      ? Icons.check_rounded
-                                      : Icons.copy_rounded,
-                                  size: 17,
-                                ),
-                                label: Text(_copied ? 'Copied' : 'Copy Text'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: HeurekaTokens.ink,
-                                  side: const BorderSide(
-                                    color: HeurekaTokens.line,
-                                  ),
-                                  minimumSize: const Size(0, 52),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                ),
-                              ),
+                            IconButton(
+                              tooltip: 'Close share sheet',
+                              onPressed: () => Navigator.of(context).pop(),
+                              icon: const Icon(Icons.close_rounded),
                             ),
                           ],
                         ),
-                        if (_statusMessage != null) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            _statusMessage!,
-                            key: const Key('share-status-message'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: HeurekaTokens.accentDeep,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
-                ),
-              ],
+                  Flexible(
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: (screen.height * 0.46).clamp(
+                                  240.0,
+                                  340.0,
+                                ),
+                              ),
+                              child: RepaintBoundary(
+                                key: _posterBoundaryKey,
+                                child: SkySharePosterCard(
+                                  discovery: widget.discovery,
+                                  ingredientLabels: widget.ingredientLabels,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 3,
+                                child: FilledButton.icon(
+                                  key: const Key('share-poster-action'),
+                                  onPressed: _sharing ? null : _sharePoster,
+                                  icon: Icon(
+                                    _sharing
+                                        ? Icons.hourglass_top_rounded
+                                        : Icons.ios_share_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    _sharing
+                                        ? 'Preparing…'
+                                        : 'Share Poster Card',
+                                  ),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: HeurekaTokens.ink,
+                                    foregroundColor: HeurekaTokens.paper,
+                                    minimumSize: const Size(0, 52),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                flex: 2,
+                                child: OutlinedButton.icon(
+                                  key: const Key('copy-idea-text-action'),
+                                  onPressed: _copyText,
+                                  icon: Icon(
+                                    _copied
+                                        ? Icons.check_rounded
+                                        : Icons.copy_rounded,
+                                    size: 17,
+                                  ),
+                                  label: Text(_copied ? 'Copied' : 'Copy Text'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: HeurekaTokens.ink,
+                                    side: const BorderSide(
+                                      color: HeurekaTokens.line,
+                                    ),
+                                    minimumSize: const Size(0, 52),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_statusMessage != null) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              _statusMessage!,
+                              key: const Key('share-status-message'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: HeurekaTokens.accentDeep,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

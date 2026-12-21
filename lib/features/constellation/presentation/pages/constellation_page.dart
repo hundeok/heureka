@@ -31,6 +31,7 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      enableDrag: false,
       backgroundColor: Colors.transparent,
       builder: (context) => ConstellationDetailSheet(
         discovery: discovery,

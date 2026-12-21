@@ -4,57 +4,123 @@ import 'package:flutter/material.dart';
 
 import 'cloud_body.dart';
 
+/// Zero-allocation spatial hash grid for 120Hz cloud physics.
+///
+/// Uses packed 64-bit integer cell keys, pooled reusable bucket lists, and a
+/// half-neighborhood sweep (`(0,0)` + 4 forward neighbor cells) so every
+/// unordered candidate pair is visited **exactly once** with zero `Set`,
+/// zero `String` interpolation, and zero iterator allocations per step.
 class SpatialGrid {
-  SpatialGrid({required this.cellSize});
+  SpatialGrid({required this.cellSize}) : _invCellSize = 1.0 / cellSize;
 
   final double cellSize;
-  final Map<(int, int), List<CloudBody>> _cells = {};
+  final double _invCellSize;
 
-  void rebuild(Iterable<CloudBody> bodies) {
+  static const int _coordBias = 32768;
+  static const int _coordMask = 0xFFFF;
+
+  final Map<int, List<CloudBody>> _cells = {};
+  final List<List<CloudBody>> _bucketPool = [];
+
+  static int _packCell(int x, int y) =>
+      (((x + _coordBias) & _coordMask) << 16) | ((y + _coordBias) & _coordMask);
+
+  static int _unpackX(int key) => ((key >> 16) & _coordMask) - _coordBias;
+  static int _unpackY(int key) => (key & _coordMask) - _coordBias;
+
+  void rebuild(List<CloudBody> bodies) {
+    for (final bucket in _cells.values) {
+      bucket.clear();
+      _bucketPool.add(bucket);
+    }
     _cells.clear();
-    for (final body in bodies) {
-      _cells.putIfAbsent(_cell(body.position), () => []).add(body);
+
+    for (var i = 0; i < bodies.length; i++) {
+      final body = bodies[i];
+      final key = _cellKey(body.position);
+      var bucket = _cells[key];
+      if (bucket == null) {
+        bucket = _bucketPool.isNotEmpty ? _bucketPool.removeLast() : [];
+        _cells[key] = bucket;
+      }
+      bucket.add(body);
     }
   }
 
-  Iterable<(CloudBody, CloudBody)> candidatePairs() sync* {
-    final emitted = <String>{};
+  /// Visits every unordered nearby body pair exactly once without allocating.
+  void forEachCandidatePair(
+    void Function(CloudBody first, CloudBody second) visit,
+  ) {
     for (final entry in _cells.entries) {
-      final (x, y) = entry.key;
-      for (var dx = -1; dx <= 1; dx++) {
-        for (var dy = -1; dy <= 1; dy++) {
-          final neighbors = _cells[(x + dx, y + dy)];
-          if (neighbors == null) continue;
-          for (final first in entry.value) {
-            for (final second in neighbors) {
-              if (identical(first, second)) continue;
-              final key = first.id.compareTo(second.id) < 0
-                  ? '${first.id}::${second.id}'
-                  : '${second.id}::${first.id}';
-              if (emitted.add(key)) yield (first, second);
-            }
-          }
+      final key = entry.key;
+      final cx = _unpackX(key);
+      final cy = _unpackY(key);
+      final bucket = entry.value;
+      final len = bucket.length;
+
+      // 1. Intra-cell pairs (i < j guarantees each unordered pair once).
+      for (var i = 0; i < len; i++) {
+        final first = bucket[i];
+        for (var j = i + 1; j < len; j++) {
+          visit(first, bucket[j]);
         }
+      }
+
+      // 2. Half-neighborhood forward cells only: (+1,0), (-1,+1), (0,+1), (+1,+1).
+      _visitCrossBucket(bucket, _cells[_packCell(cx + 1, cy)], visit);
+      _visitCrossBucket(bucket, _cells[_packCell(cx - 1, cy + 1)], visit);
+      _visitCrossBucket(bucket, _cells[_packCell(cx, cy + 1)], visit);
+      _visitCrossBucket(bucket, _cells[_packCell(cx + 1, cy + 1)], visit);
+    }
+  }
+
+  static void _visitCrossBucket(
+    List<CloudBody> source,
+    List<CloudBody>? neighbors,
+    void Function(CloudBody first, CloudBody second) visit,
+  ) {
+    if (neighbors == null) return;
+    final nLen = neighbors.length;
+    for (var i = 0; i < source.length; i++) {
+      final first = source[i];
+      for (var j = 0; j < nLen; j++) {
+        visit(first, neighbors[j]);
       }
     }
   }
 
+  /// Convenience iterable for tests and diagnostics.
+  Iterable<(CloudBody, CloudBody)> candidatePairs() {
+    final pairs = <(CloudBody, CloudBody)>[];
+    forEachCandidatePair((a, b) => pairs.add((a, b)));
+    return pairs;
+  }
+
   List<CloudBody> near(Offset point, double radius) {
     final result = <CloudBody>[];
-    final reach = max(1, (radius / cellSize).ceil());
-    final (x, y) = _cell(point);
+    final reach = max(1, (radius * _invCellSize).ceil());
+    final cx = (point.dx * _invCellSize).floor();
+    final cy = (point.dy * _invCellSize).floor();
+    final radiusSq = radius * radius;
     for (var dx = -reach; dx <= reach; dx++) {
       for (var dy = -reach; dy <= reach; dy++) {
-        for (final body in _cells[(x + dx, y + dy)] ?? const <CloudBody>[]) {
-          if ((body.position - point).distance <= radius) result.add(body);
+        final bucket = _cells[_packCell(cx + dx, cy + dy)];
+        if (bucket == null) continue;
+        for (var i = 0; i < bucket.length; i++) {
+          final body = bucket[i];
+          final ox = body.position.dx - point.dx;
+          final oy = body.position.dy - point.dy;
+          if (ox * ox + oy * oy <= radiusSq) result.add(body);
         }
       }
     }
     return result;
   }
 
-  (int, int) _cell(Offset point) =>
-      ((point.dx / cellSize).floor(), (point.dy / cellSize).floor());
+  int _cellKey(Offset point) => _packCell(
+    (point.dx * _invCellSize).floor(),
+    (point.dy * _invCellSize).floor(),
+  );
 }
 
 class SpatialLayout {

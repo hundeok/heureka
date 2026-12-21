@@ -39,6 +39,8 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   );
 
   late final UniverseSimulation _simulation;
+  late final SkyBackdropPainter _backdropPainter;
+  late final UniversePainter _painter;
   late final Ticker _ticker;
   late final InteractionProfileProbe _profileProbe;
   Duration _lastElapsed = Duration.zero;
@@ -59,6 +61,11 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       screenSize: const Size(400, 800),
       onCollision: _handleCollision,
       onBodyRemoved: _handleBodyRemoved,
+    );
+    _backdropPainter = SkyBackdropPainter(theme: UniverseThemeData.sky);
+    _painter = UniversePainter(
+      simulation: _simulation,
+      theme: UniverseThemeData.sky,
     );
     _profileProbe = InteractionProfileProbe(
       bodyCount: () => _simulation.bodies.length,
@@ -341,6 +348,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      enableDrag: false,
       backgroundColor: Colors.transparent,
       builder: (context) => DiscoverySheet(
         discovery: discovery,
@@ -431,6 +439,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     _fusionPresentationTimer?.cancel();
     _profileProbe.detach();
     _ticker.dispose();
+    _painter.disposeCaches();
     _simulation.dispose();
     super.dispose();
   }
@@ -559,12 +568,8 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
         return packAsync.when(
           loading: () => Stack(
             children: [
-              CustomPaint(
-                size: size,
-                painter: UniversePainter(
-                  simulation: _simulation,
-                  theme: UniverseThemeData.sky,
-                ),
+              RepaintBoundary(
+                child: CustomPaint(size: size, painter: _backdropPainter),
               ),
               const UniverseLoadingShell(),
             ],
@@ -574,21 +579,26 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           ),
           data: (pack) {
             _spawnInitialAtoms(pack, size);
-            return GestureDetector(
-              onPanStart: _onPanStart,
-              onPanUpdate: _onPanUpdate,
-              onPanEnd: _onPanEnd,
-              onPanCancel: _onPanCancel,
-              onTapUp: _onTapUp,
-              onLongPressStart: (details) =>
-                  unawaited(_handleLongPressStart(details)),
-              child: CustomPaint(
-                size: size,
-                painter: UniversePainter(
-                  simulation: _simulation,
-                  theme: UniverseThemeData.sky,
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(
+                  child: CustomPaint(size: size, painter: _backdropPainter),
                 ),
-              ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanStart: _onPanStart,
+                  onPanUpdate: _onPanUpdate,
+                  onPanEnd: _onPanEnd,
+                  onPanCancel: _onPanCancel,
+                  onTapUp: _onTapUp,
+                  onLongPressStart: (details) =>
+                      unawaited(_handleLongPressStart(details)),
+                  child: RepaintBoundary(
+                    child: CustomPaint(size: size, painter: _painter),
+                  ),
+                ),
+              ],
             );
           },
         );
