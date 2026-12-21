@@ -1,10 +1,13 @@
 package com.heureka.heureka
 
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.SoundPool
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var soundPool: SoundPool? = null
@@ -39,13 +42,40 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.heureka/share")
             .setMethodCallHandler { call, result ->
                 if (call.method == "shareImage") {
-                    // Android FileProvider sharing will be enabled in Pass 13; return false
-                    // so Flutter cleanly falls back to clipboard share summary.
-                    result.success(false)
+                    val bytes = call.argument<ByteArray>("bytes")
+                    val fileName = call.argument<String>("fileName") ?: "heureka_discovery.png"
+                    val text = call.argument<String>("text") ?: ""
+                    if (bytes == null || bytes.isEmpty()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    result.success(sharePosterImage(bytes, fileName, text))
                 } else {
                     result.notImplemented()
                 }
             }
+    }
+
+    private fun sharePosterImage(bytes: ByteArray, fileName: String, text: String): Boolean {
+        return try {
+            val safeName = fileName.replace("/", "_")
+            val dir = File(cacheDir, "shared_posters").apply { mkdirs() }
+            val outFile = File(dir, safeName)
+            outFile.writeBytes(bytes)
+            val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", outFile)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (text.isNotEmpty()) {
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Share HEUREKA Sky Poster"))
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun playAsset(assetPath: String, volume: Float) {

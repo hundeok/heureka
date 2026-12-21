@@ -12,8 +12,8 @@ HEUREKA turns fragments of human desire, technology, culture, science, and desig
 
 | Field | Value |
 | :--- | :--- |
-| **Latest Completed Pass** | Pass 12 — Sensory Polish, Onboarding & Shareable Sky Cards ([Report](./docs/PASS_12_SENSORY_POLISH_REPORT.md)) |
-| **Stage** | **Blueprint Stages 1–7 Complete · Live Automated 0-Won AI Living World · Store-Ready Polish** |
+| **Latest Completed Pass** | Pass 13 — Store Compliance & TestFlight Beta #1 (`1.0.0+1`, Apple ID `6849515806`) ([Report](./docs/PASS_13_TESTFLIGHT_DISTRIBUTION_REPORT.md)) |
+| **Stage** | **Blueprint Stages 1–7 Complete · Live 0-Won AI Living World · TestFlight Beta #1 Uploaded** |
 | **Live Backend** | Seoul (`ap-northeast-2`) Supabase Postgres 17 + `pgvector(768)` (`gdgukbsomzavajjhdmkg`, 4 Edge Functions, 0 advisor issues) + daily `06:00 KST` Gemini 3.5 Flash-Lite / `batchEmbedContents` Cloud Scheduler |
 | **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + `pack_event_museum_night` 12/27/6 + legacy v1; 216 bespoke mutations) + 5 Sky WAV chimes (`assets/audio/`) |
 | **Persistence** | Drift SQLite (`schemaVersion = 4`, incl. persisted 60/25/15 `TasteSnapshot`, `SkyMood`, onboarding state) + Live Supabase Postgres 17 & `pgvector(768)` |
@@ -45,6 +45,7 @@ If you are opening this repository fresh (human or AI agent), read these **4 cor
 - Pass 10: [`docs/PASS_10_PERSONAL_UNIVERSE_REPORT.md`](./docs/PASS_10_PERSONAL_UNIVERSE_REPORT.md)
 - Pass 11: [`docs/PASS_11_FORGE_CREATION_GATEWAY_REPORT.md`](./docs/PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)
 - Pass 12: [`docs/PASS_12_SENSORY_POLISH_REPORT.md`](./docs/PASS_12_SENSORY_POLISH_REPORT.md)
+- Pass 13: [`docs/PASS_13_TESTFLIGHT_DISTRIBUTION_REPORT.md`](./docs/PASS_13_TESTFLIGHT_DISTRIBUTION_REPORT.md)
 - Pass 11: [`docs/PASS_11_FORGE_CREATION_GATEWAY_REPORT.md`](./docs/PASS_11_FORGE_CREATION_GATEWAY_REPORT.md)
 - Visual snapshots: `docs/screenshots/`
 

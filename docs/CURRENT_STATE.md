@@ -1,9 +1,9 @@
 # HEUREKA — Current State (Living Snapshot)
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
-> - **Last Updated**: 2026-12-19
-> - **Completed Pass**: **Pass 12 — Sensory Polish, Onboarding & Shareable Sky Cards** ([Report](./PASS_12_SENSORY_POLISH_REPORT.md)) — **Full Blueprint Stages 1–7 + Live 0-Won AI Living World + Store-Ready Sensory Polish Complete**
-> - **Next Active Phase**: **Pass 13 — Real Device & Store Packaging (TestFlight / Google Play Internal)** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Last Updated**: 2026-12-21
+> - **Completed Pass**: **Pass 13 — Real Device, Store Compliance & TestFlight Beta #1 (`1.0.0+1`)** ([Report](./PASS_13_TESTFLIGHT_DISTRIBUTION_REPORT.md)) — **Uploaded to App Store Connect (`HEUREKA: Idea Sky`, Apple ID `6849515806`)**
+> - **Next Active Phase**: **Real-Device TestFlight Beta Feedback → App Store Review Submission / Pass 14 Cloud Sync** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
