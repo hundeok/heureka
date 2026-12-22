@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_content_l10n.dart';
+import '../../../../core/l10n/sky_locale.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../universe/domain/entities/discovery.dart';
 import '../../../universe/domain/entities/discovery_lineage.dart';
@@ -28,6 +31,11 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
   _ConstellationTab _tab = _ConstellationTab.discoveries;
 
   Future<void> _openDetail(Discovery discovery) async {
+    final strings = ref.read(skyStringsProvider);
+    final lang = ref.read(skyLanguageProvider);
+    final contentL10n =
+        ref.read(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
+    final localizedTitle = contentL10n.localizeDiscovery(discovery, lang).title;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -39,7 +47,7 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Removed "${discovery.title}"'),
+              content: Text(strings.removedDiscoveryBanner(localizedTitle)),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -79,6 +87,10 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(skyStringsProvider);
+    final lang = ref.watch(skyLanguageProvider);
+    final contentL10n =
+        ref.watch(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
     final discoveriesAsync = ref.watch(savedDiscoveriesProvider);
     final atomsAsync = ref.watch(savedAtomsProvider);
 
@@ -100,28 +112,28 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back to the sky',
+                      tooltip: strings.backToSkyTooltip,
                       onPressed: () => context.pop(),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'CONSTELLATION',
-                            style: TextStyle(
+                            strings.constellationEyebrow,
+                            style: const TextStyle(
                               color: HeurekaTokens.inkFaint,
                               fontSize: 10,
                               letterSpacing: 1.8,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
-                            'Ideas worth returning to',
-                            style: TextStyle(
+                            strings.constellationHeading,
+                            style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w600,
                               letterSpacing: -0.4,
@@ -139,7 +151,7 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
                   children: [
                     _TabChip(
                       key: const Key('tab-discoveries'),
-                      label: 'Discoveries',
+                      label: strings.tabDiscoveries,
                       selected: _tab == _ConstellationTab.discoveries,
                       onTap: () =>
                           setState(() => _tab = _ConstellationTab.discoveries),
@@ -147,7 +159,7 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
                     const SizedBox(width: 8),
                     _TabChip(
                       key: const Key('tab-star-map'),
-                      label: 'Star Map',
+                      label: strings.tabStarMap,
                       selected: _tab == _ConstellationTab.starMap,
                       onTap: () =>
                           setState(() => _tab = _ConstellationTab.starMap),
@@ -155,7 +167,7 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
                     const SizedBox(width: 8),
                     _TabChip(
                       key: const Key('tab-kept-clouds'),
-                      label: 'Kept Clouds',
+                      label: strings.tabKeptClouds,
                       selected: _tab == _ConstellationTab.keptClouds,
                       onTap: () =>
                           setState(() => _tab = _ConstellationTab.keptClouds),
@@ -168,36 +180,56 @@ class _ConstellationPageState extends ConsumerState<ConstellationPage> {
                   _ConstellationTab.discoveries => discoveriesAsync.when(
                     loading: () => const _ConstellationLoading(),
                     error: (error, stack) => _ConstellationError(
+                      strings: strings,
                       onRetry: () => ref.invalidate(savedDiscoveriesProvider),
                     ),
                     data: (items) => items.isEmpty
-                        ? const _EmptyConstellation()
+                        ? _EmptyConstellation(strings: strings)
                         : _DiscoveryCollection(
                             items: items,
+                            strings: strings,
+                            lang: lang,
+                            contentL10n: contentL10n,
                             onSelect: _openDetail,
                           ),
                   ),
                   _ConstellationTab.starMap => discoveriesAsync.when(
                     loading: () => const _ConstellationLoading(),
                     error: (error, stack) => _ConstellationError(
+                      strings: strings,
                       onRetry: () => ref.invalidate(savedDiscoveriesProvider),
                     ),
                     data: (items) => items.isEmpty
-                        ? const _EmptyConstellation()
+                        ? _EmptyConstellation(strings: strings)
                         : ConstellationMapView(
-                            discoveries: items,
-                            onSelect: _openDetail,
+                            discoveries: items
+                                .map(
+                                  (d) => contentL10n.localizeDiscovery(d, lang),
+                                )
+                                .toList(growable: false),
+                            strings: strings,
+                            onSelect: (localized) {
+                              final raw = items.firstWhere(
+                                (d) => d.id == localized.id,
+                                orElse: () => localized,
+                              );
+                              unawaited(_openDetail(raw));
+                            },
                           ),
                   ),
                   _ConstellationTab.keptClouds => atomsAsync.when(
                     loading: () => const _ConstellationLoading(),
                     error: (error, stack) => _ConstellationError(
+                      strings: strings,
                       onRetry: () => ref.invalidate(savedAtomsProvider),
                     ),
                     data: (atoms) => atoms.isEmpty
-                        ? const _EmptyKeptClouds()
+                        ? _EmptyKeptClouds(strings: strings)
                         : _KeptAtomsList(
                             atoms: atoms,
+                            strings: strings,
+                            lang: lang,
+                            contentL10n: contentL10n,
                             onRemove: _removeKeptAtom,
                           ),
                   ),
@@ -250,9 +282,18 @@ class _TabChip extends StatelessWidget {
 }
 
 class _DiscoveryCollection extends StatelessWidget {
-  const _DiscoveryCollection({required this.items, required this.onSelect});
+  const _DiscoveryCollection({
+    required this.items,
+    required this.strings,
+    required this.lang,
+    required this.contentL10n,
+    required this.onSelect,
+  });
 
   final List<Discovery> items;
+  final SkyStrings strings;
+  final SkyLanguage lang;
+  final SkyContentL10n contentL10n;
   final ValueChanged<Discovery> onSelect;
 
   @override
@@ -285,7 +326,11 @@ class _DiscoveryCollection extends StatelessWidget {
                     SizedBox(
                       width: width.clamp(280, 380),
                       child: _DiscoveryTile(
-                        discovery: items[index],
+                        discovery: contentL10n.localizeDiscovery(
+                          items[index],
+                          lang,
+                        ),
+                        strings: strings,
                         index: index,
                         onTap: () => onSelect(items[index]),
                       ),
@@ -303,11 +348,13 @@ class _DiscoveryCollection extends StatelessWidget {
 class _DiscoveryTile extends StatelessWidget {
   const _DiscoveryTile({
     required this.discovery,
+    required this.strings,
     required this.index,
     required this.onTap,
   });
 
   final Discovery discovery;
+  final SkyStrings strings;
   final int index;
   final VoidCallback onTap;
 
@@ -316,7 +363,7 @@ class _DiscoveryTile extends StatelessWidget {
     final gen = discovery.lineage?.generation ?? 1;
     final badgeText = discovery.originType == DiscoveryOriginType.mutated
         ? 'Gen $gen'
-        : '${discovery.atomIds.length} thoughts';
+        : strings.thoughtsCountBadge(discovery.atomIds.length);
 
     return Semantics(
       container: true,
@@ -419,9 +466,18 @@ class _DiscoveryTile extends StatelessWidget {
 }
 
 class _KeptAtomsList extends StatelessWidget {
-  const _KeptAtomsList({required this.atoms, required this.onRemove});
+  const _KeptAtomsList({
+    required this.atoms,
+    required this.strings,
+    required this.lang,
+    required this.contentL10n,
+    required this.onRemove,
+  });
 
   final List<IdeaAtom> atoms;
+  final SkyStrings strings;
+  final SkyLanguage lang;
+  final SkyContentL10n contentL10n;
   final ValueChanged<IdeaAtom> onRemove;
 
   @override
@@ -452,7 +508,7 @@ class _KeptAtomsList extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      atom.label,
+                      contentL10n.atomLabel(atom, lang),
                       style: const TextStyle(
                         color: HeurekaTokens.ink,
                         fontSize: 16,
@@ -461,7 +517,7 @@ class _KeptAtomsList extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      atom.summary,
+                      contentL10n.atomSummary(atom, lang),
                       style: const TextStyle(
                         color: HeurekaTokens.inkSoft,
                         fontSize: 13,
@@ -472,7 +528,7 @@ class _KeptAtomsList extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Release from orbit',
+                tooltip: strings.releaseOrbitTooltip,
                 onPressed: () => onRemove(atom),
                 icon: const Icon(
                   Icons.close_rounded,
@@ -489,28 +545,33 @@ class _KeptAtomsList extends StatelessWidget {
 }
 
 class _EmptyConstellation extends StatelessWidget {
-  const _EmptyConstellation();
+  const _EmptyConstellation({required this.strings});
+  final SkyStrings strings;
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
-        child: const Column(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.blur_on_rounded, size: 52, color: HeurekaTokens.accent),
-            SizedBox(height: 22),
-            Text(
-              'Your sky is still open.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w600),
+            const Icon(
+              Icons.blur_on_rounded,
+              size: 52,
+              color: HeurekaTokens.accent,
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 22),
             Text(
-              'Explore the sky and collide thoughts to begin your constellation.',
+              strings.emptyConstellationTitle,
               textAlign: TextAlign.center,
-              style: TextStyle(color: HeurekaTokens.inkSoft, height: 1.5),
+              style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              strings.emptyConstellationBody,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: HeurekaTokens.inkSoft, height: 1.5),
             ),
           ],
         ),
@@ -520,32 +581,33 @@ class _EmptyConstellation extends StatelessWidget {
 }
 
 class _EmptyKeptClouds extends StatelessWidget {
-  const _EmptyKeptClouds();
+  const _EmptyKeptClouds({required this.strings});
+  final SkyStrings strings;
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
-        child: const Column(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            const Icon(
               Icons.cloud_queue_rounded,
               size: 48,
               color: HeurekaTokens.accent,
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             Text(
-              'No kept clouds yet.',
+              strings.emptyKeptTitle,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Text(
-              'Press and hold any cloud in the sky to anchor it in your orbit.',
+              strings.emptyKeptBody,
               textAlign: TextAlign.center,
-              style: TextStyle(color: HeurekaTokens.inkSoft, height: 1.5),
+              style: const TextStyle(color: HeurekaTokens.inkSoft, height: 1.5),
             ),
           ],
         ),
@@ -569,16 +631,17 @@ class _ConstellationLoading extends StatelessWidget {
 }
 
 class _ConstellationError extends StatelessWidget {
-  const _ConstellationError({required this.onRetry});
+  const _ConstellationError({required this.strings, required this.onRetry});
+  final SkyStrings strings;
   final VoidCallback onRetry;
   @override
   Widget build(BuildContext context) => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('Your constellation is hidden for a moment.'),
+        Text(strings.constellationHiddenError),
         const SizedBox(height: 12),
-        TextButton(onPressed: onRetry, child: const Text('Try again')),
+        TextButton(onPressed: onRetry, child: Text(strings.tryAgain)),
       ],
     ),
   );

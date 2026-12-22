@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_content_l10n.dart';
+import '../../../../core/l10n/sky_locale.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/widgets/sky_dismissible_sheet.dart';
 import '../../../constellation/presentation/providers/constellation_provider.dart';
@@ -31,6 +36,7 @@ class DiscoverySheet extends ConsumerStatefulWidget {
 class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
   final ScrollController _scrollController = ScrollController();
   bool _saving = false;
+  bool _liveUpgraded = false;
   late final List<Discovery> _evolutionStack;
 
   Discovery get _active => _evolutionStack.last;
@@ -39,6 +45,11 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
   void initState() {
     super.initState();
     _evolutionStack = [widget.discovery];
+    if (widget.discovery.originType != DiscoveryOriginType.curated) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_requestLiveSynthesisUpgrade()),
+      );
+    }
   }
 
   @override
@@ -47,19 +58,46 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
     super.dispose();
   }
 
-  String _scoreLabel(double score) {
-    if (score >= 0.78) return 'High';
-    if (score >= 0.48) return 'Medium';
-    return 'Grounded';
-  }
+  Future<void> _requestLiveSynthesisUpgrade() async {
+    if (!mounted) return;
+    if (!ref.read(liveUniverseConfigProvider).isRemoteConfigured) return;
 
-  String _originEyebrow(Discovery discovery) {
-    final gen = discovery.lineage?.generation ?? 1;
-    return switch (discovery.originType) {
-      DiscoveryOriginType.curated => 'A DISCOVERY EMERGED',
-      DiscoveryOriginType.synthesized => 'SYNTHESIZED SPARK',
-      DiscoveryOriginType.mutated => 'MUTATION · GEN $gen',
-    };
+    final lang = ref.read(skyLanguageProvider);
+    final contentL10n =
+        ref.read(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
+    final repo = ref.read(universeRepositoryProvider);
+    final labels = widget.discovery.atomIds
+        .map(
+          (id) => contentL10n.atomLabelById(
+            id,
+            repo.atomById(id)?.label ?? id.replaceAll('_', ' '),
+            lang,
+          ),
+        )
+        .toList(growable: false);
+
+    final upgrade = await ref
+        .read(collisionSynthesizerProvider)
+        .enhance(
+          discovery: widget.discovery,
+          ingredientLabels: labels,
+          languageCode: lang.code,
+        );
+    if (!mounted || upgrade == null || _evolutionStack.length != 1) return;
+
+    final base = _evolutionStack.first;
+    setState(() {
+      _evolutionStack[0] = base.copyWith(
+        title: upgrade.title,
+        pitch: upgrade.pitch,
+        whyItWorks: upgrade.whyItWorks,
+        possibleForms: upgrade.possibleForms.isNotEmpty
+            ? upgrade.possibleForms
+            : base.possibleForms,
+        tags: upgrade.tags.isNotEmpty ? upgrade.tags : base.tags,
+      );
+      _liveUpgraded = true;
+    });
   }
 
   void _applyMutation(DiscoveryMutation mutation) {
@@ -91,7 +129,6 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
     if (_saving) return;
     setState(() => _saving = true);
     final constellation = ref.read(constellationRepositoryProvider);
-    // Persist the full in-sheet evolution ancestry so Idea DNA lineage is complete.
     for (final step in _evolutionStack) {
       await constellation.saveDiscovery(step);
     }
@@ -114,14 +151,28 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final discovery = _active;
+    final strings = ref.watch(skyStringsProvider);
+    final lang = ref.watch(skyLanguageProvider);
+    final contentL10n =
+        ref.watch(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
+    final repo = ref.read(universeRepositoryProvider);
+    final ingredientLabels = _active.atomIds
+        .map(
+          (id) => contentL10n.atomLabelById(
+            id,
+            repo.atomById(id)?.label ?? id.replaceAll('_', ' '),
+            lang,
+          ),
+        )
+        .toList(growable: false);
+    final discovery = contentL10n.localizeDiscovery(
+      _active,
+      lang,
+      localizedIngredients: ingredientLabels,
+    );
     final screen = MediaQuery.sizeOf(context);
     final wide = screen.width >= 700;
     final canStepBack = _evolutionStack.length > 1;
-    final repo = ref.read(universeRepositoryProvider);
-    final ingredientLabels = discovery.atomIds
-        .map((id) => repo.atomById(id)?.label ?? id.replaceAll('_', ' '))
-        .toList(growable: false);
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -177,14 +228,47 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
-                                _originEyebrow(discovery),
-                                style: const TextStyle(
-                                  color: HeurekaTokens.inkFaint,
-                                  fontSize: 11,
-                                  letterSpacing: 1.6,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      strings.originEyebrow(discovery),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: HeurekaTokens.inkFaint,
+                                        fontSize: 11,
+                                        letterSpacing: 1.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  if (_liveUpgraded && !canStepBack) ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      key: const Key('live-synthesis-badge'),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: HeurekaTokens.warm.withValues(
+                                          alpha: 0.16,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        strings.liveSynthesisBadge,
+                                        style: const TextStyle(
+                                          color: HeurekaTokens.ink,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                             if (canStepBack)
@@ -205,7 +289,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                               ),
                             IconButton(
                               key: const Key('share-discovery-card'),
-                              tooltip: 'Share Sky Poster Card',
+                              tooltip: strings.sharePosterTooltip,
                               onPressed: () => showSkyShareCardSheet(
                                 context: context,
                                 discovery: discovery,
@@ -218,7 +302,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Close',
+                              tooltip: strings.closeTooltip,
                               onPressed: widget.onClose,
                               icon: const Icon(Icons.close_rounded),
                             ),
@@ -255,7 +339,9 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                           AnimatedSwitcher(
                             duration: HeurekaTokens.motionShort,
                             child: Column(
-                              key: ValueKey<String>(discovery.id),
+                              key: ValueKey<String>(
+                                '${discovery.id}|${discovery.title}',
+                              ),
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
@@ -264,8 +350,8 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                   style: TextStyle(
                                     color: HeurekaTokens.ink,
                                     fontSize: wide ? 36 : 30,
-                                    height: 1.08,
-                                    letterSpacing: -0.8,
+                                    height: 1.12,
+                                    letterSpacing: -0.7,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -276,7 +362,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                   style: const TextStyle(
                                     color: HeurekaTokens.inkSoft,
                                     fontSize: 18,
-                                    height: 1.5,
+                                    height: 1.52,
                                     fontWeight: FontWeight.w400,
                                   ),
                                 ),
@@ -286,21 +372,21 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                   runSpacing: 8,
                                   children: [
                                     _Score(
-                                      label: 'Novelty',
-                                      value: _scoreLabel(
+                                      label: strings.noveltyLabel,
+                                      value: strings.scoreLabel(
                                         discovery.noveltyScore,
                                       ),
                                     ),
                                     _Score(
-                                      label: 'Feasibility',
-                                      value: _scoreLabel(
+                                      label: strings.feasibilityLabel,
+                                      value: strings.scoreLabel(
                                         discovery.feasibilityScore,
                                       ),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 26),
-                                const _SectionLabel('WHY IT HOLDS TOGETHER'),
+                                _SectionLabel(strings.whyItHoldsTogether),
                                 const SizedBox(height: 10),
                                 Text(
                                   discovery.whyItWorks,
@@ -313,49 +399,54 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                 ),
                                 if (discovery.mutations.isNotEmpty) ...[
                                   const SizedBox(height: 26),
-                                  const _SectionLabel('MUTATE THIS SPARK'),
+                                  _SectionLabel(strings.mutateThisSpark),
                                   const SizedBox(height: 10),
                                   Wrap(
                                     spacing: 8,
                                     runSpacing: 8,
-                                    children: discovery.mutations
-                                        .map(
-                                          (mutation) => ActionChip(
-                                            key: Key(
-                                              'mutate-chip-${mutation.axis.name}',
-                                            ),
-                                            avatar: const Icon(
-                                              Icons.auto_awesome_rounded,
-                                              size: 15,
-                                              color: HeurekaTokens.warm,
-                                            ),
-                                            label: Text(
-                                              mutation.label,
-                                              style: const TextStyle(
-                                                color: HeurekaTokens.ink,
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                            backgroundColor:
-                                                HeurekaTokens.surface,
-                                            side: const BorderSide(
-                                              color: HeurekaTokens.line,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(99),
-                                            ),
-                                            onPressed: () =>
-                                                _applyMutation(mutation),
+                                    children: [
+                                      for (
+                                        var idx = 0;
+                                        idx < discovery.mutations.length;
+                                        idx++
+                                      )
+                                        ActionChip(
+                                          key: Key(
+                                            'mutate-chip-${discovery.mutations[idx].axis.name}',
                                           ),
-                                        )
-                                        .toList(growable: false),
+                                          avatar: const Icon(
+                                            Icons.auto_awesome_rounded,
+                                            size: 15,
+                                            color: HeurekaTokens.warm,
+                                          ),
+                                          label: Text(
+                                            discovery.mutations[idx].label,
+                                            style: const TextStyle(
+                                              color: HeurekaTokens.ink,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                          backgroundColor:
+                                              HeurekaTokens.surface,
+                                          side: const BorderSide(
+                                            color: HeurekaTokens.line,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              99,
+                                            ),
+                                          ),
+                                          onPressed: () => _applyMutation(
+                                            _active.mutations[idx],
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ],
                                 if (discovery.possibleForms.isNotEmpty) ...[
                                   const SizedBox(height: 24),
-                                  const _SectionLabel('POSSIBLE FORMS'),
+                                  _SectionLabel(strings.possibleForms),
                                   const SizedBox(height: 10),
                                   Wrap(
                                     spacing: 8,
@@ -408,8 +499,8 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                 Icons.cloud_upload_outlined,
                                 size: 17,
                               ),
-                              label: const Text(
-                                'Send to Sky',
+                              label: Text(
+                                strings.sendToSky,
                                 maxLines: 1,
                                 softWrap: false,
                               ),
@@ -443,8 +534,8 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                     ),
                                   )
                                 : const Icon(Icons.add_rounded, size: 18),
-                            label: const Text(
-                              'Save',
+                            label: Text(
+                              strings.saveAction,
                               maxLines: 1,
                               softWrap: false,
                             ),

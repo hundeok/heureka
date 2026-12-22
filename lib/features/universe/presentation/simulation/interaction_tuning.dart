@@ -6,7 +6,7 @@ class InteractionTuning {
     this.idleForce = 22,
     this.idleFrequencyX = 0.22,
     this.idleFrequencyY = 0.17,
-    this.repulsionForce = 5000,
+    this.repulsionForce = 5800,
     this.semanticAttractionForce = 1.2,
     this.referenceFrameRetention = 0.95,
     this.releaseVelocityMultiplier = 0.55,

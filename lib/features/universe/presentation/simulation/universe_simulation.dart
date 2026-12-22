@@ -212,6 +212,56 @@ class UniverseSimulation extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  /// Replaces body labels in-place (preserving live positions, velocities, and
+  /// spawn progress) when switching display language (`EN ↔ 한국어`), updating
+  /// precomputed cloud geometry & active edge references atomically.
+  void relabelBodies(String Function(CloudBody body) resolveLabel) {
+    var changed = false;
+    for (var i = 0; i < bodies.length; i++) {
+      final old = bodies[i];
+      final nextLabel = resolveLabel(old);
+      if (nextLabel == old.label) continue;
+      final replacement =
+          CloudBody(
+              id: old.id,
+              atomId: old.atomId,
+              label: nextLabel,
+              position: old.position,
+              velocity: old.velocity,
+              radius: old.radius,
+              opacity: old.opacity,
+              scale: old.scale,
+              isDragging: old.isDragging,
+              isRemoving: old.isRemoving,
+              isSynthesis: old.isSynthesis,
+              isKept: old.isKept,
+              categoryIndex: old.categoryIndex,
+              rarityLevel: old.rarityLevel,
+            )
+            ..spawnProgress = old.spawnProgress
+            ..removalProgress = old.removalProgress
+            ..successPulseRemaining = old.successPulseRemaining
+            ..failedPulseRemaining = old.failedPulseRemaining
+            ..isSleeping = old.isSleeping
+            ..stillDuration = old.stillDuration
+            ..previousPosition = old.previousPosition
+            ..wasRecentlyDragged = old.wasRecentlyDragged
+            ..recentReleaseTimer = old.recentReleaseTimer;
+      replacement.position = constrainPosition(
+        replacement.position,
+        replacement.radius,
+        horizontalHalfExtent: replacement.visualHalfWidth,
+      );
+      bodies[i] = replacement;
+      changed = true;
+    }
+    if (changed) {
+      _membershipVersion++;
+      _rebuildIndexes();
+      notifyListeners();
+    }
+  }
+
   Offset constrainPosition(
     Offset position,
     double radius, {
@@ -403,7 +453,7 @@ class UniverseSimulation extends ChangeNotifier {
       final distSq = dx * dx + dy * dy;
       if (distSq <= 0) return;
 
-      final minimumDistance = bodyA.radius + bodyB.radius + 10;
+      final minimumDistance = bodyA.radius + bodyB.radius + 14;
       final maxRange = minimumDistance * 2.5;
       if (distSq >= maxRange * maxRange) return;
 

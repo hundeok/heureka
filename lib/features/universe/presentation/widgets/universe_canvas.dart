@@ -7,12 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/debug/startup_profile_probe.dart';
+import '../../../../core/l10n/sky_content_l10n.dart';
+import '../../../../core/l10n/sky_locale.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/providers/preferences_provider.dart';
 import '../../../constellation/presentation/providers/constellation_provider.dart';
 import '../../../discovery/presentation/widgets/discovery_sheet.dart';
 import '../../data/repositories/universe_sync_service.dart';
 import '../../domain/entities/discovery.dart';
+import '../../domain/entities/pack_manifest.dart';
 import '../../domain/entities/universe_pack.dart';
 import '../../domain/services/taste_profile_tracker.dart';
 import '../debug/interaction_profile_probe.dart';
@@ -92,9 +96,19 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       final sound = await prefs.isSoundEnabled();
       final savedPackId = await prefs.getActivePackId();
       final savedEventIds = await prefs.getActiveEventIds();
+      final dismissedEventIds = await prefs.getDismissedEventIds();
       final savedTasteJson = await prefs.getTasteSnapshotJson();
       final onboardingDone = await prefs.hasCompletedOnboarding();
+      final savedLocaleCode = await prefs.getLocaleCode();
       if (mounted) {
+        ref
+            .read(skyLocalePreferenceProvider.notifier)
+            .setPreference(
+              SkyLocalePreference.fromStorageCode(savedLocaleCode),
+            );
+        ref
+            .read(dismissedEventIdsProvider.notifier)
+            .setDismissed(dismissedEventIds);
         ref
             .read(skyOnboardingProvider.notifier)
             .startIfNeeded(alreadyCompleted: onboardingDone);
@@ -113,31 +127,61 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           .read(feedbackServiceProvider)
           .configure(hapticsEnabled: haptics, soundEnabled: sound);
 
-      if (mounted && (savedPackId != null || savedEventIds.isNotEmpty)) {
+      if (mounted) {
         final manifest = await ref.read(packManifestProvider.future);
         if (mounted &&
             savedPackId != null &&
             manifest.entryById(savedPackId) != null) {
           ref.read(activePackIdProvider.notifier).selectPack(savedPackId);
         }
-        if (mounted && savedEventIds.isNotEmpty) {
+        if (mounted) {
           final validEvents = savedEventIds
               .where((id) => manifest.eventById(id) != null)
               .toSet();
-          if (validEvents.isNotEmpty) {
-            ref.read(activeEventIdsProvider.notifier).setEvents(validEvents);
+          final mergedEvents = _mergeAutoLatestDaily(
+            currentActive: validEvents,
+            dismissed: dismissedEventIds,
+            manifest: manifest,
+          );
+          if (mergedEvents.isNotEmpty) {
+            ref.read(activeEventIdsProvider.notifier).setEvents(mergedEvents);
+            if (mergedEvents.length != validEvents.length ||
+                !mergedEvents.containsAll(validEvents)) {
+              unawaited(
+                prefs.setActiveEventIds(mergedEvents).catchError((_) {}),
+              );
+            }
           }
         }
       }
 
       if (syncService.isRemoteConfigured) {
         unawaited(
-          syncService.syncNow().then((report) {
+          syncService.syncNow().then((report) async {
             if (!mounted) return;
             ref.read(syncStatusProvider.notifier).setReport(report);
             if (report.outcome == SyncOutcome.synced ||
                 report.outcome == SyncOutcome.upToDate) {
               ref.invalidate(packManifestProvider);
+              final refreshed = await ref.read(packManifestProvider.future);
+              if (!mounted) return;
+              final currentActive = ref.read(activeEventIdsProvider);
+              final dismissed = ref.read(dismissedEventIdsProvider);
+              final nextActive = _mergeAutoLatestDaily(
+                currentActive: currentActive,
+                dismissed: dismissed,
+                manifest: refreshed,
+              );
+              if (nextActive.length != currentActive.length ||
+                  !nextActive.containsAll(currentActive)) {
+                ref.read(activeEventIdsProvider.notifier).setEvents(nextActive);
+                unawaited(
+                  ref
+                      .read(appPreferencesRepositoryProvider)
+                      .setActiveEventIds(nextActive)
+                      .catchError((_) {}),
+                );
+              }
             }
             if (report.downloadedPackIds.isNotEmpty) {
               ref.invalidate(universePackProvider);
@@ -156,6 +200,24 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     } catch (_) {
       // Non-fatal: startup continues smoothly with defaults if storage is unavailable.
     }
+  }
+
+  /// Auto-weaves the newest live Daily Signal into the Sky unless the player
+  /// explicitly turned it off, retiring older automatic daily drops cleanly.
+  Set<String> _mergeAutoLatestDaily({
+    required Set<String> currentActive,
+    required Set<String> dismissed,
+    required PackManifest manifest,
+  }) {
+    final latestDaily = manifest.latestDailyEvent;
+    if (latestDaily == null || dismissed.contains(latestDaily.id)) {
+      return currentActive;
+    }
+    if (currentActive.contains(latestDaily.id)) {
+      return currentActive;
+    }
+    final next = Set<String>.from(currentActive)..add(latestDaily.id);
+    return next;
   }
 
   void _handleBodyRemoved(String atomId) {
@@ -199,6 +261,9 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       topMargin: max(_simulation.safeInsets.top + 36, 150),
       bottomMargin: max(_simulation.safeInsets.bottom + 36, 120),
     );
+    final lang = ref.read(skyLanguageProvider);
+    final contentL10n =
+        ref.read(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
     var index = 0;
     for (final atom in initialAtoms) {
       final position = placements[index];
@@ -206,7 +271,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
         CloudBody(
           id: atom.id,
           atomId: atom.id,
-          label: atom.label,
+          label: contentL10n.atomLabel(atom, lang),
           position: position,
           radius: 40 + atom.rarity.index * 3,
           isKept: session.keptAtomIds.contains(atom.id),
@@ -251,12 +316,18 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       final distance = (anchor?.radius ?? 40) + 80;
       final outward = Offset(cos(angle), sin(angle));
 
+      final lang = ref.read(skyLanguageProvider);
+      final contentL10n =
+          ref.read(skyContentL10nProvider).asData?.value ??
+          SkyContentL10n.empty;
+
       if (synthesis != null) {
+        final localized = contentL10n.localizeDiscovery(synthesis, lang);
         _simulation.addBody(
           CloudBody(
             id: atomId,
             atomId: atomId,
-            label: synthesis.title,
+            label: localized.title,
             position: origin + outward * (distance * 0.6),
             velocity: outward * (_simulation.tuning.spawnOutwardSpeed * 0.8),
             radius: 46,
@@ -273,7 +344,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
         CloudBody(
           id: atom.id,
           atomId: atom.id,
-          label: atom.label,
+          label: contentL10n.atomLabel(atom, lang),
           position: origin + outward * distance,
           velocity: outward * _simulation.tuning.spawnOutwardSpeed,
           radius: 40 + atom.rarity.index * 3,
@@ -378,17 +449,24 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     final constellation = ref.read(constellationRepositoryProvider);
     final feedback = ref.read(feedbackServiceProvider);
 
+    final strings = ref.read(skyStringsProvider);
+    final lang = ref.read(skyLanguageProvider);
+    final contentL10n =
+        ref.read(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
+
     final synthesis = session.synthesisClouds[body.atomId];
     if (synthesis != null) {
       await constellation.saveDiscovery(synthesis);
       ref.invalidate(savedDiscoveriesProvider);
       feedback.saveDiscovery();
-      _showQuietBanner('Saved "${synthesis.title}" to Constellation');
+      final localized = contentL10n.localizeDiscovery(synthesis, lang);
+      _showQuietBanner(strings.savedSynthesisBanner(localized.title));
       return;
     }
 
     final atom = ref.read(universeRepositoryProvider).atomById(body.atomId);
     if (atom == null) return;
+    final localizedLabel = contentL10n.atomLabel(atom, lang);
     final alreadyKept = session.keptAtomIds.contains(atom.id);
     if (alreadyKept) {
       await constellation.deleteAtom(atom.id);
@@ -396,7 +474,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       ref.read(universeSessionProvider.notifier).setKeptAtoms(updated);
       ref.invalidate(savedAtomsProvider);
       feedback.grabCloud();
-      _showQuietBanner('Released "${atom.label}" from orbit');
+      _showQuietBanner(strings.releasedAtomBanner(localizedLabel));
     } else {
       await constellation.saveAtom(atom);
       final updated = {...session.keptAtomIds, atom.id};
@@ -404,7 +482,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       ref.invalidate(savedAtomsProvider);
       ref.read(tasteTrackerProvider).recordSaveOrMutate([atom]);
       feedback.keepOrbit();
-      _showQuietBanner('Anchored "${atom.label}" in your orbit');
+      _showQuietBanner(strings.anchoredAtomBanner(localizedLabel));
     }
   }
 
@@ -507,8 +585,30 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
     ref.read(universeSessionProvider.notifier).expandFrom(body.atomId);
   }
 
+  void _refreshLiveCloudLabels() {
+    if (_simulation.bodies.isEmpty) return;
+    final lang = ref.read(skyLanguageProvider);
+    final contentL10n =
+        ref.read(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
+    final repository = ref.read(universeRepositoryProvider);
+    final session = ref.read(universeSessionProvider);
+    _simulation.relabelBodies((body) {
+      final synthesis = session.synthesisClouds[body.atomId];
+      if (synthesis != null) {
+        return contentL10n.localizeDiscovery(synthesis, lang).title;
+      }
+      final atom = repository.atomById(body.atomId);
+      if (atom != null) {
+        return contentL10n.atomLabel(atom, lang);
+      }
+      return body.label;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(skyLanguageProvider, (_, _) => _refreshLiveCloudLabels());
+    ref.listen(skyContentL10nProvider, (_, _) => _refreshLiveCloudLabels());
     ref.listen(tasteRevisionProvider, (_, _) {
       final snapshotJson = ref
           .read(tasteTrackerProvider)
@@ -559,7 +659,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
           mediaPadding.right,
           mediaPadding.bottom + 76,
         );
-        final desiredCapacity = size.width >= 700 ? 40 : 24;
+        final desiredCapacity = size.width >= 700 ? 36 : 20;
         if (_configuredWindowCapacity != desiredCapacity) {
           _configuredWindowCapacity = desiredCapacity;
           WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/providers/preferences_provider.dart';
 import '../providers/universe_provider.dart';
@@ -35,10 +36,11 @@ class SkyOnboardingOverlay extends ConsumerWidget {
         stage == SkyOnboardingStage.dragToCollide;
     if (!visible) return const SizedBox.shrink();
 
+    final strings = ref.watch(skyStringsProvider);
     final isStepOne = stage == SkyOnboardingStage.tapCloud;
     final headline = isStepOne
-        ? 'Tap any cloud to blossom thoughts'
-        : 'Drag two clouds together to spark an idea';
+        ? strings.onboardingBeat1
+        : strings.onboardingBeat2;
 
     return Positioned(
       left: 18,
@@ -86,7 +88,7 @@ class SkyOnboardingOverlay extends ConsumerWidget {
                       _ProgressDots(stepIndex: isStepOne ? 0 : 1),
                       const SizedBox(width: 4),
                       Semantics(
-                        label: 'Dismiss Sky guide',
+                        label: strings.dismissSkyGuide,
                         button: true,
                         child: InkWell(
                           key: const Key('onboarding-skip'),

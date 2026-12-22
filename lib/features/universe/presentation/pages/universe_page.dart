@@ -1,8 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_content_l10n.dart';
+import '../../../../core/l10n/sky_locale.dart';
+import '../../../../core/l10n/sky_strings.dart';
+import '../../../../core/providers/feedback_provider.dart';
+import '../../../../core/providers/preferences_provider.dart';
+import '../../domain/entities/world_event.dart';
 import '../providers/universe_provider.dart';
 import '../widgets/sky_onboarding_overlay.dart';
 import '../widgets/universe_canvas.dart';
@@ -10,13 +18,47 @@ import '../widgets/universe_canvas.dart';
 class UniversePage extends ConsumerWidget {
   const UniversePage({super.key});
 
+  Future<void> _toggleSkyEvent(WidgetRef ref, WorldEvent event) async {
+    final activeNotifier = ref.read(activeEventIdsProvider.notifier);
+    final dismissedNotifier = ref.read(dismissedEventIdsProvider.notifier);
+    final wasActive = ref.read(activeEventIdsProvider).contains(event.id);
+    activeNotifier.toggleEvent(event.id);
+    if (wasActive) {
+      dismissedNotifier.markDismissed(event.id);
+    } else {
+      dismissedNotifier.clearDismissed(event.id);
+    }
+    final nextActive = ref.read(activeEventIdsProvider);
+    final nextDismissed = ref.read(dismissedEventIdsProvider);
+    final prefs = ref.read(appPreferencesRepositoryProvider);
+    unawaited(prefs.setActiveEventIds(nextActive).catchError((_) {}));
+    unawaited(prefs.setDismissedEventIds(nextDismissed).catchError((_) {}));
+    ref.read(universeSessionProvider.notifier).resetSession();
+    ref.read(feedbackServiceProvider).keepOrbit();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(skyStringsProvider);
+    final lang = ref.watch(skyLanguageProvider);
+    final contentL10n =
+        ref.watch(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
     final activeEventIds = ref.watch(activeEventIdsProvider);
     final manifest = ref.watch(packManifestProvider).asData?.value;
-    final activeEventTitle = activeEventIds.isEmpty || manifest == null
-        ? null
-        : manifest.eventById(activeEventIds.first)?.title;
+
+    WorldEvent? activeEvent;
+    if (manifest != null && activeEventIds.isNotEmpty) {
+      for (final candidate in manifest.sortedEvents) {
+        if (activeEventIds.contains(candidate.id)) {
+          activeEvent = candidate;
+          break;
+        }
+      }
+      activeEvent ??= manifest.eventById(activeEventIds.first);
+    }
+    final latestDaily = manifest?.latestDailyEvent;
+    final pillEvent = activeEvent ?? latestDaily;
+    final pillIsActive = activeEvent != null;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -24,52 +66,96 @@ class UniversePage extends ConsumerWidget {
         children: [
           const UniverseCanvas(),
           const SkyOnboardingOverlay(),
-          SafeArea(
-            child: IgnorePointer(
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 72,
+            child: SafeArea(
+              bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 16, 72, 0),
+                padding: const EdgeInsets.fromLTRB(22, 16, 0, 0),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'HEUREKA',
-                      style: TextStyle(
-                        color: HeurekaTokens.ink,
-                        fontSize: 13,
-                        letterSpacing: 2.8,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    const Text(
-                      'Touch a thought. See what gathers.',
-                      style: TextStyle(
-                        color: HeurekaTokens.inkSoft,
-                        fontSize: 12,
-                      ),
-                    ),
-                    if (activeEventTitle != null) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        key: const Key('world-event-indicator'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: HeurekaTokens.warm.withValues(alpha: 0.14),
-                          border: Border.all(
-                            color: HeurekaTokens.warm.withValues(alpha: 0.36),
+                    IgnorePointer(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'HEUREKA',
+                            style: TextStyle(
+                              color: HeurekaTokens.ink,
+                              fontSize: 13,
+                              letterSpacing: 2.8,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(999),
+                          const SizedBox(height: 5),
+                          Text(
+                            strings.skyTagline,
+                            style: const TextStyle(
+                              color: HeurekaTokens.inkSoft,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (pillEvent != null) ...[
+                      const SizedBox(height: 8),
+                      Material(
+                        key: pillIsActive
+                            ? const Key('world-event-indicator')
+                            : const Key('daily-signal-pill'),
+                        color: pillIsActive
+                            ? HeurekaTokens.warm.withValues(alpha: 0.16)
+                            : HeurekaTokens.paper.withValues(alpha: 0.72),
+                        shape: StadiumBorder(
+                          side: BorderSide(
+                            color: pillIsActive
+                                ? HeurekaTokens.warm.withValues(alpha: 0.45)
+                                : Colors.white.withValues(alpha: 0.9),
+                          ),
                         ),
-                        child: Text(
-                          '✦ $activeEventTitle',
-                          style: const TextStyle(
-                            color: HeurekaTokens.ink,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: () =>
+                              unawaited(_toggleSkyEvent(ref, pillEvent)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 5,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: pillIsActive
+                                        ? HeurekaTokens.warm
+                                        : HeurekaTokens.inkFaint.withValues(
+                                            alpha: 0.45,
+                                          ),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Text(
+                                  '✦ ${contentL10n.eventTitle(pillEvent, lang)}',
+                                  style: TextStyle(
+                                    color: pillIsActive
+                                        ? HeurekaTokens.ink
+                                        : HeurekaTokens.inkSoft,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -84,7 +170,7 @@ class UniversePage extends ConsumerWidget {
             right: 14,
             child: SafeArea(
               child: Semantics(
-                label: 'Open settings',
+                label: strings.openSettingsTooltip,
                 button: true,
                 child: Material(
                   key: const Key('settings-control'),
@@ -113,7 +199,7 @@ class UniversePage extends ConsumerWidget {
             bottom: 18,
             child: SafeArea(
               child: Semantics(
-                label: 'Open your Constellation',
+                label: strings.openConstellationTooltip,
                 button: true,
                 child: Material(
                   key: const Key('constellation-control'),
@@ -124,16 +210,16 @@ class UniversePage extends ConsumerWidget {
                   child: InkWell(
                     customBorder: const StadiumBorder(),
                     onTap: () => context.push('/constellation'),
-                    child: const Padding(
-                      padding: EdgeInsets.fromLTRB(14, 10, 16, 10),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _ConstellationMark(),
-                          SizedBox(width: 9),
+                          const _ConstellationMark(),
+                          const SizedBox(width: 9),
                           Text(
-                            'Constellation',
-                            style: TextStyle(
+                            strings.constellationPill,
+                            style: const TextStyle(
                               color: HeurekaTokens.inkSoft,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,

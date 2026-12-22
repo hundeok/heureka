@@ -148,36 +148,67 @@ class CollisionGrammarResolver {
     final title = switch (catalyst.category) {
       IdeaCategory.constraint => _pick(hash, [
         '$cLabel $baseTitle',
-        '$baseTitle: $cLabel Cut',
+        '$baseTitle: $cLabel Edition',
+        '$baseTitle ($cLabel Cut)',
       ]),
       IdeaCategory.businessModel => _pick(hash, [
         '$baseTitle Commons',
         '$cLabel $baseTitle',
+        '$baseTitle Guild',
       ]),
       IdeaCategory.medium => _pick(hash, [
+        '$baseTitle: $cLabel',
         '$baseTitle ($cLabel)',
-        '$cLabel: $baseTitle',
+        '$cLabel of $baseTitle',
       ]),
-      _ => _pick(hash, [
-        '$baseTitle × $cLabel',
+      IdeaCategory.worldview || IdeaCategory.visualMotif => _pick(hash, [
         '$cLabel $baseTitle',
-        'Evolved $baseTitle',
+        '$baseTitle in $cLabel',
+        '$baseTitle: $cLabel Cut',
+      ]),
+      IdeaCategory.technology || IdeaCategory.concept => _pick(hash, [
+        '$baseTitle × $cLabel',
+        '$cLabel-Driven $baseTitle',
+        'Living $baseTitle',
+      ]),
+      IdeaCategory.desire || IdeaCategory.emotion => _pick(hash, [
+        '$baseTitle for $cLabel',
+        '$cLabel $baseTitle',
+        'Quiet $baseTitle',
+      ]),
+      IdeaCategory.problem => _pick(hash, [
+        '$baseTitle vs. $cLabel',
+        'Calm $baseTitle',
+        '$baseTitle Relief',
+      ]),
+      IdeaCategory.mechanism => _pick(hash, [
+        '$baseTitle Loop',
+        '$cLabel $baseTitle',
+        'Playable $baseTitle',
       ]),
     };
 
     final pitch = switch (catalyst.category) {
       IdeaCategory.constraint =>
-        'Evolves "$baseTitle" under a strict "$cLabel" boundary so every turn carries sharper weight.',
+        'Rebuilds "$baseTitle" inside one unbreakable "$cLabel" boundary so every single gesture carries sharper weight.',
       IdeaCategory.problem =>
-        'Redirects "$baseTitle" directly against $cLabel, turning a playful spark into tangible relief.',
+        'Points "$baseTitle" straight at $cLabel, turning a playful spark into quiet, immediate relief.',
       IdeaCategory.businessModel =>
-        'Gives "$baseTitle" a self-sustaining $cLabel loop without ads or engagement traps.',
-      _ =>
-        'Mutates "$baseTitle" by weaving in $cLabel, opening a second-generation direction.',
+        'Gives "$baseTitle" a self-sustaining $cLabel circle without ads, feeds, or attention traps.',
+      IdeaCategory.medium =>
+        'Translates "$baseTitle" out of abstract concept into a tactile $cLabel you can pick up in seconds.',
+      IdeaCategory.worldview || IdeaCategory.visualMotif =>
+        'Re-skins "$baseTitle" in the atmospheric craft of $cLabel so its mood hits before any explanation.',
+      IdeaCategory.technology || IdeaCategory.concept =>
+        'Embeds $cLabel quietly beneath "$baseTitle" so the experience reacts organically to real-world signals.',
+      IdeaCategory.desire || IdeaCategory.emotion =>
+        'Re-centers "$baseTitle" around $cLabel, deepening the emotional pull that makes people return unprompted.',
+      IdeaCategory.mechanism =>
+        'Injects a lightweight $cLabel rhythm into "$baseTitle" so small actions snowball into surprise.',
     };
 
     final whyItWorks =
-        'Starting from "$baseTitle" and introducing $cLabel ($cLead) pushes the original idea into generation ${parentGeneration + 1}, compounding emotional resonance with a fresh layer.';
+        'Taking "$baseTitle" (${_cleanClause(discoveryCloud.pitch)}) and anchoring it in $cLabel ($cLead) pushes the spark into generation ${parentGeneration + 1}—sharpening both form and emotional resonance.';
 
     final tags = <String>{
       ...discoveryCloud.tags.take(2),
@@ -264,7 +295,11 @@ class CollisionGrammarResolver {
       ...(b.lineage?.ancestorAtomIds ?? b.atomIds),
     }.toList(growable: false);
     final id = 'fusion::${_stableHash('${a.id}::${b.id}')}';
-    final title = '${a.title} & ${b.title}';
+    final hash = _stableHash('${a.id}::${b.id}');
+    final title = _pick(hash, [
+      '${a.title} × ${b.title}',
+      '${a.title} / ${b.title}',
+    ]);
     final tags = <String>{
       ...a.tags.take(2),
       ...b.tags.take(2),
@@ -279,9 +314,9 @@ class CollisionGrammarResolver {
       atomIds: List<String>.unmodifiable(ancestors),
       title: title,
       pitch:
-          'Merges the worlds of "${a.title}" and "${b.title}" into one layered creative playground.',
+          'Cross-pollinates "${a.title}" and "${b.title}" into one cohesive, multi-layered experience.',
       whyItWorks:
-          'Combining "${a.title}" (${_cleanClause(a.pitch)}) with "${b.title}" (${_cleanClause(b.pitch)}) fuses two validated sparks into a deeper generation-$gen universe.',
+          'Pairing "${a.title}" (${_cleanClause(a.pitch)}) with "${b.title}" (${_cleanClause(b.pitch)}) bridges two proven sparks into a richer generation-$gen direction.',
       tags: List<String>.unmodifiable(tags),
       possibleForms: List<String>.unmodifiable(forms),
       noveltyScore: _round2(

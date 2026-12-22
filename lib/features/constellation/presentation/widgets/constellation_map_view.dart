@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../universe/domain/entities/discovery.dart';
 import '../layout/constellation_map_layout.dart';
 
@@ -14,10 +15,12 @@ class ConstellationMapView extends StatefulWidget {
     super.key,
     required this.discoveries,
     required this.onSelect,
+    this.strings = SkyStrings.en,
   });
 
   final List<Discovery> discoveries;
   final ValueChanged<Discovery> onSelect;
+  final SkyStrings strings;
 
   @override
   State<ConstellationMapView> createState() => _ConstellationMapViewState();
@@ -117,25 +120,25 @@ class _ConstellationMapViewState extends State<ConstellationMapView> {
                     border: Border.all(color: Colors.white),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _LegendDot(color: HeurekaTokens.warm),
-                      SizedBox(width: 6),
+                      const _LegendDot(color: HeurekaTokens.warm),
+                      const SizedBox(width: 6),
                       Text(
-                        'Idea DNA',
-                        style: TextStyle(
+                        widget.strings.starMapLegendDna,
+                        style: const TextStyle(
                           color: HeurekaTokens.inkSoft,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      SizedBox(width: 12),
-                      _LegendDot(color: HeurekaTokens.accent),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 12),
+                      const _LegendDot(color: HeurekaTokens.accent),
+                      const SizedBox(width: 6),
                       Text(
-                        'Shared spark',
-                        style: TextStyle(
+                        widget.strings.starMapLegendShared,
+                        style: const TextStyle(
                           color: HeurekaTokens.inkSoft,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -250,7 +253,7 @@ class _ConstellationMapPainter extends CustomPainter {
         textAlign: TextAlign.center,
         maxLines: 2,
         ellipsis: '…',
-      )..layout(maxWidth: 128);
+      )..layout(maxWidth: 152);
 
       textPainter.paint(
         canvas,

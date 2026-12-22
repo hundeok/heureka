@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_content_l10n.dart';
+import '../../../../core/l10n/sky_locale.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/widgets/sky_dismissible_sheet.dart';
 import '../../../discovery/presentation/widgets/sky_share_card_sheet.dart';
@@ -76,25 +79,32 @@ class _ConstellationDetailSheetState
     });
   }
 
-  String _originLabel(DiscoveryOriginType origin) {
-    return switch (origin) {
-      DiscoveryOriginType.curated => 'Curated spark',
-      DiscoveryOriginType.synthesized => 'Grammar synthesis',
-      DiscoveryOriginType.mutated => 'Evolved mutation',
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
-    final discovery = _current;
+    final strings = ref.watch(skyStringsProvider);
+    final lang = ref.watch(skyLanguageProvider);
+    final contentL10n =
+        ref.watch(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
+    final repo = ref.read(universeRepositoryProvider);
+    final raw = _current;
+    final ingredientLabels = raw.atomIds
+        .map(
+          (id) => contentL10n.atomLabelById(
+            id,
+            repo.atomById(id)?.label ?? id.replaceAll('_', ' '),
+            lang,
+          ),
+        )
+        .toList(growable: false);
+    final discovery = contentL10n.localizeDiscovery(
+      raw,
+      lang,
+      localizedIngredients: ingredientLabels,
+    );
     final screen = MediaQuery.sizeOf(context);
     final wide = screen.width >= 700;
-    final repo = ref.read(universeRepositoryProvider);
-    final lineageAsync = ref.watch(discoveryLineageProvider(discovery.id));
-    final familyAsync = ref.watch(discoveryFamilyProvider(discovery.id));
-    final ingredientLabels = discovery.atomIds
-        .map((id) => repo.atomById(id)?.label ?? id.replaceAll('_', ' '))
-        .toList(growable: false);
+    final lineageAsync = ref.watch(discoveryLineageProvider(raw.id));
+    final familyAsync = ref.watch(discoveryFamilyProvider(raw.id));
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -151,7 +161,7 @@ class _ConstellationDetailSheetState
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '${_originLabel(discovery.originType).toUpperCase()} · GEN ${discovery.lineage?.generation ?? 1}',
+                                '${strings.detailOriginLabel(discovery.originType).toUpperCase()} · GEN ${discovery.lineage?.generation ?? 1}',
                                 style: const TextStyle(
                                   color: HeurekaTokens.inkFaint,
                                   fontSize: 11,
@@ -162,7 +172,7 @@ class _ConstellationDetailSheetState
                             ),
                             IconButton(
                               key: const Key('share-discovery-card'),
-                              tooltip: 'Share Sky Poster Card',
+                              tooltip: strings.sharePosterTooltip,
                               onPressed: _busy
                                   ? null
                                   : () => showSkyShareCardSheet(
@@ -178,7 +188,7 @@ class _ConstellationDetailSheetState
                             ),
                             IconButton(
                               key: const Key('delete-discovery'),
-                              tooltip: 'Remove from Constellation',
+                              tooltip: strings.removeFromConstellationTooltip,
                               onPressed: _busy ? null : _delete,
                               icon: const Icon(
                                 Icons.delete_outline_rounded,
@@ -186,7 +196,7 @@ class _ConstellationDetailSheetState
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Close',
+                              tooltip: strings.closeTooltip,
                               onPressed: () => Navigator.of(context).pop(),
                               icon: const Icon(Icons.close_rounded),
                             ),
@@ -241,7 +251,7 @@ class _ConstellationDetailSheetState
                             ),
                           ),
                           const SizedBox(height: 24),
-                          const _DetailSectionLabel('WHY IT HOLDS TOGETHER'),
+                          _DetailSectionLabel(strings.whyItHoldsTogether),
                           const SizedBox(height: 8),
                           Text(
                             discovery.whyItWorks,
@@ -252,12 +262,12 @@ class _ConstellationDetailSheetState
                             ),
                           ),
                           const SizedBox(height: 24),
-                          const _DetailSectionLabel('IDEA DNA'),
+                          _DetailSectionLabel(strings.ideaDnaHeading),
                           const SizedBox(height: 10),
                           lineageAsync.when(
-                            loading: () => const Text(
-                              'Tracing lineage...',
-                              style: TextStyle(
+                            loading: () => Text(
+                              strings.tracingLineage,
+                              style: const TextStyle(
                                 color: HeurekaTokens.inkFaint,
                                 fontSize: 13,
                               ),
@@ -268,6 +278,9 @@ class _ConstellationDetailSheetState
                               chain: chain,
                               ingredientLabels: ingredientLabels,
                               family: familyAsync.asData?.value ?? const [],
+                              strings: strings,
+                              lang: lang,
+                              contentL10n: contentL10n,
                               onSelectNode: (selected) {
                                 if (selected.id == _current.id) return;
                                 ref.read(feedbackServiceProvider).tapCloud();
@@ -277,47 +290,52 @@ class _ConstellationDetailSheetState
                           ),
                           if (discovery.mutations.isNotEmpty) ...[
                             const SizedBox(height: 24),
-                            const _DetailSectionLabel('EVOLVE FURTHER'),
+                            _DetailSectionLabel(strings.evolveFurtherHeading),
                             const SizedBox(height: 10),
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
-                              children: discovery.mutations
-                                  .map(
-                                    (mutation) => ActionChip(
-                                      key: Key(
-                                        'detail-mutate-${mutation.axis.name}',
-                                      ),
-                                      avatar: const Icon(
-                                        Icons.auto_awesome_rounded,
-                                        size: 15,
-                                        color: HeurekaTokens.warm,
-                                      ),
-                                      label: Text(
-                                        mutation.label,
-                                        style: const TextStyle(
-                                          color: HeurekaTokens.ink,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                      backgroundColor: HeurekaTokens.surface,
-                                      side: const BorderSide(
-                                        color: HeurekaTokens.line,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(99),
-                                      ),
-                                      onPressed: _busy
-                                          ? null
-                                          : () => _mutateAndSave(mutation),
+                              children: [
+                                for (
+                                  var idx = 0;
+                                  idx < discovery.mutations.length;
+                                  idx++
+                                )
+                                  ActionChip(
+                                    key: Key(
+                                      'detail-mutate-${discovery.mutations[idx].axis.name}',
                                     ),
-                                  )
-                                  .toList(growable: false),
+                                    avatar: const Icon(
+                                      Icons.auto_awesome_rounded,
+                                      size: 15,
+                                      color: HeurekaTokens.warm,
+                                    ),
+                                    label: Text(
+                                      discovery.mutations[idx].label,
+                                      style: const TextStyle(
+                                        color: HeurekaTokens.ink,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    backgroundColor: HeurekaTokens.surface,
+                                    side: const BorderSide(
+                                      color: HeurekaTokens.line,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _mutateAndSave(
+                                            raw.mutations[idx],
+                                          ),
+                                  ),
+                              ],
                             ),
                           ],
                           if (discovery.possibleForms.isNotEmpty) ...[
                             const SizedBox(height: 24),
-                            const _DetailSectionLabel('POSSIBLE FORMS'),
+                            _DetailSectionLabel(strings.possibleForms),
                             const SizedBox(height: 10),
                             Wrap(
                               spacing: 8,
@@ -355,7 +373,7 @@ class _ConstellationDetailSheetState
                               onPressed: _busy
                                   ? null
                                   : () {
-                                      final target = discovery;
+                                      final target = raw;
                                       Navigator.of(context).pop();
                                       widget.onOpenForge!(target);
                                     },
@@ -363,7 +381,7 @@ class _ConstellationDetailSheetState
                                 Icons.construction_rounded,
                                 size: 18,
                               ),
-                              label: const Text('Make It · Open Forge'),
+                              label: Text(strings.makeItOpenForge),
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(0, 50),
                                 backgroundColor: HeurekaTokens.ink,
@@ -384,15 +402,13 @@ class _ConstellationDetailSheetState
                                 ? null
                                 : () {
                                     Navigator.of(context).pop();
-                                    widget.onSendToSky(discovery);
+                                    widget.onSendToSky(raw);
                                   },
                             icon: const Icon(
                               Icons.cloud_upload_outlined,
                               size: 18,
                             ),
-                            label: const Text(
-                              'Return to Sky for New Collisions',
-                            ),
+                            label: Text(strings.returnToSkyForCollisions),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size(0, 46),
                               foregroundColor: HeurekaTokens.ink,
@@ -422,6 +438,9 @@ class _LineageTimeline extends StatelessWidget {
     required this.chain,
     required this.ingredientLabels,
     required this.family,
+    required this.strings,
+    required this.lang,
+    required this.contentL10n,
     required this.onSelectNode,
   });
 
@@ -429,18 +448,22 @@ class _LineageTimeline extends StatelessWidget {
   final List<DiscoveryLineage> chain;
   final List<String> ingredientLabels;
   final List<Discovery> family;
+  final SkyStrings strings;
+  final SkyLanguage lang;
+  final SkyContentL10n contentL10n;
   final ValueChanged<Discovery> onSelectNode;
 
   @override
   Widget build(BuildContext context) {
     final steps = <String>[
-      if (ingredientLabels.isNotEmpty) 'Roots: ${ingredientLabels.join(' + ')}',
+      if (ingredientLabels.isNotEmpty)
+        '${strings.lineageRootsPrefix}: ${ingredientLabels.join(' + ')}',
       for (final node in chain)
         node.mutationAxis != null
-            ? 'Gen ${node.generation} · Mutated (${node.mutationAxis!.name})'
-            : 'Gen ${node.generation} · ${node.originType.name}',
+            ? 'Gen ${node.generation} · ${strings.ko ? '변이' : 'Mutated'} (${node.mutationAxis!.name})'
+            : 'Gen ${node.generation} · ${strings.detailOriginLabel(node.originType)}',
       if (chain.isEmpty)
-        'Gen ${discovery.lineage?.generation ?? 1} · ${discovery.originType.name}',
+        'Gen ${discovery.lineage?.generation ?? 1} · ${strings.detailOriginLabel(discovery.originType)}',
     ];
 
     return Container(
@@ -485,9 +508,9 @@ class _LineageTimeline extends StatelessWidget {
             const SizedBox(height: 12),
             const Divider(height: 1, color: HeurekaTokens.line),
             const SizedBox(height: 10),
-            const Text(
-              'SAVED BRANCHES IN THIS TREE',
-              style: TextStyle(
+            Text(
+              strings.savedBranchesHeading,
+              style: const TextStyle(
                 color: HeurekaTokens.inkFaint,
                 fontSize: 10,
                 letterSpacing: 1.2,
@@ -502,10 +525,14 @@ class _LineageTimeline extends StatelessWidget {
                   .map((member) {
                     final active = member.id == discovery.id;
                     final gen = member.lineage?.generation ?? 1;
+                    final localizedMember = contentL10n.localizeDiscovery(
+                      member,
+                      lang,
+                    );
                     return ChoiceChip(
                       key: Key('dna-branch-${member.id}'),
                       label: Text(
-                        'Gen $gen · ${member.title}',
+                        'Gen $gen · ${localizedMember.title}',
                         style: TextStyle(
                           fontSize: 12,
                           color: active ? Colors.white : HeurekaTokens.ink,

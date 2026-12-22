@@ -28,5 +28,8 @@ verify_jwt = false
 [functions.v1-expand]
 verify_jwt = false
 
+[functions.v1-fuse]
+verify_jwt = false
+
 [functions.refinery-daily]
 verify_jwt = false

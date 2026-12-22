@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_content_l10n.dart';
+import '../../../../core/l10n/sky_locale.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../constellation/presentation/providers/constellation_provider.dart';
 import '../../../universe/domain/entities/discovery.dart';
@@ -29,15 +32,17 @@ class _ForgePageState extends ConsumerState<ForgePage> {
   ForgeBuildMode _mode = ForgeBuildMode.weekendPrototype;
   bool _copied = false;
 
-  void _copySpec(ForgeSpec spec) {
-    unawaited(Clipboard.setData(ClipboardData(text: spec.toMarkdownHandoff())));
+  void _copySpec(ForgeSpec spec, SkyStrings strings) {
+    unawaited(
+      Clipboard.setData(
+        ClipboardData(text: spec.toMarkdownHandoff(isKorean: strings.ko)),
+      ),
+    );
     ref.read(feedbackServiceProvider).saveDiscovery();
     setState(() => _copied = true);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Copied Master Build Spec — ready for Codex, Claude, or Antigravity.',
-        ),
+      SnackBar(
+        content: Text(strings.forgeCopiedSnackbar),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -45,6 +50,10 @@ class _ForgePageState extends ConsumerState<ForgePage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(skyStringsProvider);
+    final lang = ref.watch(skyLanguageProvider);
+    final contentL10n =
+        ref.watch(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
     final discoveryAsync = ref.watch(
       forgeDiscoveryProvider(widget.discoveryId),
     );
@@ -70,28 +79,28 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back to Constellation',
+                      tooltip: strings.backToConstellationTooltip,
                       onPressed: () => context.pop(),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'FORGE · MAKE IT',
-                            style: TextStyle(
+                            strings.forgeEyebrow,
+                            style: const TextStyle(
                               color: HeurekaTokens.warm,
                               fontSize: 10,
                               letterSpacing: 1.8,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
-                            'Turn a spark into a build spec',
-                            style: TextStyle(
+                            strings.forgeHeading,
+                            style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w600,
                               letterSpacing: -0.4,
@@ -114,19 +123,20 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                       ),
                     ),
                   ),
-                  error: (_, _) => const _ForgeUnavailable(
-                    message: 'Could not load this discovery for Forge.',
-                  ),
+                  error: (_, _) =>
+                      _ForgeUnavailable(message: strings.forgeLoadError),
                   data: (discovery) {
                     if (discovery == null) {
-                      return const _ForgeUnavailable(
-                        message:
-                            'This discovery is no longer in your Constellation.',
+                      return _ForgeUnavailable(
+                        message: strings.forgeMissingDiscovery,
                       );
                     }
                     return _buildForgeBody(
                       discovery,
                       lineageAsync.asData?.value ?? const [],
+                      strings,
+                      lang,
+                      contentL10n,
                     );
                   },
                 ),
@@ -139,13 +149,27 @@ class _ForgePageState extends ConsumerState<ForgePage> {
   }
 
   Widget _buildForgeBody(
-    Discovery discovery,
+    Discovery rawDiscovery,
     List<DiscoveryLineage> lineageChain,
+    SkyStrings strings,
+    SkyLanguage lang,
+    SkyContentL10n contentL10n,
   ) {
     final repo = ref.read(universeRepositoryProvider);
-    final seedLabels = discovery.atomIds
-        .map((id) => repo.atomById(id)?.label ?? id.replaceAll('_', ' '))
+    final seedLabels = rawDiscovery.atomIds
+        .map(
+          (id) => contentL10n.atomLabelById(
+            id,
+            repo.atomById(id)?.label ?? id.replaceAll('_', ' '),
+            lang,
+          ),
+        )
         .toList(growable: false);
+    final discovery = contentL10n.localizeDiscovery(
+      rawDiscovery,
+      lang,
+      localizedIngredients: seedLabels,
+    );
     final spec = ref
         .read(forgeSpecSynthesizerProvider)
         .synthesize(
@@ -153,8 +177,9 @@ class _ForgePageState extends ConsumerState<ForgePage> {
           seedAtomLabels: seedLabels,
           mode: _mode,
           lineageChain: lineageChain,
+          isKorean: lang.isKorean,
         );
-    final markdownPreview = spec.toMarkdownHandoff();
+    final markdownPreview = spec.toMarkdownHandoff(isKorean: lang.isKorean);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 44),
@@ -180,13 +205,13 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                 style: const TextStyle(
                   color: HeurekaTokens.ink,
                   fontSize: 30,
-                  height: 1.1,
+                  height: 1.12,
                   letterSpacing: -0.7,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 18),
-              const _ForgeSectionLabel('BUILD SHAPE'),
+              _ForgeSectionLabel(strings.forgeBuildShape),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -197,7 +222,7 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                       return ChoiceChip(
                         key: Key('forge-mode-${mode.name}'),
                         label: Text(
-                          '${mode.label} · ${mode.horizon}',
+                          strings.forgeModeLabel(mode),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -227,7 +252,7 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _ForgeSectionLabel('ONE-LINE DEFINITION'),
+                    _ForgeSectionLabel(strings.forgeOneLine),
                     const SizedBox(height: 8),
                     Text(
                       spec.oneLineDefinition,
@@ -242,7 +267,7 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                     const SizedBox(height: 16),
                     const Divider(height: 1, color: HeurekaTokens.line),
                     const SizedBox(height: 14),
-                    const _ForgeSectionLabel('FIRST VALIDATION QUESTION'),
+                    _ForgeSectionLabel(strings.forgeFirstValidation),
                     const SizedBox(height: 6),
                     Text(
                       spec.firstValidationQuestion,
@@ -260,7 +285,7 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _ForgeSectionLabel('MVP SCOPE (BUILD STRICTLY THIS)'),
+                    _ForgeSectionLabel(strings.forgeMvpScope),
                     const SizedBox(height: 12),
                     for (var i = 0; i < spec.mvpScope.length; i++) ...[
                       _BulletRow(
@@ -279,9 +304,7 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _ForgeSectionLabel(
-                      'EXPLICIT NON-GOALS (CUT RUTHLESSLY)',
-                    ),
+                    _ForgeSectionLabel(strings.forgeNonGoals),
                     const SizedBox(height: 12),
                     for (var i = 0; i < spec.explicitNonGoals.length; i++) ...[
                       _BulletRow(
@@ -300,7 +323,7 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _ForgeSectionLabel('1 / 3 / 7-DAY PLAN'),
+                    _ForgeSectionLabel(strings.forgePlan),
                     const SizedBox(height: 12),
                     for (var i = 0; i < spec.milestones.length; i++) ...[
                       _MilestoneTile(milestone: spec.milestones[i]),
@@ -315,7 +338,7 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _ForgeSectionLabel('AI CREATION GATEWAY · HANDOFF'),
+                    _ForgeSectionLabel(strings.forgeHandoff),
                     const SizedBox(height: 10),
                     Container(
                       width: double.infinity,
@@ -341,15 +364,15 @@ class _ForgePageState extends ConsumerState<ForgePage> {
                       width: double.infinity,
                       child: FilledButton.icon(
                         key: const Key('forge-copy-spec'),
-                        onPressed: () => _copySpec(spec),
+                        onPressed: () => _copySpec(spec, strings),
                         icon: Icon(
                           _copied ? Icons.check_rounded : Icons.copy_rounded,
                           size: 18,
                         ),
                         label: Text(
                           _copied
-                              ? 'Copied Master Build Spec'
-                              : 'Copy Master Build Spec',
+                              ? strings.forgeCopiedSpec
+                              : strings.forgeCopySpec,
                         ),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 54),

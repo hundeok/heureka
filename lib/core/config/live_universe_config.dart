@@ -56,6 +56,10 @@ class LiveUniverseConfig {
       ? '$normalizedBaseUrl/functions/v1/v1-expand'
       : '$normalizedBaseUrl/v1/expand';
 
+  String get fuseUrl => isSupabaseConfigured
+      ? '$normalizedBaseUrl/functions/v1/v1-fuse'
+      : '$normalizedBaseUrl/v1/fuse';
+
   Map<String, String> get defaultHeaders => {
     'Accept': 'application/json',
     if (_effectiveKey.isNotEmpty) 'Authorization': 'Bearer $_effectiveKey',

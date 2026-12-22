@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_content_l10n.dart';
+import '../../../../core/l10n/sky_locale.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/providers/preferences_provider.dart';
 import '../../../universe/data/repositories/universe_sync_service.dart';
-import '../../../universe/domain/entities/idea_atom.dart';
 import '../../../universe/domain/entities/pack_manifest.dart';
 import '../../../universe/domain/entities/world_event.dart';
 import '../../../universe/domain/services/taste_profile_tracker.dart';
@@ -24,6 +28,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _sound = true;
   bool _loadedPrefs = false;
   bool _syncing = false;
+  bool _showPastSignals = false;
 
   @override
   void initState() {
@@ -43,6 +48,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     });
   }
 
+  Future<void> _selectLanguage(SkyLocalePreference preference) async {
+    ref.read(skyLocalePreferenceProvider.notifier).setPreference(preference);
+    unawaited(
+      ref
+          .read(appPreferencesRepositoryProvider)
+          .setLocaleCode(preference.storageCode)
+          .catchError((_) {}),
+    );
+    ref.read(feedbackServiceProvider).tapCloud();
+  }
+
   Future<void> _selectPack(PackManifestEntry entry) async {
     await ref.read(appPreferencesRepositoryProvider).setActivePackId(entry.id);
     ref.read(activePackIdProvider.notifier).selectPack(entry.id);
@@ -53,9 +69,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   Future<void> _toggleWorldEvent(WorldEvent event) async {
+    final wasActive = ref.read(activeEventIdsProvider).contains(event.id);
     ref.read(activeEventIdsProvider.notifier).toggleEvent(event.id);
+    if (wasActive) {
+      ref.read(dismissedEventIdsProvider.notifier).markDismissed(event.id);
+    } else {
+      ref.read(dismissedEventIdsProvider.notifier).clearDismissed(event.id);
+    }
     final updated = ref.read(activeEventIdsProvider);
-    await ref.read(appPreferencesRepositoryProvider).setActiveEventIds(updated);
+    final updatedDismissed = ref.read(dismissedEventIdsProvider);
+    final prefs = ref.read(appPreferencesRepositoryProvider);
+    await prefs.setActiveEventIds(updated);
+    await prefs.setDismissedEventIds(updatedDismissed);
     ref.read(universeSessionProvider.notifier).resetSession();
     ref.read(feedbackServiceProvider).keepOrbit();
   }
@@ -123,16 +148,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     ref.read(feedbackServiceProvider).grabCloud();
   }
 
-  String _formatCategoryName(IdeaCategory category) {
-    return switch (category) {
-      IdeaCategory.visualMotif => 'Visual Motif',
-      IdeaCategory.businessModel => 'Business Model',
-      _ => '${category.name[0].toUpperCase()}${category.name.substring(1)}',
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(skyStringsProvider);
+    final lang = ref.watch(skyLanguageProvider);
+    final localePref = ref.watch(skyLocalePreferenceProvider);
+    final contentL10n =
+        ref.watch(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
     final manifestAsync = ref.watch(packManifestProvider);
     final activePackId = ref.watch(activePackIdProvider);
     final activeEventIds = ref.watch(activeEventIdsProvider);
@@ -151,7 +173,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFDCECF1), HeurekaTokens.paper],
+            colors: [Color(0xFFD9ECF2), Color(0xFFF3F8FA), HeurekaTokens.paper],
+            stops: [0.0, 0.34, 1.0],
           ),
         ),
         child: SafeArea(
@@ -159,32 +182,32 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 20, 4),
+                padding: const EdgeInsets.fromLTRB(12, 8, 20, 6),
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back to the sky',
+                      tooltip: strings.backToSkyTooltip,
                       onPressed: () => context.pop(),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
-                    const SizedBox(width: 8),
-                    const Expanded(
+                    const SizedBox(width: 6),
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'SETTINGS',
-                            style: TextStyle(
+                            strings.settingsEyebrow,
+                            style: const TextStyle(
                               color: HeurekaTokens.inkFaint,
                               fontSize: 10,
-                              letterSpacing: 1.8,
+                              letterSpacing: 2.0,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
-                            'Shape your sky',
-                            style: TextStyle(
+                            strings.settingsHeading,
+                            style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w600,
                               letterSpacing: -0.4,
@@ -198,14 +221,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 44),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 44),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 640),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const _SettingsLabel('UNIVERSE PACK'),
+                          // ── Language Segmented Bar ────────────────────────
+                          _SettingsLabel(strings.sectionLanguage),
+                          const SizedBox(height: 10),
+                          _LanguageSegmentedBar(
+                            preference: localePref,
+                            strings: strings,
+                            onSelect: (pref) =>
+                                unawaited(_selectLanguage(pref)),
+                          ),
+                          const SizedBox(height: 24),
+
+                          // ── Universe Packs & World Events ─────────────────
+                          _SettingsLabel(strings.sectionUniversePack),
                           const SizedBox(height: 10),
                           manifestAsync.when(
                             loading: () => const Padding(
@@ -220,9 +255,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 ),
                               ),
                             ),
-                            error: (_, _) => const Text(
-                              'Universe packs could not be loaded.',
-                            ),
+                            error: (_, _) => Text(strings.packLoadError),
                             data: (manifest) {
                               final currentId =
                                   activePackId ?? manifest.defaultPackId;
@@ -232,6 +265,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                         p.schemaVersion >= 2 && !p.isDeltaPack,
                                   )
                                   .toList(growable: false);
+                              final sorted = manifest.sortedEvents;
+                              final latestDailyId =
+                                  manifest.latestDailyEvent?.id;
+                              final featuredEvents = <WorldEvent>[];
+                              final pastDailyEvents = <WorldEvent>[];
+                              for (final event in sorted) {
+                                final isPastDaily =
+                                    event.kind == WorldEventKind.dailyDrop &&
+                                    event.id != latestDailyId &&
+                                    !activeEventIds.contains(event.id);
+                                if (isPastDaily) {
+                                  pastDailyEvents.add(event);
+                                } else {
+                                  featuredEvents.add(event);
+                                }
+                              }
+
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -239,130 +289,214 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                     _PackCard(
                                       key: Key('pack-option-${pack.id}'),
                                       entry: pack,
+                                      title: contentL10n.packName(pack, lang),
+                                      description: contentL10n.packDescription(
+                                        pack,
+                                        lang,
+                                      ),
+                                      strings: strings,
                                       selected: pack.id == currentId,
-                                      onTap: () => _selectPack(pack),
+                                      onTap: () => unawaited(_selectPack(pack)),
                                     ),
-                                    const SizedBox(height: 12),
-                                  ],
-                                  if (manifest.events.isNotEmpty) ...[
-                                    const SizedBox(height: 16),
-                                    const _SettingsLabel('WORLD EVENTS'),
                                     const SizedBox(height: 10),
-                                    for (final event in manifest.events) ...[
+                                  ],
+                                  if (sorted.isNotEmpty) ...[
+                                    const SizedBox(height: 16),
+                                    _SettingsLabel(strings.sectionWorldEvents),
+                                    const SizedBox(height: 10),
+                                    for (final event in featuredEvents) ...[
                                       _WorldEventCard(
                                         key: Key('world-event-${event.id}'),
                                         event: event,
+                                        title: contentL10n.eventTitle(
+                                          event,
+                                          lang,
+                                        ),
+                                        subtitle: contentL10n.eventSubtitle(
+                                          event,
+                                          lang,
+                                        ),
+                                        isLatestDaily:
+                                            event.id == latestDailyId,
+                                        strings: strings,
                                         active: activeEventIds.contains(
                                           event.id,
                                         ),
                                         onToggle: () =>
-                                            _toggleWorldEvent(event),
+                                            unawaited(_toggleWorldEvent(event)),
                                       ),
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: 10),
+                                    ],
+                                    if (pastDailyEvents.isNotEmpty) ...[
+                                      InkWell(
+                                        key: const Key(
+                                          'toggle-past-daily-signals',
+                                        ),
+                                        borderRadius: BorderRadius.circular(14),
+                                        onTap: () => setState(
+                                          () => _showPastSignals =
+                                              !_showPastSignals,
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 8,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                _showPastSignals
+                                                    ? Icons
+                                                          .keyboard_arrow_up_rounded
+                                                    : Icons
+                                                          .keyboard_arrow_down_rounded,
+                                                size: 18,
+                                                color: HeurekaTokens.inkFaint,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                _showPastSignals
+                                                    ? strings
+                                                          .olderSignalsCollapse
+                                                    : '${strings.olderSignalsExpand} (${pastDailyEvents.length})',
+                                                style: const TextStyle(
+                                                  color: HeurekaTokens.inkSoft,
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      if (_showPastSignals) ...[
+                                        const SizedBox(height: 4),
+                                        for (final event
+                                            in pastDailyEvents) ...[
+                                          _WorldEventCard(
+                                            key: Key('world-event-${event.id}'),
+                                            event: event,
+                                            title: contentL10n.eventTitle(
+                                              event,
+                                              lang,
+                                            ),
+                                            subtitle: contentL10n.eventSubtitle(
+                                              event,
+                                              lang,
+                                            ),
+                                            isLatestDaily: false,
+                                            strings: strings,
+                                            active: activeEventIds.contains(
+                                              event.id,
+                                            ),
+                                            onToggle: () => unawaited(
+                                              _toggleWorldEvent(event),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
+                                        ],
+                                      ],
                                     ],
                                   ],
                                 ],
                               );
                             },
                           ),
-                          const SizedBox(height: 20),
-                          const _SettingsLabel('SKY MOOD & PERSONAL UNIVERSE'),
+
+                          const SizedBox(height: 22),
+
+                          // ── Sky Mood & Personal Taste ─────────────────────
+                          _SettingsLabel(strings.sectionSkyMood),
                           const SizedBox(height: 10),
-                          Material(
-                            color: Colors.white.withValues(alpha: 0.78),
-                            shape: RoundedRectangleBorder(
-                              side: const BorderSide(color: Colors.white),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: SkyMood.values
-                                        .map((mood) {
-                                          final selected = mood == activeMood;
-                                          return ChoiceChip(
-                                            key: Key('mood-${mood.name}'),
-                                            label: Text(
-                                              mood.label,
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w600,
-                                                color: selected
-                                                    ? Colors.white
-                                                    : HeurekaTokens.ink,
-                                              ),
-                                            ),
-                                            selected: selected,
-                                            selectedColor: HeurekaTokens.ink,
-                                            checkmarkColor: Colors.white,
-                                            backgroundColor: Colors.white,
-                                            side: BorderSide(
+                          _EditorialCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: SkyMood.values
+                                      .map((mood) {
+                                        final selected = mood == activeMood;
+                                        return ChoiceChip(
+                                          key: Key('mood-${mood.name}'),
+                                          label: Text(
+                                            strings.moodLabel(mood),
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
                                               color: selected
-                                                  ? HeurekaTokens.ink
-                                                  : HeurekaTokens.line,
+                                                  ? Colors.white
+                                                  : HeurekaTokens.ink,
                                             ),
-                                            onSelected: (_) =>
-                                                _selectMood(mood),
-                                          );
-                                        })
-                                        .toList(growable: false),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    activeMood.subtitle,
-                                    style: const TextStyle(
-                                      color: HeurekaTokens.inkSoft,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  const Divider(
-                                    height: 1,
-                                    color: HeurekaTokens.line,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          dominantCategories.isEmpty
-                                              ? 'Your sky adapts quietly as you tap, collide, and keep (60/25/15).'
-                                              : 'Resonance: ${dominantCategories.map(_formatCategoryName).join(' · ')} (${tasteTracker.signalCount} signals)',
-                                          key: const Key('taste-resonance'),
-                                          style: const TextStyle(
-                                            color: HeurekaTokens.inkFaint,
-                                            fontSize: 12,
                                           ),
+                                          selected: selected,
+                                          selectedColor: HeurekaTokens.ink,
+                                          checkmarkColor: Colors.white,
+                                          backgroundColor: Colors.white,
+                                          side: BorderSide(
+                                            color: selected
+                                                ? HeurekaTokens.ink
+                                                : HeurekaTokens.line,
+                                          ),
+                                          onSelected: (_) => _selectMood(mood),
+                                        );
+                                      })
+                                      .toList(growable: false),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  strings.moodSubtitle(activeMood),
+                                  style: const TextStyle(
+                                    color: HeurekaTokens.inkSoft,
+                                    fontSize: 12.5,
+                                    height: 1.45,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                const Divider(
+                                  height: 1,
+                                  color: HeurekaTokens.line,
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        dominantCategories.isEmpty
+                                            ? strings.tasteEmptyHint
+                                            : strings.tasteResonanceLine(
+                                                dominantCategories,
+                                                tasteTracker.signalCount,
+                                              ),
+                                        key: const Key('taste-resonance'),
+                                        style: const TextStyle(
+                                          color: HeurekaTokens.inkFaint,
+                                          fontSize: 12,
+                                          height: 1.4,
                                         ),
                                       ),
-                                      if (tasteTracker.hasSignals ||
-                                          activeMood != SkyMood.open)
-                                        TextButton(
-                                          key: const Key('reset-taste'),
-                                          onPressed: _resetTaste,
-                                          child: const Text('Reset'),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                                    ),
+                                    if (tasteTracker.hasSignals ||
+                                        activeMood != SkyMood.open)
+                                      TextButton(
+                                        key: const Key('reset-taste'),
+                                        onPressed: _resetTaste,
+                                        child: Text(strings.resetLabel),
+                                      ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          const _SettingsLabel('FEEL & FEEDBACK'),
+
+                          const SizedBox(height: 22),
+
+                          // ── Feel & Feedback ───────────────────────────────
+                          _SettingsLabel(strings.sectionFeelFeedback),
                           const SizedBox(height: 10),
-                          Material(
-                            color: Colors.white.withValues(alpha: 0.78),
-                            shape: RoundedRectangleBorder(
-                              side: const BorderSide(color: Colors.white),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            clipBehavior: Clip.antiAlias,
+                          _EditorialCard(
+                            padding: EdgeInsets.zero,
                             child: Column(
                               children: [
                                 SwitchListTile.adaptive(
@@ -371,26 +505,29 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                   onChanged: _loadedPrefs
                                       ? _toggleHaptics
                                       : null,
-                                  title: const Text(
-                                    'Tactile Haptics',
-                                    style: TextStyle(
+                                  secondary: const _RowGlyph(
+                                    icon: Icons.touch_app_outlined,
+                                  ),
+                                  title: Text(
+                                    strings.hapticsTitle,
+                                    style: const TextStyle(
                                       color: HeurekaTokens.ink,
                                       fontWeight: FontWeight.w600,
-                                      fontSize: 15,
+                                      fontSize: 14.5,
                                     ),
                                   ),
-                                  subtitle: const Text(
-                                    'Subtle taps on cloud expansion and collision',
-                                    style: TextStyle(
+                                  subtitle: Text(
+                                    strings.hapticsSubtitle,
+                                    style: const TextStyle(
                                       color: HeurekaTokens.inkSoft,
-                                      fontSize: 12.5,
+                                      fontSize: 12,
                                     ),
                                   ),
                                   activeThumbColor: HeurekaTokens.ink,
                                 ),
                                 const Divider(
                                   height: 1,
-                                  indent: 16,
+                                  indent: 60,
                                   endIndent: 16,
                                   color: HeurekaTokens.line,
                                 ),
@@ -398,19 +535,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                   key: const Key('toggle-sound'),
                                   value: _sound,
                                   onChanged: _loadedPrefs ? _toggleSound : null,
-                                  title: const Text(
-                                    'Subtle Sound',
-                                    style: TextStyle(
+                                  secondary: const _RowGlyph(
+                                    icon: Icons.graphic_eq_rounded,
+                                  ),
+                                  title: Text(
+                                    strings.soundTitle,
+                                    style: const TextStyle(
                                       color: HeurekaTokens.ink,
                                       fontWeight: FontWeight.w600,
-                                      fontSize: 15,
+                                      fontSize: 14.5,
                                     ),
                                   ),
-                                  subtitle: const Text(
-                                    'Quiet acoustic resonance on touch and sparks',
-                                    style: TextStyle(
+                                  subtitle: Text(
+                                    strings.soundSubtitle,
+                                    style: const TextStyle(
                                       color: HeurekaTokens.inkSoft,
-                                      fontSize: 12.5,
+                                      fontSize: 12,
                                     ),
                                   ),
                                   activeThumbColor: HeurekaTokens.ink,
@@ -418,104 +558,133 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 28),
-                          const _SettingsLabel('SKY SESSION'),
+
+                          const SizedBox(height: 22),
+
+                          // ── Sky Session Actions ───────────────────────────
+                          _SettingsLabel(strings.sectionSkySession),
                           const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              key: const Key('refresh-sky'),
-                              onPressed: _refreshSky,
-                              icon: const Icon(Icons.refresh_rounded, size: 18),
-                              label: const Text('Refresh the Sky'),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 52),
-                                foregroundColor: HeurekaTokens.ink,
-                                backgroundColor: Colors.white.withValues(
-                                  alpha: 0.72,
-                                ),
-                                side: const BorderSide(color: Colors.white),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Gathers a fresh drifting cluster without affecting your Constellation.',
-                            style: TextStyle(
-                              color: HeurekaTokens.inkFaint,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              key: const Key('replay-sky-guide'),
-                              onPressed: _replaySkyGuide,
-                              icon: const Icon(
-                                Icons.auto_awesome_outlined,
-                                size: 16,
-                              ),
-                              label: const Text('Replay Sky Guide'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: HeurekaTokens.inkSoft,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 6,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          const _SettingsLabel('LIVING UNIVERSE SYNC'),
-                          const SizedBox(height: 10),
-                          Material(
-                            color: Colors.white.withValues(alpha: 0.72),
-                            shape: RoundedRectangleBorder(
-                              side: const BorderSide(color: Colors.white),
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 14,
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    remoteConfigured
-                                        ? Icons.cloud_done_outlined
-                                        : Icons.offline_bolt_outlined,
-                                    size: 18,
-                                    color: HeurekaTokens.accentDeep,
+                          _EditorialCard(
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              children: [
+                                ListTile(
+                                  key: const Key('refresh-sky'),
+                                  onTap: _refreshSky,
+                                  leading: const _RowGlyph(
+                                    icon: Icons.refresh_rounded,
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
+                                  title: Text(
+                                    strings.refreshSkyLabel,
+                                    style: const TextStyle(
+                                      color: HeurekaTokens.ink,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14.5,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    strings.refreshSkyHint,
+                                    style: const TextStyle(
+                                      color: HeurekaTokens.inkSoft,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: HeurekaTokens.inkFaint,
+                                  ),
+                                ),
+                                const Divider(
+                                  height: 1,
+                                  indent: 60,
+                                  endIndent: 16,
+                                  color: HeurekaTokens.line,
+                                ),
+                                ListTile(
+                                  key: const Key('replay-sky-guide'),
+                                  onTap: () => unawaited(_replaySkyGuide()),
+                                  leading: const _RowGlyph(
+                                    icon: Icons.auto_awesome_outlined,
+                                  ),
+                                  title: Text(
+                                    strings.replayGuideLabel,
+                                    style: const TextStyle(
+                                      color: HeurekaTokens.ink,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14.5,
+                                    ),
+                                  ),
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: HeurekaTokens.inkFaint,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 22),
+
+                          // ── Living Universe Sync Strip ────────────────────
+                          _SettingsLabel(strings.sectionLiveSync),
+                          const SizedBox(height: 10),
+                          _EditorialCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: remoteConfigured
+                                        ? HeurekaTokens.accentDeep
+                                        : HeurekaTokens.inkFaint,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    syncReport?.message ??
+                                        (remoteConfigured
+                                            ? strings.syncConnectedDefault
+                                            : strings.syncOfflineDefault),
+                                    style: const TextStyle(
+                                      color: HeurekaTokens.inkSoft,
+                                      fontSize: 12.5,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                                if (remoteConfigured)
+                                  TextButton(
+                                    key: const Key('sync-now-button'),
+                                    onPressed: _syncing
+                                        ? null
+                                        : _syncLivingUniverse,
                                     child: Text(
-                                      syncReport?.message ??
-                                          (remoteConfigured
-                                              ? 'Connected for live daily drops and world events.'
-                                              : 'Offline-first mode · Bundled packs & events ready.'),
-                                      style: const TextStyle(
-                                        color: HeurekaTokens.inkSoft,
-                                        fontSize: 12.5,
-                                      ),
+                                      _syncing
+                                          ? strings.syncingLabel
+                                          : strings.syncNowLabel,
                                     ),
                                   ),
-                                  if (remoteConfigured)
-                                    TextButton(
-                                      key: const Key('sync-now-button'),
-                                      onPressed: _syncing
-                                          ? null
-                                          : _syncLivingUniverse,
-                                      child: Text(
-                                        _syncing ? 'Syncing…' : 'Sync',
-                                      ),
-                                    ),
-                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          const Center(
+                            child: Text(
+                              'HEUREKA · v1.0.0',
+                              style: TextStyle(
+                                color: HeurekaTokens.inkFaint,
+                                fontSize: 11,
+                                letterSpacing: 1.6,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -533,28 +702,155 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 }
 
+class _LanguageSegmentedBar extends StatelessWidget {
+  const _LanguageSegmentedBar({
+    required this.preference,
+    required this.strings,
+    required this.onSelect,
+  });
+
+  final SkyLocalePreference preference;
+  final SkyStrings strings;
+  final ValueChanged<SkyLocalePreference> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (SkyLocalePreference.system, strings.langAuto, const Key('lang-system')),
+      (SkyLocalePreference.ko, strings.langKo, const Key('lang-ko')),
+      (SkyLocalePreference.en, strings.langEn, const Key('lang-en')),
+    ];
+    return _EditorialCard(
+      padding: const EdgeInsets.all(5),
+      child: Row(
+        children: [
+          for (final item in items)
+            Expanded(
+              child: GestureDetector(
+                key: item.$3,
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelect(item.$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: preference == item.$1
+                        ? HeurekaTokens.ink
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Text(
+                    item.$2,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: preference == item.$1
+                          ? Colors.white
+                          : HeurekaTokens.inkSoft,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EditorialCard extends StatelessWidget {
+  const _EditorialCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0B1B2632),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.84),
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: Colors.white),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+class _RowGlyph extends StatelessWidget {
+  const _RowGlyph({required this.icon});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: HeurekaTokens.surface,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Icon(icon, size: 17, color: HeurekaTokens.inkSoft),
+    );
+  }
+}
+
 class _WorldEventCard extends StatelessWidget {
   const _WorldEventCard({
     super.key,
     required this.event,
+    required this.title,
+    required this.subtitle,
+    required this.isLatestDaily,
+    required this.strings,
     required this.active,
     required this.onToggle,
   });
 
   final WorldEvent event;
+  final String title;
+  final String subtitle;
+  final bool isLatestDaily;
+  final SkyStrings strings;
   final bool active;
   final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
+    final badge = active
+        ? strings.activeLayerBadge
+        : isLatestDaily
+        ? strings.todaySignalBadge
+        : event.kind == WorldEventKind.dailyDrop
+        ? strings.dailyDropBadge
+        : strings.worldEventBadge;
+
     return Material(
       color: active
           ? HeurekaTokens.warm.withValues(alpha: 0.14)
-          : Colors.white.withValues(alpha: 0.74),
+          : Colors.white.withValues(alpha: 0.84),
       shape: RoundedRectangleBorder(
         side: BorderSide(
           color: active
-              ? HeurekaTokens.warm.withValues(alpha: 0.6)
+              ? HeurekaTokens.warm.withValues(alpha: 0.62)
               : Colors.white,
           width: active ? 1.4 : 1,
         ),
@@ -564,40 +860,55 @@ class _WorldEventCard extends StatelessWidget {
       child: InkWell(
         onTap: onToggle,
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      active ? 'ACTIVE DELTA LAYER' : 'WORLD EVENT',
-                      style: TextStyle(
-                        color: active
-                            ? HeurekaTokens.ink
-                            : HeurekaTokens.inkFaint,
-                        fontSize: 10,
-                        letterSpacing: 1.4,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      children: [
+                        if (isLatestDaily || active) ...[
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: HeurekaTokens.warm,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(
+                          badge,
+                          style: TextStyle(
+                            color: active || isLatestDaily
+                                ? HeurekaTokens.ink
+                                : HeurekaTokens.inkFaint,
+                            fontSize: 10,
+                            letterSpacing: 1.3,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      event.title,
+                      title,
                       style: const TextStyle(
                         color: HeurekaTokens.ink,
-                        fontSize: 17,
+                        fontSize: 16.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      event.subtitle,
+                      subtitle,
                       style: const TextStyle(
                         color: HeurekaTokens.inkSoft,
-                        fontSize: 13,
-                        height: 1.4,
+                        fontSize: 12.5,
+                        height: 1.42,
                       ),
                     ),
                   ],
@@ -621,19 +932,27 @@ class _PackCard extends StatelessWidget {
   const _PackCard({
     super.key,
     required this.entry,
+    required this.title,
+    required this.description,
+    required this.strings,
     required this.selected,
     required this.onTap,
   });
 
   final PackManifestEntry entry;
+  final String title;
+  final String description;
+  final SkyStrings strings;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final kindBadge = entry.kind == PackKind.theme ? 'THEME PACK' : 'CORE PACK';
+    final kindBadge = entry.kind == PackKind.theme
+        ? strings.themePackBadge
+        : strings.corePackBadge;
     return Material(
-      color: Colors.white.withValues(alpha: selected ? 0.94 : 0.72),
+      color: Colors.white.withValues(alpha: selected ? 0.96 : 0.78),
       shape: RoundedRectangleBorder(
         side: BorderSide(
           color: selected ? HeurekaTokens.accent : Colors.white,
@@ -645,12 +964,22 @@ class _PackCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
+                  Icon(
+                    entry.kind == PackKind.theme
+                        ? Icons.nights_stay_outlined
+                        : Icons.public_rounded,
+                    size: 14,
+                    color: selected
+                        ? HeurekaTokens.accentDeep
+                        : HeurekaTokens.inkFaint,
+                  ),
+                  const SizedBox(width: 6),
                   Text(
                     kindBadge,
                     style: TextStyle(
@@ -673,26 +1002,26 @@ class _PackCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                entry.name,
+                title,
                 style: const TextStyle(
                   color: HeurekaTokens.ink,
-                  fontSize: 18,
+                  fontSize: 17.5,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Text(
-                entry.description,
+                description,
                 style: const TextStyle(
                   color: HeurekaTokens.inkSoft,
-                  fontSize: 13.5,
+                  fontSize: 13,
                   height: 1.45,
                 ),
               ),
               if (entry.atomCount != null && entry.discoveryCount != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Text(
-                  '${entry.atomCount} thoughts · ${entry.discoveryCount} curated sparks',
+                  strings.packStats(entry.atomCount!, entry.discoveryCount!),
                   style: const TextStyle(
                     color: HeurekaTokens.inkFaint,
                     fontSize: 11.5,
@@ -712,13 +1041,16 @@ class _SettingsLabel extends StatelessWidget {
   const _SettingsLabel(this.label);
   final String label;
   @override
-  Widget build(BuildContext context) => Text(
-    label,
-    style: const TextStyle(
-      color: HeurekaTokens.inkFaint,
-      fontSize: 11,
-      letterSpacing: 1.4,
-      fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4),
+    child: Text(
+      label,
+      style: const TextStyle(
+        color: HeurekaTokens.inkFaint,
+        fontSize: 11,
+        letterSpacing: 1.4,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }

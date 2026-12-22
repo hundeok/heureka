@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/universe_theme.dart';
 import '../../../../core/config/live_universe_config.dart';
 import '../../../../core/providers/database_provider.dart';
+import '../../data/datasources/remote_collision_synthesizer.dart';
 import '../../data/datasources/remote_deep_branch_expander.dart';
 import '../../data/datasources/remote_pack_sync_datasource.dart';
 import '../../data/repositories/local_pack_cache_store.dart';
@@ -81,6 +82,14 @@ final deepBranchExpanderProvider = Provider<DeepBranchExpander>((ref) {
   );
 });
 
+final collisionSynthesizerProvider = Provider<RemoteCollisionSynthesizer>((
+  ref,
+) {
+  return RemoteCollisionSynthesizer(
+    config: ref.watch(liveUniverseConfigProvider),
+  );
+});
+
 final universeSyncServiceProvider = Provider<UniverseSyncService>((ref) {
   return UniverseSyncService(
     repository: ref.watch(universeRepositoryProvider),
@@ -122,6 +131,29 @@ class ActiveEventIdsController extends Notifier<Set<String>> {
 final activeEventIdsProvider =
     NotifierProvider<ActiveEventIdsController, Set<String>>(
       ActiveEventIdsController.new,
+    );
+
+class DismissedEventIdsController extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void setDismissed(Set<String> eventIds) {
+    state = Set<String>.unmodifiable(eventIds);
+  }
+
+  void markDismissed(String eventId) {
+    state = Set<String>.unmodifiable({...state, eventId});
+  }
+
+  void clearDismissed(String eventId) {
+    final next = Set<String>.from(state)..remove(eventId);
+    state = Set<String>.unmodifiable(next);
+  }
+}
+
+final dismissedEventIdsProvider =
+    NotifierProvider<DismissedEventIdsController, Set<String>>(
+      DismissedEventIdsController.new,
     );
 
 class SyncStatusController extends Notifier<SyncReport?> {
@@ -217,7 +249,7 @@ class UniverseSessionState {
     this.synthesisClouds = const {},
     this.recencyOrder = const [],
     this.keptAtomIds = const {},
-    this.maxVisibleClouds = 24,
+    this.maxVisibleClouds = 20,
   });
 
   static const String synthesisPrefix = 'synth::';

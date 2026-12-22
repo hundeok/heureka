@@ -125,6 +125,40 @@ class PackManifest extends Equatable {
     return null;
   }
 
+  /// Returns the newest `dailyDrop` World Event (descending by `startsAt` / `id`).
+  WorldEvent? get latestDailyEvent {
+    final dailies = events
+        .where((e) => e.kind == WorldEventKind.dailyDrop)
+        .toList(growable: false);
+    if (dailies.isEmpty) return null;
+    dailies.sort(_compareEventsNewestFirst);
+    return dailies.first;
+  }
+
+  /// Deterministic display ordering: newest `dailyDrop` signals first, then
+  /// curated World Events in manifest order.
+  List<WorldEvent> get sortedEvents {
+    final dailies =
+        events
+            .where((e) => e.kind == WorldEventKind.dailyDrop)
+            .toList(growable: false)
+          ..sort(_compareEventsNewestFirst);
+    final curated = events
+        .where((e) => e.kind != WorldEventKind.dailyDrop)
+        .toList(growable: false);
+    return [...dailies, ...curated];
+  }
+
+  static int _compareEventsNewestFirst(WorldEvent a, WorldEvent b) {
+    final aTime = a.startsAt;
+    final bTime = b.startsAt;
+    if (aTime != null && bTime != null) {
+      final cmp = bTime.compareTo(aTime);
+      if (cmp != 0) return cmp;
+    }
+    return b.id.compareTo(a.id);
+  }
+
   PackManifestEntry get defaultEntry {
     final entry = entryById(defaultPackId);
     if (entry == null) {

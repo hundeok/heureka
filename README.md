@@ -12,12 +12,12 @@ HEUREKA turns fragments of human desire, technology, culture, science, and desig
 
 | Field | Value |
 | :--- | :--- |
-| **Latest Completed Pass** | Pass 13.5 — 120Hz Physics/Render Overhaul, Full-Body Sheet Dismiss & TestFlight Beta #2 (`1.0.0+2`, Apple ID `6849515806`) |
-| **Stage** | **Blueprint Stages 1–7 Complete · Live 0-Won AI Living World · TestFlight Beta #2 (`1.0.0+2`) Uploaded** |
-| **Live Backend** | Seoul (`ap-northeast-2`) Supabase Postgres 17 + `pgvector(768)` (`gdgukbsomzavajjhdmkg`, 4 Edge Functions, 0 advisor issues) + daily `06:00 KST` Gemini 3.5 Flash-Lite / `batchEmbedContents` Cloud Scheduler |
-| **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event (`pack_core_v2` 80/236/50 + `pack_theme_nocturne` 24/64/16 + `pack_event_museum_night` 12/27/6 + legacy v1; 216 bespoke mutations) + 5 Sky WAV chimes (`assets/audio/`) |
-| **Persistence** | Drift SQLite (`schemaVersion = 4`, incl. persisted 60/25/15 `TasteSnapshot`, `SkyMood`, onboarding state) + Live Supabase Postgres 17 & `pgvector(768)` |
-| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 90 unit/widget tests across 12 suites + live iPhone 16 Pro E2E QA + Pass 9B SQL contract audit |
+| **Latest Completed Pass** | Pass 14 — 1.0 Complete RC (Bilingual EN/KO, Auto Daily Signal Pill, 20-Cloud Balance, Cached 0-Won `v1-fuse` AI & Sleek Settings) |
+| **Stage** | **1.0 Complete Release Candidate Ready · Live 0-Won AI Living World · Bilingual EN/KO** |
+| **Live Backend** | Seoul (`ap-northeast-2`) Supabase Postgres 17 + `pgvector(768)` (`gdgukbsomzavajjhdmkg`, 5 Edge Functions incl. cached `v1-fuse`, 0 advisor issues) + daily `06:00 KST` Gemini 3.5 Flash-Lite / `batchEmbedContents` Cloud Scheduler |
+| **Bundled Dataset** | `assets/data/pack_manifest.json` (v2) → 4 packs + 1 World Event + `assets/data/l10n_ko.json` (115 atoms / 72 discoveries / 216 mutations in EN & KO) + 5 Sky WAV chimes (`assets/audio/`) |
+| **Persistence** | Drift SQLite (`schemaVersion = 4`, incl. persisted 60/25/15 `TasteSnapshot`, `SkyMood`, locale, onboarding state) + Live Supabase Postgres 17 & `pgvector(768)` |
+| **Static Analysis & Tests** | `flutter analyze --fatal-infos --fatal-warnings` (0 issues) · 97 unit/widget tests across 13 suites + live EN/KO iPhone 16 Pro E2E QA + Pass 9B SQL contract audit |
 
 ---
 

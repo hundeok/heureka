@@ -8,28 +8,36 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/universe_theme.dart';
+import '../../../../core/l10n/sky_locale.dart';
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/widgets/sky_dismissible_sheet.dart';
 import '../../../universe/domain/entities/discovery.dart';
-import '../../../universe/domain/entities/discovery_lineage.dart';
 
 /// Formats a clean, share-ready text caption for any HEUREKA discovery.
 String formatDiscoveryShareText(
   Discovery discovery,
-  List<String> ingredientLabels,
-) {
+  List<String> ingredientLabels, {
+  SkyLanguage language = SkyLanguage.en,
+}) {
   final collision = ingredientLabels.join(' ✦ ');
   final forms = discovery.possibleForms.take(3).join(' · ');
   final buffer = StringBuffer()
     ..writeln('✦ ${discovery.title}')
     ..writeln(discovery.pitch);
   if (collision.isNotEmpty) {
-    buffer.writeln('\nBorn from: $collision');
+    buffer.writeln(
+      language.isKorean ? '\n조합된 생각: $collision' : '\nBorn from: $collision',
+    );
   }
   if (forms.isNotEmpty) {
-    buffer.writeln('Possible forms: $forms');
+    buffer.writeln(
+      language.isKorean ? '가능한 형태: $forms' : 'Possible forms: $forms',
+    );
   }
-  buffer.write('\n— Discovered in HEUREKA');
+  buffer.write(
+    language.isKorean ? '\n— HEUREKA에서 발견' : '\n— Discovered in HEUREKA',
+  );
   return buffer.toString();
 }
 
@@ -86,9 +94,12 @@ class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
       _statusMessage = null;
     });
 
+    final lang = ref.read(skyLanguageProvider);
+    final strings = ref.read(skyStringsProvider);
     final caption = formatDiscoveryShareText(
       widget.discovery,
       widget.ingredientLabels,
+      language: lang,
     );
     var presented = false;
 
@@ -134,26 +145,30 @@ class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
       _sharing = false;
       _copied = !presented;
       _statusMessage = presented
-          ? 'Poster card ready to share.'
-          : 'Copied share card text to clipboard.';
+          ? strings.posterReadyMsg
+          : strings.posterFallbackCopiedMsg;
     });
   }
 
   void _copyText() {
+    final lang = ref.read(skyLanguageProvider);
+    final strings = ref.read(skyStringsProvider);
     final caption = formatDiscoveryShareText(
       widget.discovery,
       widget.ingredientLabels,
+      language: lang,
     );
     unawaited(Clipboard.setData(ClipboardData(text: caption)));
     ref.read(feedbackServiceProvider).tapCloud();
     setState(() {
       _copied = true;
-      _statusMessage = 'Copied share text to clipboard.';
+      _statusMessage = strings.shareTextCopiedMsg;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(skyStringsProvider);
     final screen = MediaQuery.sizeOf(context);
     final wide = screen.width >= 700;
 
@@ -205,10 +220,10 @@ class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
                               color: HeurekaTokens.accentDeep,
                             ),
                             const SizedBox(width: 8),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'SKY POSTER CARD',
-                                style: TextStyle(
+                                strings.skyPosterCardTitle,
+                                style: const TextStyle(
                                   color: HeurekaTokens.inkFaint,
                                   fontSize: 11,
                                   letterSpacing: 1.6,
@@ -217,7 +232,7 @@ class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Close share sheet',
+                              tooltip: strings.closeShareSheetTooltip,
                               onPressed: () => Navigator.of(context).pop(),
                               icon: const Icon(Icons.close_rounded),
                             ),
@@ -248,6 +263,7 @@ class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
                                 child: SkySharePosterCard(
                                   discovery: widget.discovery,
                                   ingredientLabels: widget.ingredientLabels,
+                                  strings: strings,
                                 ),
                               ),
                             ),
@@ -268,8 +284,8 @@ class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
                                   ),
                                   label: Text(
                                     _sharing
-                                        ? 'Preparing…'
-                                        : 'Share Poster Card',
+                                        ? strings.preparingPoster
+                                        : strings.sharePosterAction,
                                   ),
                                   style: FilledButton.styleFrom(
                                     backgroundColor: HeurekaTokens.ink,
@@ -293,7 +309,11 @@ class _SkyShareCardSheetState extends ConsumerState<SkyShareCardSheet> {
                                         : Icons.copy_rounded,
                                     size: 17,
                                   ),
-                                  label: Text(_copied ? 'Copied' : 'Copy Text'),
+                                  label: Text(
+                                    _copied
+                                        ? strings.copiedLabel
+                                        : strings.copyTextAction,
+                                  ),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: HeurekaTokens.ink,
                                     side: const BorderSide(
@@ -342,19 +362,16 @@ class SkySharePosterCard extends StatelessWidget {
     super.key,
     required this.discovery,
     required this.ingredientLabels,
+    this.strings = SkyStrings.en,
   });
 
   final Discovery discovery;
   final List<String> ingredientLabels;
+  final SkyStrings strings;
 
   @override
   Widget build(BuildContext context) {
-    final gen = discovery.lineage?.generation ?? 1;
-    final eyebrow = switch (discovery.originType) {
-      DiscoveryOriginType.curated => 'CURATED SPARK · GEN $gen',
-      DiscoveryOriginType.synthesized => 'SYNTHESIZED · GEN $gen',
-      DiscoveryOriginType.mutated => 'EVOLVED IDEA · GEN $gen',
-    };
+    final eyebrow = strings.posterEyebrow(discovery);
 
     return AspectRatio(
       aspectRatio: 4 / 5,
@@ -524,7 +541,7 @@ class SkySharePosterCard extends StatelessWidget {
                           children: [
                             Expanded(
                               child: _ScoreMeter(
-                                label: 'NOVELTY',
+                                label: strings.noveltyLabel.toUpperCase(),
                                 value: discovery.noveltyScore,
                                 color: HeurekaTokens.warm,
                               ),
@@ -532,7 +549,7 @@ class SkySharePosterCard extends StatelessWidget {
                             const SizedBox(width: 14),
                             Expanded(
                               child: _ScoreMeter(
-                                label: 'FEASIBILITY',
+                                label: strings.feasibilityLabel.toUpperCase(),
                                 value: discovery.feasibilityScore,
                                 color: HeurekaTokens.accentDeep,
                               ),
@@ -542,28 +559,28 @@ class SkySharePosterCard extends StatelessWidget {
                         const SizedBox(height: 14),
                         const Divider(height: 1, color: Color(0x331B2632)),
                         const SizedBox(height: 10),
-                        const Row(
+                        Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.flare_rounded,
                               size: 13,
                               color: HeurekaTokens.warm,
                             ),
-                            SizedBox(width: 6),
+                            const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'Where ideas collide',
+                                strings.posterFooterTagline,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: HeurekaTokens.inkFaint,
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
-                            SizedBox(width: 8),
-                            Text(
+                            const SizedBox(width: 8),
+                            const Text(
                               'heureka.sky',
                               style: TextStyle(
                                 color: HeurekaTokens.inkFaint,
