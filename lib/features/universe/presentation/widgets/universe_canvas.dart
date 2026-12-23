@@ -16,8 +16,10 @@ import '../../../constellation/presentation/providers/constellation_provider.dar
 import '../../../discovery/presentation/widgets/discovery_sheet.dart';
 import '../../data/repositories/universe_sync_service.dart';
 import '../../domain/entities/discovery.dart';
+import '../../domain/entities/discovery_lineage.dart';
 import '../../domain/entities/pack_manifest.dart';
 import '../../domain/entities/universe_pack.dart';
+import '../../domain/services/collision_grammar_resolver.dart';
 import '../../domain/services/taste_profile_tracker.dart';
 import '../debug/interaction_profile_probe.dart';
 import '../painters/universe_painter.dart';
@@ -57,6 +59,8 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   bool _discoverySheetOpen = false;
   int? _configuredWindowCapacity;
   Timer? _fusionPresentationTimer;
+  Timer? _prefetchTimer;
+  String? _prefetchCandidateKey;
 
   @override
   void initState() {
@@ -515,6 +519,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   @override
   void dispose() {
     _fusionPresentationTimer?.cancel();
+    _prefetchTimer?.cancel();
     _profileProbe.detach();
     _ticker.dispose();
     _painter.disposeCaches();
@@ -560,9 +565,93 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       body.position + details.delta,
       details.delta / dt,
     );
+    _maybeScheduleProximityPrefetch(body);
+  }
+
+  void _maybeScheduleProximityPrefetch(CloudBody dragged) {
+    if (!ref.read(liveUniverseConfigProvider).isRemoteConfigured) return;
+    CloudBody? closest;
+    var bestDistSq = double.infinity;
+    for (final other in _simulation.bodies) {
+      if (identical(other, dragged)) continue;
+      final threshold = dragged.visualHalfWidth + other.visualHalfWidth + 28;
+      final dx = dragged.position.dx - other.position.dx;
+      final dy = dragged.position.dy - other.position.dy;
+      final distSq = dx * dx + dy * dy;
+      if (distSq <= threshold * threshold && distSq < bestDistSq) {
+        bestDistSq = distSq;
+        closest = other;
+      }
+    }
+    if (closest == null) {
+      _prefetchTimer?.cancel();
+      _prefetchCandidateKey = null;
+      return;
+    }
+    final a = dragged.atomId;
+    final b = closest.atomId;
+    final pairKey = a.compareTo(b) < 0 ? '$a::$b' : '$b::$a';
+    if (pairKey == _prefetchCandidateKey) return;
+
+    _prefetchTimer?.cancel();
+    _prefetchCandidateKey = pairKey;
+    _prefetchTimer = Timer(const Duration(milliseconds: 220), () {
+      if (!mounted) return;
+      _prefetchPairIfUncurated(a, b);
+    });
+  }
+
+  void _prefetchPairIfUncurated(String atomAId, String atomBId) {
+    final session = ref.read(universeSessionProvider);
+    final repo = ref.read(universeRepositoryProvider);
+    final synthA = session.synthesisClouds[atomAId];
+    final synthB = session.synthesisClouds[atomBId];
+    final Discovery? preview;
+    if (synthA != null || synthB != null) {
+      final parent = synthA ?? synthB!;
+      final otherId = synthA != null ? atomBId : atomAId;
+      final otherAtom = repo.atomById(otherId);
+      if (otherAtom == null) return;
+      preview = const CollisionGrammarResolver().resolveRecursive(
+        discoveryCloud: parent,
+        catalyst: otherAtom,
+      );
+    } else {
+      preview = repo.findDiscovery(atomAId, atomBId);
+    }
+    if (preview == null || preview.originType == DiscoveryOriginType.curated) {
+      return;
+    }
+    _prefetchDiscovery(preview);
+  }
+
+  void _prefetchDiscovery(Discovery discovery) {
+    if (discovery.originType == DiscoveryOriginType.curated) return;
+    final synth = ref.read(collisionSynthesizerProvider);
+    if (!synth.isEnabled) return;
+    final lang = ref.read(skyLanguageProvider);
+    final contentL10n =
+        ref.read(skyContentL10nProvider).asData?.value ?? SkyContentL10n.empty;
+    final repo = ref.read(universeRepositoryProvider);
+    final labels = discovery.atomIds
+        .map(
+          (id) => contentL10n.atomLabelById(
+            id,
+            repo.atomById(id)?.label ?? id.replaceAll('_', ' '),
+            lang,
+          ),
+        )
+        .toList(growable: false);
+    synth.prefetch(
+      discovery: discovery,
+      ingredientLabels: labels,
+      languageCode: lang.code,
+    );
   }
 
   void _onPanEnd(DragEndDetails details) {
+    _prefetchTimer?.cancel();
+    _prefetchCandidateKey = null;
     final body = _draggedBody;
     if (body == null) return;
     _simulation.releaseBody(body, details.velocity.pixelsPerSecond);
@@ -571,6 +660,8 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
   }
 
   void _onPanCancel() {
+    _prefetchTimer?.cancel();
+    _prefetchCandidateKey = null;
     final body = _draggedBody;
     if (body != null) _simulation.releaseBody(body, Offset.zero);
     _draggedBody = null;
@@ -635,6 +726,7 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
       }
       final discovery = next.currentDiscovery;
       if (discovery != null && previous?.currentDiscovery?.id != discovery.id) {
+        _prefetchDiscovery(discovery);
         _fusionPresentationTimer?.cancel();
         _fusionPresentationTimer = Timer(
           _simulation.tuning.fusionDuration,

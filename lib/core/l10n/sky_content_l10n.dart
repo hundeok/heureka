@@ -336,33 +336,61 @@ class SkyContentL10n {
       );
     }
 
-    // 4. Deterministic editorial Korean fallback for offline Tier-2 / Gen 2+
+    // 4. Grounded, non-cliché offline Korean concept fallback (used only when
+    // offline or free-tier quota is temporarily exhausted).
     final ing = localizedIngredients.isNotEmpty
         ? localizedIngredients
         : discovery.atomIds
               .map((id) => atoms[id]?.label ?? id.replaceAll('_', ' '))
               .toList(growable: false);
-    final gen = discovery.lineage?.generation ?? 1;
     final parentId = discovery.lineage?.parentDiscoveryId;
     final parentKoTitle = parentId != null
         ? discoveries[parentId]?.title
         : null;
     final a = parentKoTitle ?? (ing.isNotEmpty ? ing.first : discovery.title);
     final b = ing.length > 1 ? ing.last : '';
+    final formsKo = _localizeForms(discovery.possibleForms);
+    final primaryForm = formsKo.isNotEmpty ? formsKo.first : '인터랙티브 오브제';
 
-    final koTitle = b.isNotEmpty ? '$a × $b' : a;
-    final koPitch = b.isNotEmpty
-        ? '$a의 결에 $b의 세계를 겹쳐, 설명 없이도 손끝으로 바로 체감되는 새로운 방향을 엽니다.'
-        : '$a의 핵심 매력을 한층 응축해 일상의 짧은 틈에서 꺼내 쓸 수 있는 형태로 풀어냅니다.';
-    final koWhy = b.isNotEmpty
-        ? '서로 다른 감각의 ${KoJosa.and(a)} $b가 만나 $gen세대 조합으로 확장되면서, 익숙한 기능 이상의 정서적 여운을 만듭니다.'
-        : '$a에서 출발한 영감을 $gen세대로 발전시켜 선명한 컨셉과 촉각적 완성도를 동시에 확보합니다.';
+    final seedHash = (discovery.id.hashCode & 0x7fffffff) % 4;
+    final koTitle = b.isEmpty
+        ? a
+        : switch (seedHash) {
+            0 => '$b 기반 $a',
+            1 => '$a · $b 스튜디오',
+            2 => '$b로 푸는 $a',
+            _ => '$a × $b',
+          };
+    final koPitch = b.isEmpty
+        ? '$a의 핵심 작동 원리를 하나의 $primaryForm 경험으로 압축해 바로 써볼 수 있게 설계합니다.'
+        : switch (seedHash) {
+            0 =>
+              '${KoJosa.obj(a)} $b의 원리로 재설계해, 첫 사용 순간부터 직관적으로 체감되는 $primaryForm.',
+            1 =>
+              '$b의 구조를 빌려 ${KoJosa.obj(a)} 일상 속 짧은 의식처럼 경험하게 만드는 $primaryForm.',
+            2 =>
+              '${KoJosa.and(a)} $b의 물리적 규칙을 하나로 묶어, 별도 설명 없이 손끝으로 작동하는 $primaryForm.',
+            _ =>
+              '$a에서 출발한 장면에 $b의 감각을 직접 이식해, 기존 도구와 전혀 다른 리듬을 만드는 $primaryForm.',
+          };
+    final koWhy = b.isEmpty
+        ? '복잡한 기능을 덜어내고 $a 한 가지 핵심 경험에 집중하면 프로토타입 검증 속도가 압도적으로 빨라집니다.'
+        : switch (seedHash) {
+            0 =>
+              '$a의 익숙한 맥락에 $b의 낯선 작동 방식을 넣으면, 학습 비용은 낮추면서도 강한 기억을 남길 수 있습니다.',
+            1 =>
+              '${KoJosa.obj(b)} 중심 규칙으로 삼으면 $a가 가진 정적인 한계를 깨고 반복해서 찾게 되는 동기가 생깁니다.',
+            2 =>
+              '두 영역을 하나의 구체적인 $primaryForm 형태로 고정하면 추상적인 아이디어가 곧바로 제작 가능한 스펙이 됩니다.',
+            _ =>
+              '$a의 사용 목적과 $b의 감각적 피드백이 서로 보완하며, 단일 카테고리에서는 나오기 힘든 독창적 포지션을 만듭니다.',
+          };
 
     return discovery.copyWith(
       title: koTitle,
       pitch: koPitch,
       whyItWorks: koWhy,
-      possibleForms: _localizeForms(discovery.possibleForms),
+      possibleForms: formsKo,
       mutations: discovery.mutations
           .map((m) => _localizeGenericMutation(m, koTitle))
           .toList(growable: false),
@@ -502,6 +530,12 @@ class SkyContentL10n {
       'Interactive Prototype': '인터랙티브 프로토타입',
       'Playable Study': '플레이어블 스터디',
       'Evolved Prototype': '진화 프로토타입',
+      'Desk Object': '데스크 오브제',
+      'Mobile App': '모바일 앱',
+      'Interactive Installation': '인터랙티브 설치',
+      'Sound Object': '사운드 오브제',
+      'Ambient Toy': '앰비언트 토이',
+      'Wearable Object': '웨어러블 오브제',
     };
     return forms.map((f) => map[f] ?? f).toList(growable: false);
   }

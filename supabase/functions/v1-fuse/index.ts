@@ -11,13 +11,33 @@ interface FuseRequest {
   seedPitch?: string;
 }
 
+interface FuseMutationPayload {
+  axis?: string;
+  label?: string;
+  title?: string;
+  pitch?: string;
+  whyItWorks?: string;
+  possibleForms?: string[];
+}
+
 interface GeminiFusePayload {
   title?: string;
   pitch?: string;
   whyItWorks?: string;
   possibleForms?: string[];
   tags?: string[];
+  mutations?: FuseMutationPayload[];
 }
+
+const VALID_MUTATION_AXES = new Set([
+  "smaller",
+  "game",
+  "stranger",
+  "physical",
+  "social",
+  "soloBuildable",
+  "withoutAi",
+]);
 
 /**
  * Cached live Gen 2+ / uncurated collision synthesizer (`POST /v1/fuse`).
@@ -60,7 +80,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // 1. Check permanent Postgres cache first
     const { data: cached } = await supabase
       .from("synthesized_fusions")
-      .select("title, pitch, why_it_works, possible_forms, tags, model_used")
+      .select(
+        "title, pitch, why_it_works, possible_forms, tags, mutations, model_used",
+      )
       .eq("cache_key", cacheKey)
       .maybeSingle();
 
@@ -72,6 +94,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           whyItWorks: cached.why_it_works,
           possibleForms: cached.possible_forms ?? [],
           tags: cached.tags ?? [],
+          mutations: Array.isArray(cached.mutations) ? cached.mutations : [],
           modelUsed: cached.model_used,
           cached: true,
         }),
@@ -82,46 +105,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
-    // 2. Cache miss -> single-call Gemini 3.5 Flash-Lite editorial distillation
+    // 2. Cache miss -> single-call fast Gemini editorial distillation + 3 bespoke mutations
     const seedTitle = (body.seedTitle ?? "").trim().slice(0, 80);
     const seedPitch = (body.seedPitch ?? "").trim().slice(0, 220);
 
     const prompt = language === "ko"
       ? [
           "당신은 HEUREKA(아이디어 충돌 창의성 게임)의 수석 에디터입니다.",
-          "사용자가 하늘에서 여러 생각 구름을 충돌시켜 새로운 컨셉을 탄생시켰습니다.",
-          `재료 개념: ${ingredients.join(" × ")}`,
-          `세대: Gen ${generation}`,
-          seedTitle ? `초안 제목: ${seedTitle}` : "",
-          seedPitch ? `초안 설명: ${seedPitch}` : "",
-          "",
-          "직역체나 뻔한 템플릿 문구('진화된...', '융합한...')를 절대 쓰지 말고,",
-          "읽자마자 머릿속에 장면이 그려지는 세련되고 간결한 한국어 에디토리얼 컨셉을 JSON으로 작성하세요.",
-          'JSON 스키마: {"title":"2~5어절 임팩트 있는 한국어 제목","pitch":"1문장(45~85자) 구체적 핵심 컨셉","whyItWorks":"1~2문장(70~140자) 왜 이 조합이 매력적이고 작동하는지","possibleForms":["형태1","형태2","형태3"],"tags":["태그1","태그2","태그3"]}',
+          `충돌 재료: ${ingredients.join(" × ")} (Gen ${generation})`,
+          seedTitle ? `참고 초안: ${seedTitle}` : "",
+          seedPitch ? `참고 맥락: ${seedPitch}` : "",
+          "뻔한 템플릿('~의 결에 ~를 겹쳐', '진화된', '융합한')을 절대 쓰지 말고, 읽자마자 구체적인 제품·경험·장면이 떠오르는 세련된 한국어 컨셉과 3가지 변주(smaller/game/stranger)를 JSON으로 반환하세요.",
+          '스키마: {"title":"2~5어절 임팩트 제목","pitch":"구체적 핵심 컨셉 1문장(45~85자)","whyItWorks":"이 조합이 실제로 매력적인 이유 1~2문장(65~130자)","possibleForms":["형태1","형태2","형태3"],"tags":["태그1","태그2","태그3"],"mutations":[{"axis":"smaller","label":"더 작고 가볍게","title":"초경량 변주 제목","pitch":"1문장","whyItWorks":"1문장","possibleForms":["형태1","형태2"]},{"axis":"game","label":"게임으로 바꾸기","title":"놀이화 변주 제목","pitch":"1문장","whyItWorks":"1문장","possibleForms":["형태1","형태2"]},{"axis":"stranger","label":"더 기묘하게","title":"기묘한 변주 제목","pitch":"1문장","whyItWorks":"1문장","possibleForms":["형태1","형태2"]}]}',
         ]
           .filter(Boolean)
           .join("\n")
       : [
           "You are the lead editorial curator for HEUREKA, a serene creativity game where ideas collide.",
-          `Collided ingredients: ${ingredients.join(" × ")}`,
-          `Generation: Gen ${generation}`,
-          seedTitle ? `Draft title: ${seedTitle}` : "",
-          seedPitch ? `Draft pitch: ${seedPitch}` : "",
-          "",
-          "Never use generic template phrasing like 'Evolved ...' or 'Mutates X by weaving in Y'.",
-          "Craft one vivid, grounded, collectible editorial concept in crisp English JSON:",
-          '{"title":"2-4 word poetic yet concrete title","pitch":"One vivid 12-22 word sentence describing the tangible product/experience","whyItWorks":"1-2 crisp sentences explaining the emotional and functional chemistry","possibleForms":["Form 1","Form 2","Form 3"],"tags":["tag1","tag2","tag3"]}',
+          `Collided ingredients: ${ingredients.join(" × ")} (Gen ${generation})`,
+          seedTitle ? `Draft: ${seedTitle}` : "",
+          seedPitch ? `Context: ${seedPitch}` : "",
+          "Never use generic template phrasing ('Evolved...', 'Weaving X into Y'). Craft one vivid, tangible concept AND 3 bespoke mutations (smaller, game, stranger) in crisp English JSON:",
+          '{"title":"2-4 word concrete poetic title","pitch":"One vivid sentence describing the tangible product/experience","whyItWorks":"1-2 crisp sentences explaining the real chemistry","possibleForms":["Form 1","Form 2","Form 3"],"tags":["tag1","tag2","tag3"],"mutations":[{"axis":"smaller","label":"Make it smaller","title":"Tiny version title","pitch":"1 sentence","whyItWorks":"1 sentence","possibleForms":["Form 1","Form 2"]},{"axis":"game","label":"Make it a game","title":"Playful version title","pitch":"1 sentence","whyItWorks":"1 sentence","possibleForms":["Form 1","Form 2"]},{"axis":"stranger","label":"Make it stranger","title":"Uncanny version title","pitch":"1 sentence","whyItWorks":"1 sentence","possibleForms":["Form 1","Form 2"]}]}',
         ]
           .filter(Boolean)
           .join("\n");
 
-    // Lead with gemini-3-flash-preview (verified live in ~2-4s) so callers
-    // never stall behind slower/unavailable fallback models.
+    // Lead with gemini-3-flash-preview + thinkingLevel:"minimal" for fast
+    // (~1.5-2.5s) genuine editorial output with zero thinking-token stall.
     const ai = await generateGeminiJson<GeminiFusePayload>({
       prompt,
       temperature: 0.72,
       timeoutMs: 9000,
       ignoreEnvModel: true,
+      thinkingLevel: "minimal",
       models: [
         "gemini-3-flash-preview",
         "gemini-3.5-flash-lite",
@@ -156,6 +173,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .slice(0, 4)
       : [];
 
+    const seenAxes = new Set<string>();
+    const mutations = Array.isArray(ai.data.mutations)
+      ? ai.data.mutations
+          .map((m) => {
+            const axis = typeof m?.axis === "string" ? m.axis.trim() : "";
+            const mTitle = typeof m?.title === "string" ? m.title.trim().slice(0, 64) : "";
+            const mPitch = typeof m?.pitch === "string" ? m.pitch.trim().slice(0, 200) : "";
+            const mWhy = typeof m?.whyItWorks === "string" ? m.whyItWorks.trim().slice(0, 220) : "";
+            const mLabel = typeof m?.label === "string" ? m.label.trim().slice(0, 32) : "";
+            if (!VALID_MUTATION_AXES.has(axis) || seenAxes.has(axis) || !mTitle || !mPitch || !mWhy) {
+              return null;
+            }
+            seenAxes.add(axis);
+            const mForms = Array.isArray(m.possibleForms)
+              ? m.possibleForms
+                  .filter((v): v is string => typeof v === "string")
+                  .map((v) => v.trim())
+                  .filter((v) => v.length > 0 && v.length <= 32)
+                  .slice(0, 3)
+              : [];
+            return {
+              axis,
+              label: mLabel || axis,
+              title: mTitle,
+              pitch: mPitch,
+              whyItWorks: mWhy,
+              possibleForms: mForms.length > 0 ? mForms : possibleForms.slice(0, 2),
+              tags,
+            };
+          })
+          .filter((v): v is NonNullable<typeof v> => v !== null)
+          .slice(0, 3)
+      : [];
+
     // 3. Persist to cache (ignore race conflict)
     await supabase.from("synthesized_fusions").upsert({
       cache_key: cacheKey,
@@ -167,6 +218,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       why_it_works: whyItWorks,
       possible_forms: possibleForms,
       tags,
+      mutations,
       model_used: ai.model,
     });
 
@@ -177,6 +229,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         whyItWorks,
         possibleForms,
         tags,
+        mutations,
         modelUsed: ai.model,
         cached: false,
       }),

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heureka/core/l10n/sky_content_l10n.dart';
 import 'package:heureka/core/l10n/sky_locale.dart';
 import 'package:heureka/core/l10n/sky_strings.dart';
+import 'package:heureka/features/discovery/presentation/widgets/sky_fusion_weave.dart';
 import 'package:heureka/features/forge/domain/entities/forge_spec.dart';
 import 'package:heureka/features/forge/domain/services/forge_spec_synthesizer.dart';
 import 'package:heureka/features/settings/presentation/pages/settings_page.dart';
@@ -306,5 +307,46 @@ void main() {
         expect(localizedDisc.possibleForms, ['사운드 오브제']);
       },
     );
+
+    testWidgets(
+      'SkyFusionWeave renders zero-overhead orbital weave graphic cleanly',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SkyFusionWeave(
+                statusText: SkyStrings.korean.liveFusionWeaving,
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.byKey(const Key('live-fusion-weave')), findsOneWidget);
+        expect(find.text('두 생각의 결을 하나로 엮는 중…'), findsOneWidget);
+      },
+    );
+
+    test('Offline Korean fallback avoids cliché boilerplate phrasing', () {
+      const l10n = SkyContentL10n.empty;
+      const draft = Discovery(
+        id: 'synth_bioluminescence_deep_sea',
+        atomIds: ['bioluminescence', 'deep_sea'],
+        title: 'Bioluminescent Deep Sea',
+        pitch: 'Raw English draft',
+        whyItWorks: 'Raw English why',
+        tags: ['ocean'],
+        possibleForms: ['Desk Object'],
+        noveltyScore: 0.8,
+        feasibilityScore: 0.7,
+      );
+      final localized = l10n.localizeDiscovery(
+        draft,
+        SkyLanguage.ko,
+        localizedIngredients: const ['생물 발광', '심해 생태계'],
+      );
+      expect(localized.pitch, isNot(contains('세계를 겹쳐')));
+      expect(localized.whyItWorks, isNot(contains('정서적 여운을 만듭니다')));
+      expect(localized.pitch, contains('데스크 오브제'));
+    });
   });
 }

@@ -10,9 +10,11 @@ import '../../../../core/l10n/sky_strings.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/widgets/sky_dismissible_sheet.dart';
 import '../../../constellation/presentation/providers/constellation_provider.dart';
+import '../../../universe/data/datasources/remote_collision_synthesizer.dart';
 import '../../../universe/domain/entities/discovery.dart';
 import '../../../universe/domain/entities/discovery_lineage.dart';
 import '../../../universe/presentation/providers/universe_provider.dart';
+import 'sky_fusion_weave.dart';
 import 'sky_share_card_sheet.dart';
 
 class DiscoverySheet extends ConsumerStatefulWidget {
@@ -47,10 +49,44 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
     super.initState();
     _evolutionStack = [widget.discovery];
     if (widget.discovery.originType != DiscoveryOriginType.curated) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_requestLiveSynthesisUpgrade()),
-      );
+      final config = ref.read(liveUniverseConfigProvider);
+      if (config.isRemoteConfigured) {
+        final lang = ref.read(skyLanguageProvider);
+        final cached = ref
+            .read(collisionSynthesizerProvider)
+            .peekCached(
+              discoveryId: widget.discovery.id,
+              languageCode: lang.code,
+            );
+        if (cached != null) {
+          _evolutionStack[0] = _applyUpgradeToBase(widget.discovery, cached);
+          _liveUpgraded = true;
+        } else {
+          // Hold the sheet in the serene orbital weave graphic until live AI
+          // responds so users NEVER see a cliché placeholder flash before the
+          // real concept appears.
+          _enhancing = true;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => unawaited(_requestLiveSynthesisUpgrade()),
+          );
+        }
+      }
     }
+  }
+
+  Discovery _applyUpgradeToBase(Discovery base, LiveFusionUpgrade upgrade) {
+    return base.copyWith(
+      title: upgrade.title,
+      pitch: upgrade.pitch,
+      whyItWorks: upgrade.whyItWorks,
+      possibleForms: upgrade.possibleForms.isNotEmpty
+          ? upgrade.possibleForms
+          : base.possibleForms,
+      tags: upgrade.tags.isNotEmpty ? upgrade.tags : base.tags,
+      mutations: upgrade.mutations.isNotEmpty
+          ? upgrade.mutations
+          : base.mutations,
+    );
   }
 
   @override
@@ -61,8 +97,10 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
 
   Future<void> _requestLiveSynthesisUpgrade() async {
     if (!mounted) return;
-    if (!ref.read(liveUniverseConfigProvider).isRemoteConfigured) return;
-    setState(() => _enhancing = true);
+    if (!ref.read(liveUniverseConfigProvider).isRemoteConfigured) {
+      if (_enhancing) setState(() => _enhancing = false);
+      return;
+    }
 
     final lang = ref.read(skyLanguageProvider);
     final contentL10n =
@@ -93,15 +131,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
 
     final base = _evolutionStack.first;
     setState(() {
-      _evolutionStack[0] = base.copyWith(
-        title: upgrade.title,
-        pitch: upgrade.pitch,
-        whyItWorks: upgrade.whyItWorks,
-        possibleForms: upgrade.possibleForms.isNotEmpty
-            ? upgrade.possibleForms
-            : base.possibleForms,
-        tags: upgrade.tags.isNotEmpty ? upgrade.tags : base.tags,
-      );
+      _evolutionStack[0] = _applyUpgradeToBase(base, upgrade);
       _enhancing = false;
       _liveUpgraded = true;
     });
@@ -356,225 +386,241 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                           const SizedBox(height: 14),
                           AnimatedSwitcher(
                             duration: HeurekaTokens.motionShort,
-                            child: Column(
-                              key: ValueKey<String>(
-                                '${discovery.id}|${discovery.title}',
-                              ),
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  discovery.title,
-                                  key: const Key('discovery-title'),
-                                  style: TextStyle(
-                                    color: HeurekaTokens.ink,
-                                    fontSize: wide
-                                        ? 36
-                                        : (strings.ko ? 25 : 29),
-                                    height: strings.ko ? 1.24 : 1.12,
-                                    letterSpacing: strings.ko ? -0.5 : -0.7,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  discovery.pitch,
-                                  key: const Key('discovery-pitch'),
-                                  style: const TextStyle(
-                                    color: HeurekaTokens.inkSoft,
-                                    fontSize: 18,
-                                    height: 1.52,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                ),
-                                const SizedBox(height: 22),
-                                Wrap(
-                                  spacing: 18,
-                                  runSpacing: 8,
-                                  children: [
-                                    _Score(
-                                      label: strings.noveltyLabel,
-                                      value: strings.scoreLabel(
-                                        discovery.noveltyScore,
-                                      ),
+                            child: _enhancing
+                                ? SkyFusionWeave(
+                                    key: const ValueKey<String>(
+                                      'fusion-weave-active',
                                     ),
-                                    _Score(
-                                      label: strings.feasibilityLabel,
-                                      value: strings.scoreLabel(
-                                        discovery.feasibilityScore,
-                                      ),
+                                    statusText: strings.liveFusionWeaving,
+                                  )
+                                : Column(
+                                    key: ValueKey<String>(
+                                      '${discovery.id}|${discovery.title}',
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 26),
-                                _SectionLabel(strings.whyItHoldsTogether),
-                                const SizedBox(height: 10),
-                                Text(
-                                  discovery.whyItWorks,
-                                  key: const Key('discovery-why'),
-                                  style: const TextStyle(
-                                    color: HeurekaTokens.inkSoft,
-                                    fontSize: 15.5,
-                                    height: 1.62,
-                                  ),
-                                ),
-                                if (discovery.mutations.isNotEmpty) ...[
-                                  const SizedBox(height: 26),
-                                  _SectionLabel(strings.mutateThisSpark),
-                                  const SizedBox(height: 10),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      for (
-                                        var idx = 0;
-                                        idx < discovery.mutations.length;
-                                        idx++
-                                      )
-                                        ActionChip(
-                                          key: Key(
-                                            'mutate-chip-${discovery.mutations[idx].axis.name}',
-                                          ),
-                                          avatar: const Icon(
-                                            Icons.auto_awesome_rounded,
-                                            size: 15,
-                                            color: HeurekaTokens.warm,
-                                          ),
-                                          label: Text(
-                                            discovery.mutations[idx].label,
-                                            style: const TextStyle(
-                                              color: HeurekaTokens.ink,
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          backgroundColor:
-                                              HeurekaTokens.surface,
-                                          side: const BorderSide(
-                                            color: HeurekaTokens.line,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              99,
-                                            ),
-                                          ),
-                                          onPressed: () => _applyMutation(
-                                            _active.mutations[idx],
-                                          ),
+                                      Text(
+                                        discovery.title,
+                                        key: const Key('discovery-title'),
+                                        style: TextStyle(
+                                          color: HeurekaTokens.ink,
+                                          fontSize: wide
+                                              ? 36
+                                              : (strings.ko ? 25 : 29),
+                                          height: strings.ko ? 1.24 : 1.12,
+                                          letterSpacing: strings.ko
+                                              ? -0.5
+                                              : -0.7,
+                                          fontWeight: FontWeight.w700,
                                         ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        discovery.pitch,
+                                        key: const Key('discovery-pitch'),
+                                        style: const TextStyle(
+                                          color: HeurekaTokens.inkSoft,
+                                          fontSize: 18,
+                                          height: 1.52,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 22),
+                                      Wrap(
+                                        spacing: 18,
+                                        runSpacing: 8,
+                                        children: [
+                                          _Score(
+                                            label: strings.noveltyLabel,
+                                            value: strings.scoreLabel(
+                                              discovery.noveltyScore,
+                                            ),
+                                          ),
+                                          _Score(
+                                            label: strings.feasibilityLabel,
+                                            value: strings.scoreLabel(
+                                              discovery.feasibilityScore,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 26),
+                                      _SectionLabel(strings.whyItHoldsTogether),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        discovery.whyItWorks,
+                                        key: const Key('discovery-why'),
+                                        style: const TextStyle(
+                                          color: HeurekaTokens.inkSoft,
+                                          fontSize: 15.5,
+                                          height: 1.62,
+                                        ),
+                                      ),
+                                      if (discovery.mutations.isNotEmpty) ...[
+                                        const SizedBox(height: 26),
+                                        _SectionLabel(strings.mutateThisSpark),
+                                        const SizedBox(height: 10),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: [
+                                            for (
+                                              var idx = 0;
+                                              idx < discovery.mutations.length;
+                                              idx++
+                                            )
+                                              ActionChip(
+                                                key: Key(
+                                                  'mutate-chip-${discovery.mutations[idx].axis.name}',
+                                                ),
+                                                avatar: const Icon(
+                                                  Icons.auto_awesome_rounded,
+                                                  size: 15,
+                                                  color: HeurekaTokens.warm,
+                                                ),
+                                                label: Text(
+                                                  discovery
+                                                      .mutations[idx]
+                                                      .label,
+                                                  style: const TextStyle(
+                                                    color: HeurekaTokens.ink,
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                                backgroundColor:
+                                                    HeurekaTokens.surface,
+                                                side: const BorderSide(
+                                                  color: HeurekaTokens.line,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(99),
+                                                ),
+                                                onPressed: () => _applyMutation(
+                                                  _active.mutations[idx],
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ],
+                                      if (discovery
+                                          .possibleForms
+                                          .isNotEmpty) ...[
+                                        const SizedBox(height: 24),
+                                        _SectionLabel(strings.possibleForms),
+                                        const SizedBox(height: 10),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: discovery.possibleForms
+                                              .map((form) => _Pill(label: form))
+                                              .toList(growable: false),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 18),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: discovery.tags
+                                            .map(
+                                              (tag) => _Pill(
+                                                label: '#$tag',
+                                                quiet: true,
+                                              ),
+                                            )
+                                            .toList(growable: false),
+                                      ),
                                     ],
                                   ),
-                                ],
-                                if (discovery.possibleForms.isNotEmpty) ...[
-                                  const SizedBox(height: 24),
-                                  _SectionLabel(strings.possibleForms),
-                                  const SizedBox(height: 10),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: discovery.possibleForms
-                                        .map((form) => _Pill(label: form))
-                                        .toList(growable: false),
-                                  ),
-                                ],
-                                const SizedBox(height: 18),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: discovery.tags
-                                      .map(
-                                        (tag) =>
-                                            _Pill(label: '#$tag', quiet: true),
-                                      )
-                                      .toList(growable: false),
-                                ),
-                              ],
-                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  Container(
-                    padding: EdgeInsets.fromLTRB(
-                      wide ? 48 : 24,
-                      12,
-                      wide ? 48 : 24,
-                      16,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: HeurekaTokens.paper,
-                      border: Border(
-                        top: BorderSide(color: HeurekaTokens.line),
+                  if (!_enhancing)
+                    Container(
+                      padding: EdgeInsets.fromLTRB(
+                        wide ? 48 : 24,
+                        12,
+                        wide ? 48 : 24,
+                        16,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        if (widget.onSendToSky != null) ...[
-                          Expanded(
-                            flex: 4,
-                            child: OutlinedButton.icon(
-                              key: const Key('send-to-sky'),
-                              onPressed: _saving ? null : _sendToSky,
-                              icon: const Icon(
-                                Icons.cloud_upload_outlined,
-                                size: 17,
+                      decoration: const BoxDecoration(
+                        color: HeurekaTokens.paper,
+                        border: Border(
+                          top: BorderSide(color: HeurekaTokens.line),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          if (widget.onSendToSky != null) ...[
+                            Expanded(
+                              flex: 4,
+                              child: OutlinedButton.icon(
+                                key: const Key('send-to-sky'),
+                                onPressed: _saving ? null : _sendToSky,
+                                icon: const Icon(
+                                  Icons.cloud_upload_outlined,
+                                  size: 17,
+                                ),
+                                label: Text(
+                                  strings.sendToSky,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 52),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  foregroundColor: HeurekaTokens.ink,
+                                  side: const BorderSide(
+                                    color: HeurekaTokens.line,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                ),
                               ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            flex: 5,
+                            child: FilledButton.icon(
+                              key: const Key('save-discovery'),
+                              onPressed: _saving ? null : _save,
+                              icon: _saving
+                                  ? const SizedBox.square(
+                                      dimension: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.add_rounded, size: 18),
                               label: Text(
-                                strings.sendToSky,
+                                strings.saveAction,
                                 maxLines: 1,
                                 softWrap: false,
                               ),
-                              style: OutlinedButton.styleFrom(
+                              style: FilledButton.styleFrom(
                                 minimumSize: const Size(0, 52),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
+                                  horizontal: 14,
                                 ),
-                                foregroundColor: HeurekaTokens.ink,
-                                side: const BorderSide(
-                                  color: HeurekaTokens.line,
-                                ),
+                                backgroundColor: HeurekaTokens.ink,
+                                foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(18),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
                         ],
-                        Expanded(
-                          flex: 5,
-                          child: FilledButton.icon(
-                            key: const Key('save-discovery'),
-                            onPressed: _saving ? null : _save,
-                            icon: _saving
-                                ? const SizedBox.square(
-                                    dimension: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.add_rounded, size: 18),
-                            label: Text(
-                              strings.saveAction,
-                              maxLines: 1,
-                              softWrap: false,
-                            ),
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 52),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              backgroundColor: HeurekaTokens.ink,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

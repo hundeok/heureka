@@ -21,6 +21,7 @@ export async function generateGeminiJson<T>(params: {
   apiKey?: string;
   models?: string[];
   ignoreEnvModel?: boolean;
+  thinkingLevel?: "minimal" | "low" | "medium" | "high";
 }): Promise<GeminiJsonResult<T> | null> {
   const apiKey = (params.apiKey ?? Deno.env.get("GEMINI_API_KEY") ?? "").trim();
   if (!apiKey) return null;
@@ -54,6 +55,9 @@ export async function generateGeminiJson<T>(params: {
             generationConfig: {
               responseMimeType: "application/json",
               temperature: params.temperature ?? 0.65,
+              ...(params.thinkingLevel && model.startsWith("gemini-3")
+                ? { thinkingConfig: { thinkingLevel: params.thinkingLevel } }
+                : {}),
             },
           }),
           signal: controller.signal,

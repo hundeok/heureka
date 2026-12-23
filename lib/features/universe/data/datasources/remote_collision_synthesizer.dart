@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
 import '../../../../core/config/live_universe_config.dart';
 import '../../domain/entities/discovery.dart';
+import '../../domain/entities/discovery_lineage.dart';
 
 /// Result returned by live `POST /v1/fuse` synthesis enhancement.
 class LiveFusionUpgrade {
@@ -14,6 +16,7 @@ class LiveFusionUpgrade {
     required this.possibleForms,
     required this.tags,
     required this.cached,
+    this.mutations = const [],
   });
 
   final String title;
@@ -21,15 +24,15 @@ class LiveFusionUpgrade {
   final String whyItWorks;
   final List<String> possibleForms;
   final List<String> tags;
+  final List<DiscoveryMutation> mutations;
   final bool cached;
 }
 
 /// Optional live Gen 2+ / uncurated collision enhancement client (`POST /v1/fuse`).
 ///
-/// Opens offline-first at 0ms using [CollisionGrammarResolver], then upgrades
-/// non-blockingly when connected to Seoul Supabase (`heureka-free` Gemini 3.5
-/// Flash-Lite + Postgres permanent cache = ₩0). Degrades silently to `null`
-/// offline or on any timeout/error.
+/// Supports drag-proximity speculative [prefetch] with in-flight deduplication
+/// and in-memory result caching so repeated collisions resolve in 0ms and
+/// magnetic-pull collisions feel nearly instantaneous.
 class RemoteCollisionSynthesizer {
   RemoteCollisionSynthesizer({required this.config, Dio? dio})
     : _dio =
@@ -44,6 +47,38 @@ class RemoteCollisionSynthesizer {
 
   final LiveUniverseConfig config;
   final Dio _dio;
+  final Map<String, LiveFusionUpgrade> _memoryCache = {};
+  final Map<String, Future<LiveFusionUpgrade?>> _inFlight = {};
+
+  bool get isEnabled => config.isRemoteConfigured;
+
+  /// Returns an instant in-memory cached upgrade if already fetched in this
+  /// session (0ms).
+  LiveFusionUpgrade? peekCached({
+    required String discoveryId,
+    required String languageCode,
+  }) {
+    return _memoryCache[_buildCacheKey(discoveryId, languageCode)];
+  }
+
+  /// Speculatively warms `POST /v1/fuse` while the user holds two clouds in
+  /// magnetic proximity before releasing. Safe to call repeatedly (deduped).
+  void prefetch({
+    required Discovery discovery,
+    required List<String> ingredientLabels,
+    required String languageCode,
+  }) {
+    if (!config.isRemoteConfigured || ingredientLabels.isEmpty) return;
+    final key = _buildCacheKey(discovery.id, languageCode);
+    if (_memoryCache.containsKey(key) || _inFlight.containsKey(key)) return;
+    unawaited(
+      enhance(
+        discovery: discovery,
+        ingredientLabels: ingredientLabels,
+        languageCode: languageCode,
+      ),
+    );
+  }
 
   Future<LiveFusionUpgrade?> enhance({
     required Discovery discovery,
@@ -53,11 +88,47 @@ class RemoteCollisionSynthesizer {
     if (!config.isRemoteConfigured) return null;
     if (ingredientLabels.isEmpty) return null;
 
+    final key = _buildCacheKey(discovery.id, languageCode);
+    final cached = _memoryCache[key];
+    if (cached != null) return cached;
+
+    final existing = _inFlight[key];
+    if (existing != null) return existing;
+
+    final future = _fetchRemote(
+      cacheKey: key,
+      discovery: discovery,
+      ingredientLabels: ingredientLabels,
+      languageCode: languageCode,
+    );
+    _inFlight[key] = future;
+    try {
+      final result = await future;
+      if (result != null) {
+        if (_memoryCache.length >= 64) {
+          _memoryCache.remove(_memoryCache.keys.first);
+        }
+        _memoryCache[key] = result;
+      }
+      return result;
+    } finally {
+      if (identical(_inFlight[key], future)) {
+        unawaited(_inFlight.remove(key));
+      }
+    }
+  }
+
+  Future<LiveFusionUpgrade?> _fetchRemote({
+    required String cacheKey,
+    required Discovery discovery,
+    required List<String> ingredientLabels,
+    required String languageCode,
+  }) async {
     try {
       final response = await _dio.post<String>(
         config.fuseUrl,
         data: json.encode({
-          'cacheKey': '${languageCode.toLowerCase()}::${discovery.id}',
+          'cacheKey': cacheKey,
           'language': languageCode.toLowerCase(),
           'generation': discovery.lineage?.generation ?? 1,
           'ingredients': ingredientLabels.take(4).toList(growable: false),
@@ -94,30 +165,98 @@ class RemoteCollisionSynthesizer {
 
       final rawForms = decoded['possibleForms'];
       final rawTags = decoded['tags'];
+      final parsedForms = rawForms is List
+          ? rawForms
+                .whereType<String>()
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .take(3)
+                .toList(growable: false)
+          : discovery.possibleForms;
+      final parsedTags = rawTags is List
+          ? rawTags
+                .whereType<String>()
+                .map((e) => e.trim().toLowerCase())
+                .where((e) => e.isNotEmpty)
+                .take(4)
+                .toList(growable: false)
+          : discovery.tags;
+      final parsedMutations = _parseMutations(
+        decoded['mutations'],
+        fallbackForms: parsedForms,
+        fallbackTags: parsedTags,
+      );
+
       return LiveFusionUpgrade(
         title: title.trim(),
         pitch: pitch.trim(),
         whyItWorks: why.trim(),
-        possibleForms: rawForms is List
-            ? rawForms
-                  .whereType<String>()
-                  .map((e) => e.trim())
-                  .where((e) => e.isNotEmpty)
-                  .take(3)
-                  .toList(growable: false)
-            : discovery.possibleForms,
-        tags: rawTags is List
-            ? rawTags
-                  .whereType<String>()
-                  .map((e) => e.trim().toLowerCase())
-                  .where((e) => e.isNotEmpty)
-                  .take(4)
-                  .toList(growable: false)
-            : discovery.tags,
+        possibleForms: parsedForms,
+        tags: parsedTags,
+        mutations: parsedMutations,
         cached: decoded['cached'] == true,
       );
     } catch (_) {
       return null;
     }
+  }
+
+  static String _buildCacheKey(String discoveryId, String languageCode) =>
+      '${languageCode.toLowerCase()}::$discoveryId';
+
+  static List<DiscoveryMutation> _parseMutations(
+    Object? raw, {
+    required List<String> fallbackForms,
+    required List<String> fallbackTags,
+  }) {
+    if (raw is! List) return const [];
+    final seen = <MutationAxis>{};
+    final out = <DiscoveryMutation>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final axisName = item['axis'];
+      final title = item['title'];
+      final pitch = item['pitch'];
+      final why = item['whyItWorks'];
+      if (axisName is! String ||
+          title is! String ||
+          pitch is! String ||
+          why is! String) {
+        continue;
+      }
+      MutationAxis? axis;
+      for (final candidate in MutationAxis.values) {
+        if (candidate.name == axisName.trim()) {
+          axis = candidate;
+          break;
+        }
+      }
+      if (axis == null || !seen.add(axis)) continue;
+      final rawLabel = item['label'];
+      final label = rawLabel is String && rawLabel.trim().isNotEmpty
+          ? rawLabel.trim()
+          : axis.name;
+      final rawForms = item['possibleForms'];
+      final forms = rawForms is List
+          ? rawForms
+                .whereType<String>()
+                .map((s) => s.trim())
+                .where((s) => s.isNotEmpty)
+                .take(3)
+                .toList(growable: false)
+          : fallbackForms;
+      out.add(
+        DiscoveryMutation(
+          axis: axis,
+          label: label,
+          title: title.trim(),
+          pitch: pitch.trim(),
+          whyItWorks: why.trim(),
+          possibleForms: forms.isNotEmpty ? forms : fallbackForms,
+          tags: fallbackTags,
+        ),
+      );
+    }
+    return List<DiscoveryMutation>.unmodifiable(out);
   }
 }

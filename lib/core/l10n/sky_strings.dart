@@ -101,6 +101,8 @@ class SkyStrings {
 
   String get liveSynthesisBadge => ko ? '✦ 라이브 AI' : '✦ Live AI';
   String get liveSynthesisPending => ko ? '다듬는 중…' : 'Refining…';
+  String get liveFusionWeaving =>
+      ko ? '두 생각의 결을 하나로 엮는 중…' : 'Weaving two thoughts into one…';
   String get noveltyLabel => ko ? '참신함' : 'Novelty';
   String get feasibilityLabel => ko ? '실현성' : 'Feasibility';
   String scoreLabel(double score) {
