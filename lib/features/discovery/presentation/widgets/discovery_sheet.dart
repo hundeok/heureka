@@ -40,6 +40,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
   bool _saving = false;
   bool _enhancing = false;
   bool _liveUpgraded = false;
+  Future<List<DiscoveryMutation>>? _pendingMutationsFuture;
   late final List<Discovery> _evolutionStack;
 
   Discovery get _active => _evolutionStack.last;
@@ -130,15 +131,52 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
     }
 
     final base = _evolutionStack.first;
+    final upgraded = _applyUpgradeToBase(base, upgrade);
     setState(() {
-      _evolutionStack[0] = _applyUpgradeToBase(base, upgrade);
+      _evolutionStack[0] = upgraded;
       _enhancing = false;
       _liveUpgraded = true;
     });
+
+    // Phase 2: Silently warm bespoke AI mutations while the user reads the
+    // main card (zero layout shift on screen!).
+    if (upgrade.mutations.isEmpty) {
+      final fut = ref
+          .read(collisionSynthesizerProvider)
+          .enhanceMutations(
+            discovery: upgraded,
+            ingredientLabels: labels,
+            languageCode: lang.code,
+          );
+      _pendingMutationsFuture = fut;
+      unawaited(
+        fut.then((mutations) {
+          if (!mounted || mutations.isEmpty) return;
+          if (_evolutionStack.isEmpty) return;
+          setState(() {
+            _evolutionStack[0] = _evolutionStack[0].copyWith(
+              mutations: mutations,
+            );
+          });
+        }),
+      );
+    }
   }
 
-  void _applyMutation(DiscoveryMutation mutation) {
-    final derived = _active.deriveMutation(mutation);
+  Future<void> _applyMutation(DiscoveryMutation mutation) async {
+    var chosen = mutation;
+    final pending = _pendingMutationsFuture;
+    if (pending != null && _evolutionStack.length == 1) {
+      final aiMutations = await pending;
+      if (!mounted) return;
+      for (final m in aiMutations) {
+        if (m.axis == mutation.axis) {
+          chosen = m;
+          break;
+        }
+      }
+    }
+    final derived = _active.deriveMutation(chosen);
     ref.read(feedbackServiceProvider).mutateIdea();
     _recordTaste(_active);
     setState(() {

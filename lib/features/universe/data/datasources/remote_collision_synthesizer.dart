@@ -49,6 +49,7 @@ class RemoteCollisionSynthesizer {
   final Dio _dio;
   final Map<String, LiveFusionUpgrade> _memoryCache = {};
   final Map<String, Future<LiveFusionUpgrade?>> _inFlight = {};
+  final Map<String, Future<List<DiscoveryMutation>>> _inFlightMutations = {};
 
   bool get isEnabled => config.isRemoteConfigured;
 
@@ -129,6 +130,7 @@ class RemoteCollisionSynthesizer {
         config.fuseUrl,
         data: json.encode({
           'cacheKey': cacheKey,
+          'mode': 'main',
           'language': languageCode.toLowerCase(),
           'generation': discovery.lineage?.generation ?? 1,
           'ingredients': ingredientLabels.take(4).toList(growable: false),
@@ -198,6 +200,95 @@ class RemoteCollisionSynthesizer {
       );
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Silently fetches 3 bespoke AI mutations (`mode: "mutations"`) in the
+  /// background while the user reads the main card, and caches them in memory
+  /// + Postgres so subsequent sessions get everything in one hit.
+  Future<List<DiscoveryMutation>> enhanceMutations({
+    required Discovery discovery,
+    required List<String> ingredientLabels,
+    required String languageCode,
+  }) async {
+    if (!config.isRemoteConfigured || ingredientLabels.isEmpty) {
+      return const [];
+    }
+    final key = _buildCacheKey(discovery.id, languageCode);
+    final cachedMain = _memoryCache[key];
+    if (cachedMain != null && cachedMain.mutations.isNotEmpty) {
+      return cachedMain.mutations;
+    }
+    final existing = _inFlightMutations[key];
+    if (existing != null) return existing;
+
+    final future = _fetchRemoteMutations(
+      cacheKey: key,
+      discovery: discovery,
+      ingredientLabels: ingredientLabels,
+      languageCode: languageCode,
+    );
+    _inFlightMutations[key] = future;
+    try {
+      final mutations = await future;
+      if (mutations.isNotEmpty && cachedMain != null) {
+        _memoryCache[key] = LiveFusionUpgrade(
+          title: cachedMain.title,
+          pitch: cachedMain.pitch,
+          whyItWorks: cachedMain.whyItWorks,
+          possibleForms: cachedMain.possibleForms,
+          tags: cachedMain.tags,
+          mutations: mutations,
+          cached: cachedMain.cached,
+        );
+      }
+      return mutations;
+    } finally {
+      if (identical(_inFlightMutations[key], future)) {
+        unawaited(_inFlightMutations.remove(key));
+      }
+    }
+  }
+
+  Future<List<DiscoveryMutation>> _fetchRemoteMutations({
+    required String cacheKey,
+    required Discovery discovery,
+    required List<String> ingredientLabels,
+    required String languageCode,
+  }) async {
+    try {
+      final response = await _dio.post<String>(
+        config.fuseUrl,
+        data: json.encode({
+          'cacheKey': cacheKey,
+          'mode': 'mutations',
+          'language': languageCode.toLowerCase(),
+          'generation': discovery.lineage?.generation ?? 1,
+          'ingredients': ingredientLabels.take(4).toList(growable: false),
+          'seedTitle': discovery.title,
+          'seedPitch': discovery.pitch,
+        }),
+        options: Options(
+          headers: {
+            ...config.defaultHeaders,
+            'Content-Type': 'application/json',
+          },
+          responseType: ResponseType.plain,
+        ),
+      );
+      final raw = response.data;
+      if (response.statusCode != 200 || raw == null || raw.trim().isEmpty) {
+        return const [];
+      }
+      final Object? decoded = json.decode(raw);
+      if (decoded is! Map) return const [];
+      return _parseMutations(
+        decoded['mutations'],
+        fallbackForms: discovery.possibleForms,
+        fallbackTags: discovery.tags,
+      );
+    } catch (_) {
+      return const [];
     }
   }
 
