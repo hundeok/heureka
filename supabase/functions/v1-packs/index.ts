@@ -4,7 +4,9 @@ import { createPublicClient } from "../_shared/supabase.ts";
 interface AtomRow {
   id: string;
   label: string;
+  label_ko: string | null;
   summary: string;
+  summary_ko: string | null;
   category: string;
   rarity: string;
   source_name: string;
@@ -26,10 +28,14 @@ interface DiscoveryRow {
   atom_a_id: string;
   atom_b_id: string;
   title: string;
+  title_ko: string | null;
   pitch: string;
+  pitch_ko: string | null;
   why_it_works: string;
+  why_it_works_ko: string | null;
   tags: string[];
   possible_forms: string[];
+  possible_forms_ko: string[] | null;
   novelty_score: number;
   feasibility_score: number;
   origin_type: string;
@@ -75,7 +81,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       supabase
         .from("atoms")
         .select(
-          "id, label, summary, category, rarity, source_name, source_url, tags, novelty",
+          "id, label, label_ko, summary, summary_ko, category, rarity, source_name, source_url, tags, novelty",
         )
         .eq("pack_id", packId)
         .eq("is_published", true)
@@ -88,7 +94,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       supabase
         .from("discoveries")
         .select(
-          "id, atom_a_id, atom_b_id, title, pitch, why_it_works, tags, possible_forms, novelty_score, feasibility_score, origin_type, mutations",
+          "id, atom_a_id, atom_b_id, title, title_ko, pitch, pitch_ko, why_it_works, why_it_works_ko, tags, possible_forms, possible_forms_ko, novelty_score, feasibility_score, origin_type, mutations",
         )
         .eq("pack_id", packId)
         .order("id", { ascending: true }),
@@ -129,7 +135,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       atoms: atoms.map((a) => ({
         id: a.id,
         label: a.label,
+        ...(a.label_ko ? { labelKo: a.label_ko } : {}),
         summary: a.summary,
+        ...(a.summary_ko ? { summaryKo: a.summary_ko } : {}),
         category: a.category,
         rarity: a.rarity,
         sourceName: a.source_name,
@@ -156,10 +164,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
           id: d.id,
           atomIds: [d.atom_a_id, d.atom_b_id],
           title: d.title,
+          ...(d.title_ko ? { titleKo: d.title_ko } : {}),
           pitch: d.pitch,
+          ...(d.pitch_ko ? { pitchKo: d.pitch_ko } : {}),
           whyItWorks: d.why_it_works,
+          ...(d.why_it_works_ko ? { whyItWorksKo: d.why_it_works_ko } : {}),
           tags: d.tags,
           possibleForms: d.possible_forms,
+          ...(Array.isArray(d.possible_forms_ko) &&
+          d.possible_forms_ko.length > 0
+            ? { possibleFormsKo: d.possible_forms_ko }
+            : {}),
           noveltyScore: d.novelty_score,
           feasibilityScore: d.feasibility_score,
           originType: d.origin_type,

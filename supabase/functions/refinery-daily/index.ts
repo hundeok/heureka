@@ -25,7 +25,9 @@ interface DistilledAtom {
   candidateId: number;
   id: string;
   label: string;
+  labelKo: string | null;
   summary: string;
+  summaryKo: string | null;
   category: string;
   rarity: string;
   sourceName: string;
@@ -38,10 +40,14 @@ interface DistilledDiscovery {
   atomAIndex: number;
   atomBIndex: number;
   title: string;
+  titleKo: string | null;
   pitch: string;
+  pitchKo: string | null;
   whyItWorks: string;
+  whyItWorksKo: string | null;
   tags: string[];
   possibleForms: string[];
+  possibleFormsKo: string[];
   noveltyScore: number;
   feasibilityScore: number;
 }
@@ -50,7 +56,9 @@ interface GeminiBatchPayload {
   atoms?: Array<{
     candidateIndex?: number;
     label?: string;
+    labelKo?: string;
     summary?: string;
+    summaryKo?: string;
     category?: string;
     rarity?: string;
     tags?: string[];
@@ -61,10 +69,14 @@ interface GeminiBatchPayload {
     atomAIndex?: number;
     atomBIndex?: number;
     title?: string;
+    titleKo?: string;
     pitch?: string;
+    pitchKo?: string;
     whyItWorks?: string;
+    whyItWorksKo?: string;
     tags?: string[];
     possibleForms?: string[];
+    possibleFormsKo?: string[];
     noveltyScore?: number;
     feasibilityScore?: number;
   }>;
@@ -132,6 +144,44 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const supabase = createServiceClient();
+
+  // Optional secret-gated maintenance action: backfill Korean editorial copy
+  // for existing published daily packs (`pack_daily_*`) in a single Gemini call.
+  let bodyAction: string | null = null;
+  let bodyPackId: string | null = null;
+  try {
+    const rawBody = await req.text();
+    if (rawBody.trim().startsWith("{")) {
+      const parsed = JSON.parse(rawBody) as {
+        action?: unknown;
+        packId?: unknown;
+      };
+      if (typeof parsed.action === "string") {
+        bodyAction = parsed.action.trim();
+      }
+      if (typeof parsed.packId === "string" && parsed.packId.trim().length > 0) {
+        bodyPackId = parsed.packId.trim();
+      }
+    }
+  } catch {
+    // Empty or non-JSON body is normal for scheduled daily cron triggers.
+  }
+
+  if (bodyAction === "backfill_ko") {
+    try {
+      const result = await backfillDailyKoreanCopy(supabase, bodyPackId);
+      return new Response(JSON.stringify(result), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    } catch (error) {
+      return jsonError(
+        500,
+        error instanceof Error ? error.message : "Korean backfill failed.",
+      );
+    }
+  }
+
   const now = new Date();
   const utcIsoDate = now.toISOString().slice(0, 10);
   // Align pack/event calendar naming to KST (UTC+9) so the 06:00 KST daily run
@@ -432,7 +482,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
             id: atom.id,
             pack_id: packId,
             label: atom.label,
+            label_ko: atom.labelKo,
             summary: atom.summary,
+            summary_ko: atom.summaryKo,
             category: atom.category,
             rarity: atom.rarity,
             source_name: atom.sourceName,
@@ -526,10 +578,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
           atom_a_id: firstId,
           atom_b_id: secondId,
           title: disc.title,
+          title_ko: disc.titleKo,
           pitch: disc.pitch,
+          pitch_ko: disc.pitchKo,
           why_it_works: disc.whyItWorks,
+          why_it_works_ko: disc.whyItWorksKo,
           tags: disc.tags,
           possible_forms: disc.possibleForms,
+          possible_forms_ko: disc.possibleFormsKo,
           novelty_score: disc.noveltyScore,
           feasibility_score: disc.feasibilityScore,
           origin_type: "curated",
@@ -953,13 +1009,14 @@ async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
     .join("\n");
 
   const prompt = [
-    `You are the editorial distiller for HEUREKA, a serene sky-themed creativity game where players collide poetic 1-to-3-word Idea Atoms to spark original inventions, films, products, and artifacts.`,
-    `Distill EVERY numbered raw cultural/scientific signal below into a timeless, concrete, evocative 1-to-3-word English Idea Atom. Strip away breaking-news phrasing, dates, company names, and celebrity names—extract the underlying enduring concept, mechanism, desire, visual motif, or tension.`,
-    `Then invent 3 surprising cross-domain Discoveries by colliding pairs of these distilled atoms (use their candidateIndex values).`,
+    `You are the bilingual (English + Korean) editorial distiller for HEUREKA, a serene sky-themed creativity game where players collide poetic 1-to-3-word Idea Atoms to spark original inventions, films, products, and artifacts.`,
+    `Distill EVERY numbered raw cultural/scientific signal below into a timeless, concrete, evocative 1-to-3-word English Idea Atom AND a natural, poetic 1-to-3-word Korean equivalent (labelKo, summaryKo). Strip away breaking-news phrasing, dates, company names, and celebrity names—extract the underlying enduring concept, mechanism, desire, visual motif, or tension.`,
+    `Korean style rules: natural native Korean (never awkward literal translation), concise cloud label (2–10 Korean characters, max 3 words), calm editorial sentence for summaryKo (<=110 chars).`,
+    `Then invent 3 surprising cross-domain Discoveries by colliding pairs of these distilled atoms (use their candidateIndex values), with BOTH English and natural Korean editorial copy.`,
     `Valid categories ONLY: concept, desire, problem, mechanism, technology, worldview, emotion, visualMotif, medium, businessModel, constraint.`,
     `Valid rarities ONLY: common, rare, legendary (use legendary at most once).`,
     `Return STRICT JSON object with this exact shape:`,
-    `{"atoms":[{"candidateIndex":0,"label":"1-3 Word Title Case","summary":"One crisp evocative sentence (<=130 chars).","category":"mechanism","rarity":"rare","sourceName":"Domain or Field","tags":["tag_one","tag_two"],"novelty":0.74}],"discoveries":[{"atomAIndex":0,"atomBIndex":1,"title":"Memorable Concept Name","pitch":"One vivid sentence describing the invention or artifact.","whyItWorks":"One sharp sentence explaining why the collision sparks magic.","tags":["tag1","tag2"],"possibleForms":["Mobile App","Interactive Installation"],"noveltyScore":0.82,"feasibilityScore":0.76}]}`,
+    `{"atoms":[{"candidateIndex":0,"label":"1-3 Word Title Case","labelKo":"자연스러운 한국어 구름 이름","summary":"One crisp evocative sentence (<=130 chars).","summaryKo":"감각적이고 간결한 한국어 한 문장.","category":"mechanism","rarity":"rare","sourceName":"Domain or Field","tags":["tag_one","tag_two"],"novelty":0.74}],"discoveries":[{"atomAIndex":0,"atomBIndex":1,"title":"Memorable Concept Name","titleKo":"기억에 남는 한국어 컨셉명","pitch":"One vivid sentence describing the invention or artifact.","pitchKo":"발명품이나 작품을 생생하게 그린 한국어 한 문장.","whyItWorks":"One sharp sentence explaining why the collision sparks magic.","whyItWorksKo":"이 조합이 매력적인 이유를 짚는 한국어 한 문장.","tags":["tag1","tag2"],"possibleForms":["Mobile App","Interactive Installation"],"possibleFormsKo":["모바일 앱","인터랙티브 설치"],"noveltyScore":0.82,"feasibilityScore":0.76}]}`,
     `\nRaw signals:\n${numberedInputs}`,
   ].join("\n");
 
@@ -967,6 +1024,8 @@ async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
     prompt,
     temperature: 0.7,
     timeoutMs: 28_000,
+    ignoreEnvModel: true,
+    models: ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.5-flash"],
   });
 
   if (!result) {
@@ -979,7 +1038,9 @@ async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
     const candidate = candidates[idx];
 
     const label = String(item.label ?? "").trim().slice(0, 36);
+    const labelKo = cleanOptionalText(item.labelKo, 28);
     const summary = String(item.summary ?? "").trim().slice(0, 150);
+    const summaryKo = cleanOptionalText(item.summaryKo, 150);
     const category = String(item.category ?? "concept").trim();
     const rawRarity = String(item.rarity ?? "rare").trim();
     const rarity = VALID_RARITIES.has(rawRarity) ? rawRarity : "rare";
@@ -1005,7 +1066,9 @@ async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
       candidateId: candidate.id,
       id: slug,
       label,
+      labelKo,
       summary,
+      summaryKo,
       category,
       rarity,
       sourceName,
@@ -1028,8 +1091,11 @@ async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
       continue;
     }
     const title = String(disc.title ?? "").trim().slice(0, 72);
+    const titleKo = cleanOptionalText(disc.titleKo, 64);
     const pitch = String(disc.pitch ?? "").trim().slice(0, 220);
+    const pitchKo = cleanOptionalText(disc.pitchKo, 220);
     const whyItWorks = String(disc.whyItWorks ?? "").trim().slice(0, 220);
+    const whyItWorksKo = cleanOptionalText(disc.whyItWorksKo, 220);
     if (!title || !pitch || !whyItWorks) continue;
 
     const tags = Array.isArray(disc.tags)
@@ -1038,15 +1104,22 @@ async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
     const possibleForms = Array.isArray(disc.possibleForms)
       ? disc.possibleForms.map((f) => String(f).trim()).filter(Boolean).slice(0, 4)
       : ["Interactive Prototype", "Micro-App"];
+    const possibleFormsKo = Array.isArray(disc.possibleFormsKo)
+      ? disc.possibleFormsKo.map((f) => String(f).trim()).filter(Boolean).slice(0, 4)
+      : [];
 
     discoveries.push({
       atomAIndex: aIdx,
       atomBIndex: bIdx,
       title,
+      titleKo,
       pitch,
+      pitchKo,
       whyItWorks,
+      whyItWorksKo,
       tags,
       possibleForms,
+      possibleFormsKo,
       noveltyScore: Math.min(0.98, Math.max(0.35, Number(disc.noveltyScore ?? 0.8))),
       feasibilityScore: Math.min(
         0.98,
@@ -1056,6 +1129,197 @@ async function distillBatchWithGemini(candidates: CandidateRow[]): Promise<{
   }
 
   return { modelUsed: result.model, atomsByIndex, discoveries };
+}
+
+function cleanOptionalText(value: unknown, maxLen: number): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().slice(0, maxLen);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+async function backfillDailyKoreanCopy(
+  supabase: ReturnType<typeof createServiceClient>,
+  targetPackId: string | null,
+): Promise<{
+  status: string;
+  modelUsed: string;
+  updatedAtoms: number;
+  updatedDiscoveries: number;
+  packsTouched: string[];
+  remainingPacks: string[];
+}> {
+  let packQuery = supabase
+    .from("packs")
+    .select("id")
+    .eq("kind", "daily")
+    .eq("is_published", true)
+    .order("published_at", { ascending: false });
+  if (targetPackId) {
+    packQuery = packQuery.eq("id", targetPackId);
+  }
+  const { data: dailyPacks, error: packsErr } = await packQuery;
+  if (packsErr) throw new Error(`backfill_packs: ${packsErr.message}`);
+
+  const allPackIds = (dailyPacks ?? []).map((p) => String(p.id));
+  if (allPackIds.length === 0) {
+    return {
+      status: "noop",
+      modelUsed: "none",
+      updatedAtoms: 0,
+      updatedDiscoveries: 0,
+      packsTouched: [],
+      remainingPacks: [],
+    };
+  }
+
+  // Pick the newest published daily pack that still has missing Korean copy
+  // so each Gemini call translates only 1 pack (~10 atoms + ~3 discoveries)
+  // in ~6-10s with zero risk of function timeout.
+  let chosenPackId: string | null = null;
+  let missingAtoms: Array<{
+    id: string;
+    pack_id: string;
+    label: string;
+    summary: string;
+    category: string;
+  }> = [];
+  let missingDiscoveries: Array<{
+    id: string;
+    pack_id: string;
+    title: string;
+    pitch: string;
+    why_it_works: string;
+    possible_forms: string[];
+  }> = [];
+  const remainingPacks: string[] = [];
+
+  for (const pid of allPackIds) {
+    const [aRes, dRes] = await Promise.all([
+      supabase
+        .from("atoms")
+        .select("id, pack_id, label, summary, category")
+        .eq("pack_id", pid)
+        .is("label_ko", null),
+      supabase
+        .from("discoveries")
+        .select("id, pack_id, title, pitch, why_it_works, possible_forms")
+        .eq("pack_id", pid)
+        .is("title_ko", null),
+    ]);
+    if (aRes.error) throw new Error(`backfill_atoms: ${aRes.error.message}`);
+    if (dRes.error) {
+      throw new Error(`backfill_discoveries: ${dRes.error.message}`);
+    }
+    const aRows = aRes.data ?? [];
+    const dRows = dRes.data ?? [];
+    if (aRows.length === 0 && dRows.length === 0) continue;
+    if (!chosenPackId) {
+      chosenPackId = pid;
+      missingAtoms = aRows;
+      missingDiscoveries = dRows;
+    } else {
+      remainingPacks.push(pid);
+    }
+  }
+
+  if (!chosenPackId) {
+    return {
+      status: "already_complete",
+      modelUsed: "none",
+      updatedAtoms: 0,
+      updatedDiscoveries: 0,
+      packsTouched: [],
+      remainingPacks: [],
+    };
+  }
+
+  const prompt = [
+    `You are the Korean editorial translator for HEUREKA, a serene sky-themed creativity game.`,
+    `Translate EVERY atom and discovery below into natural, poetic, native Korean (never awkward literal translation).`,
+    `Rules:`,
+    `- Atom labelKo: crisp 1-to-3-word Korean cloud label (2-10 Korean chars, fits cleanly inside a floating cloud).`,
+    `- Atom summaryKo: one calm, evocative Korean sentence (<=110 chars).`,
+    `- Discovery titleKo: memorable Korean concept name (<=24 chars).`,
+    `- Discovery pitchKo & whyItWorksKo: crisp, natural Korean editorial sentences.`,
+    `- Discovery possibleFormsKo: concise Korean form labels matching possibleForms.`,
+    `Return STRICT JSON with exact IDs preserved:`,
+    `{"atoms":[{"id":"...","labelKo":"...","summaryKo":"..."}],"discoveries":[{"id":"...","titleKo":"...","pitchKo":"...","whyItWorksKo":"...","possibleFormsKo":["..."]}]}`,
+    `\nAtoms:\n${JSON.stringify(missingAtoms.map((a) => ({ id: a.id, label: a.label, summary: a.summary, category: a.category })))}`,
+    `\nDiscoveries:\n${JSON.stringify(missingDiscoveries.map((d) => ({ id: d.id, title: d.title, pitch: d.pitch, whyItWorks: d.why_it_works, possibleForms: d.possible_forms })))}`,
+  ].join("\n");
+
+  const gemini = await generateGeminiJson<{
+    atoms?: Array<{ id?: string; labelKo?: string; summaryKo?: string }>;
+    discoveries?: Array<{
+      id?: string;
+      titleKo?: string;
+      pitchKo?: string;
+      whyItWorksKo?: string;
+      possibleFormsKo?: string[];
+    }>;
+  }>({
+    prompt,
+    temperature: 0.5,
+    timeoutMs: 25_000,
+    ignoreEnvModel: true,
+    models: ["gemini-3-flash-preview"],
+  });
+
+  if (!gemini) {
+    throw new Error("Gemini did not return a valid Korean backfill payload.");
+  }
+
+  let updatedAtoms = 0;
+  for (const row of gemini.data.atoms ?? []) {
+    const id = typeof row.id === "string" ? row.id.trim() : "";
+    const labelKo = cleanOptionalText(row.labelKo, 28);
+    const summaryKo = cleanOptionalText(row.summaryKo, 150);
+    if (!id || !labelKo || !summaryKo) continue;
+    const { error } = await supabase
+      .from("atoms")
+      .update({ label_ko: labelKo, summary_ko: summaryKo })
+      .eq("id", id);
+    if (!error) updatedAtoms++;
+  }
+
+  let updatedDiscoveries = 0;
+  for (const row of gemini.data.discoveries ?? []) {
+    const id = typeof row.id === "string" ? row.id.trim() : "";
+    const titleKo = cleanOptionalText(row.titleKo, 64);
+    const pitchKo = cleanOptionalText(row.pitchKo, 220);
+    const whyItWorksKo = cleanOptionalText(row.whyItWorksKo, 220);
+    const possibleFormsKo = Array.isArray(row.possibleFormsKo)
+      ? row.possibleFormsKo.map((f) => String(f).trim()).filter(Boolean).slice(0, 4)
+      : [];
+    if (!id || !titleKo || !pitchKo || !whyItWorksKo) continue;
+    const { error } = await supabase
+      .from("discoveries")
+      .update({
+        title_ko: titleKo,
+        pitch_ko: pitchKo,
+        why_it_works_ko: whyItWorksKo,
+        possible_forms_ko: possibleFormsKo,
+      })
+      .eq("id", id);
+    if (!error) updatedDiscoveries++;
+  }
+
+  await supabase
+    .from("packs")
+    .update({
+      etag: `W/"${chosenPackId}-ko-${Date.now().toString(36)}"`,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", chosenPackId);
+
+  return {
+    status: "completed",
+    modelUsed: gemini.model,
+    updatedAtoms,
+    updatedDiscoveries,
+    packsTouched: [chosenPackId],
+    remainingPacks,
+  };
 }
 
 function distillDeterministically(candidate: CandidateRow): DistilledAtom {
@@ -1081,7 +1345,9 @@ function distillDeterministically(candidate: CandidateRow): DistilledAtom {
     candidateId: candidate.id,
     id: slug,
     label,
+    labelKo: null,
     summary,
+    summaryKo: null,
     category: "concept",
     rarity: "rare",
     sourceName: candidate.source_channel,

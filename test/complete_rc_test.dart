@@ -11,6 +11,7 @@ import 'package:heureka/core/l10n/sky_strings.dart';
 import 'package:heureka/features/forge/domain/entities/forge_spec.dart';
 import 'package:heureka/features/forge/domain/services/forge_spec_synthesizer.dart';
 import 'package:heureka/features/settings/presentation/pages/settings_page.dart';
+import 'package:heureka/features/universe/data/parsers/universe_pack_parser.dart';
 import 'package:heureka/features/universe/domain/entities/discovery.dart';
 import 'package:heureka/features/universe/domain/entities/idea_atom.dart';
 import 'package:heureka/features/universe/domain/entities/pack_manifest.dart';
@@ -214,5 +215,96 @@ void main() {
         '"심해 생태계"를 내 궤도에 고정했어요',
       );
     });
+
+    test(
+      'UniversePackParser & SkyContentL10n support inline Korean daily pack fields',
+      () {
+        const parser = UniversePackParser();
+        final pack = parser.parse({
+          'id': 'pack_daily_20261223',
+          'name': 'Daily Signal · 2026-12-23',
+          'description': 'Fresh daily ideas',
+          'version': '1.0.20261223',
+          'schemaVersion': 2,
+          'kind': 'daily',
+          'atoms': [
+            {
+              'id': 'daily_affinity_synthesis',
+              'label': 'Affinity Synthesis',
+              'labelKo': '공감 합성',
+              'summary': 'Blending distant signals into resonant patterns.',
+              'summaryKo': '멀리 떨어진 신호를 공명하는 패턴으로 엮어냅니다.',
+              'category': 'mechanism',
+              'rarity': 'rare',
+              'sourceName': 'arXiv Frontier',
+              'tags': ['daily_drop'],
+              'relatedAtomIds': ['daily_countertenor_voice'],
+              'novelty': 0.82,
+            },
+            {
+              'id': 'daily_countertenor_voice',
+              'label': 'Countertenor Voice',
+              'labelKo': '카운터테너 음색',
+              'summary': 'Ethereal high vocal timbre with quiet tension.',
+              'summaryKo': '고요한 긴장감을 품은 맑고 높은 성악 음색.',
+              'category': 'medium',
+              'rarity': 'rare',
+              'sourceName': 'Wikipedia Culture',
+              'tags': ['daily_drop'],
+              'relatedAtomIds': ['daily_affinity_synthesis'],
+              'novelty': 0.78,
+            },
+          ],
+          'edges': [
+            {
+              'sourceAtomId': 'daily_affinity_synthesis',
+              'targetAtomId': 'daily_countertenor_voice',
+              'type': 'enables',
+              'directionality': 'bidirectional',
+              'weight': 0.78,
+            },
+          ],
+          'discoveries': [
+            {
+              'id': 'disc_20261223_1_daily_affini',
+              'atomIds': [
+                'daily_affinity_synthesis',
+                'daily_countertenor_voice',
+              ],
+              'title': 'Choir of Quiet Signals',
+              'titleKo': '고요한 신호의 합창',
+              'pitch': 'A calm ambient chorus driven by live room acoustics.',
+              'pitchKo': '공간의 미세한 울림을 맑은 합창 화음으로 바꾸는 앰비언트 악기.',
+              'whyItWorks':
+                  'Voice carries emotional nuance far better than chimes.',
+              'whyItWorksKo': '기계음 대신 사람의 성악 음색이 공간의 정서를 부드럽게 깨웁니다.',
+              'tags': ['daily_drop'],
+              'possibleForms': ['Sound Object'],
+              'possibleFormsKo': ['사운드 오브제'],
+              'noveltyScore': 0.85,
+              'feasibilityScore': 0.76,
+            },
+          ],
+        });
+
+        const l10n = SkyContentL10n.empty;
+        expect(l10n.atomLabel(pack.atoms.first, SkyLanguage.ko), '공감 합성');
+        expect(
+          l10n.atomLabel(pack.atoms.first, SkyLanguage.en),
+          'Affinity Synthesis',
+        );
+        expect(
+          l10n.atomSummary(pack.atoms.first, SkyLanguage.ko),
+          '멀리 떨어진 신호를 공명하는 패턴으로 엮어냅니다.',
+        );
+
+        final localizedDisc = l10n.localizeDiscovery(
+          pack.discoveries.first,
+          SkyLanguage.ko,
+        );
+        expect(localizedDisc.title, '고요한 신호의 합창');
+        expect(localizedDisc.possibleForms, ['사운드 오브제']);
+      },
+    );
   });
 }

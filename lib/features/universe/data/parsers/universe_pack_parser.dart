@@ -43,6 +43,8 @@ class UniversePackParser {
           id: id,
           label: JsonValidation.requireNonEmpty(atom, 'label'),
           summary: JsonValidation.requireNonEmpty(atom, 'summary'),
+          labelKo: JsonValidation.optionalString(atom, 'labelKo'),
+          summaryKo: JsonValidation.optionalString(atom, 'summaryKo'),
           category: JsonValidation.requireEnum(
             IdeaCategory.values,
             atom,
@@ -140,6 +142,14 @@ class UniversePackParser {
       final mutations = discovery.containsKey('mutations')
           ? _parseMutations(discovery['mutations'], id)
           : const <DiscoveryMutation>[];
+      final possibleFormsKo = discovery['possibleFormsKo'] is List
+          ? List<String>.unmodifiable(
+              (discovery['possibleFormsKo'] as List)
+                  .whereType<String>()
+                  .map((s) => s.trim())
+                  .where((s) => s.isNotEmpty),
+            )
+          : const <String>[];
       discoveries.add(
         Discovery(
           id: id,
@@ -147,6 +157,13 @@ class UniversePackParser {
           title: JsonValidation.requireNonEmpty(discovery, 'title'),
           pitch: JsonValidation.requireNonEmpty(discovery, 'pitch'),
           whyItWorks: JsonValidation.requireNonEmpty(discovery, 'whyItWorks'),
+          titleKo: JsonValidation.optionalString(discovery, 'titleKo'),
+          pitchKo: JsonValidation.optionalString(discovery, 'pitchKo'),
+          whyItWorksKo: JsonValidation.optionalString(
+            discovery,
+            'whyItWorksKo',
+          ),
+          possibleFormsKo: possibleFormsKo,
           tags: List<String>.unmodifiable(
             JsonValidation.requireStringList(discovery, 'tags'),
           ),

@@ -9,6 +9,10 @@ class Discovery extends Equatable {
     required this.title,
     required this.pitch,
     required this.whyItWorks,
+    this.titleKo,
+    this.pitchKo,
+    this.whyItWorksKo,
+    this.possibleFormsKo = const [],
     required this.tags,
     required this.possibleForms,
     required this.noveltyScore,
@@ -24,6 +28,10 @@ class Discovery extends Equatable {
   final String title;
   final String pitch;
   final String whyItWorks;
+  final String? titleKo;
+  final String? pitchKo;
+  final String? whyItWorksKo;
+  final List<String> possibleFormsKo;
   final List<String> tags;
   final List<String> possibleForms;
   final double noveltyScore;
@@ -88,6 +96,10 @@ class Discovery extends Equatable {
     String? title,
     String? pitch,
     String? whyItWorks,
+    String? titleKo,
+    String? pitchKo,
+    String? whyItWorksKo,
+    List<String>? possibleFormsKo,
     List<String>? tags,
     List<String>? possibleForms,
     double? noveltyScore,
@@ -103,6 +115,10 @@ class Discovery extends Equatable {
       title: title ?? this.title,
       pitch: pitch ?? this.pitch,
       whyItWorks: whyItWorks ?? this.whyItWorks,
+      titleKo: titleKo ?? this.titleKo,
+      pitchKo: pitchKo ?? this.pitchKo,
+      whyItWorksKo: whyItWorksKo ?? this.whyItWorksKo,
+      possibleFormsKo: possibleFormsKo ?? this.possibleFormsKo,
       tags: tags ?? this.tags,
       possibleForms: possibleForms ?? this.possibleForms,
       noveltyScore: noveltyScore ?? this.noveltyScore,
@@ -121,6 +137,10 @@ class Discovery extends Equatable {
     title,
     pitch,
     whyItWorks,
+    titleKo,
+    pitchKo,
+    whyItWorksKo,
+    possibleFormsKo,
     tags,
     possibleForms,
     noveltyScore,

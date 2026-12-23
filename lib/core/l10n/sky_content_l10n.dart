@@ -197,7 +197,11 @@ class SkyContentL10n {
 
   String atomLabel(IdeaAtom atom, SkyLanguage lang) {
     if (!lang.isKorean) return atom.label;
-    return atoms[atom.id]?.label ?? atom.label;
+    final fromBundle = atoms[atom.id]?.label;
+    if (fromBundle != null && fromBundle.trim().isNotEmpty) return fromBundle;
+    final inline = atom.labelKo?.trim();
+    if (inline != null && inline.isNotEmpty) return inline;
+    return atom.label;
   }
 
   String atomLabelById(String atomId, String fallback, SkyLanguage lang) {
@@ -207,7 +211,11 @@ class SkyContentL10n {
 
   String atomSummary(IdeaAtom atom, SkyLanguage lang) {
     if (!lang.isKorean) return atom.summary;
-    return atoms[atom.id]?.summary ?? atom.summary;
+    final fromBundle = atoms[atom.id]?.summary;
+    if (fromBundle != null && fromBundle.trim().isNotEmpty) return fromBundle;
+    final inline = atom.summaryKo?.trim();
+    if (inline != null && inline.isNotEmpty) return inline;
+    return atom.summary;
   }
 
   String packName(PackManifestEntry entry, SkyLanguage lang) {
@@ -294,6 +302,29 @@ class SkyContentL10n {
           mutations: localizedNext,
         );
       }
+    }
+
+    // 2.5. Inline Korean fields delivered by live Daily Signal packs
+    final inlineTitle = discovery.titleKo?.trim();
+    final inlinePitch = discovery.pitchKo?.trim();
+    final inlineWhy = discovery.whyItWorksKo?.trim();
+    if (inlineTitle != null &&
+        inlineTitle.isNotEmpty &&
+        inlinePitch != null &&
+        inlinePitch.isNotEmpty &&
+        inlineWhy != null &&
+        inlineWhy.isNotEmpty) {
+      return discovery.copyWith(
+        title: inlineTitle,
+        pitch: inlinePitch,
+        whyItWorks: inlineWhy,
+        possibleForms: discovery.possibleFormsKo.isNotEmpty
+            ? discovery.possibleFormsKo
+            : _localizeForms(discovery.possibleForms),
+        mutations: discovery.mutations
+            .map((m) => _localizeGenericMutation(m, inlineTitle))
+            .toList(growable: false),
+      );
     }
 
     // 3. If already Korean (e.g. from live `v1-fuse` in Korean), return as-is

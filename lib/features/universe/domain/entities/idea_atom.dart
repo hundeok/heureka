@@ -21,6 +21,8 @@ class IdeaAtom extends Equatable {
     required this.id,
     required this.label,
     required this.summary,
+    this.labelKo,
+    this.summaryKo,
     required this.category,
     required this.sourceName,
     this.sourceUrl,
@@ -33,6 +35,8 @@ class IdeaAtom extends Equatable {
   final String id;
   final String label;
   final String summary;
+  final String? labelKo;
+  final String? summaryKo;
   final IdeaCategory category;
   final String sourceName;
   final String? sourceUrl;
@@ -45,6 +49,8 @@ class IdeaAtom extends Equatable {
     String? id,
     String? label,
     String? summary,
+    String? labelKo,
+    String? summaryKo,
     IdeaCategory? category,
     String? sourceName,
     String? sourceUrl,
@@ -57,6 +63,8 @@ class IdeaAtom extends Equatable {
       id: id ?? this.id,
       label: label ?? this.label,
       summary: summary ?? this.summary,
+      labelKo: labelKo ?? this.labelKo,
+      summaryKo: summaryKo ?? this.summaryKo,
       category: category ?? this.category,
       sourceName: sourceName ?? this.sourceName,
       sourceUrl: sourceUrl ?? this.sourceUrl,
@@ -72,6 +80,8 @@ class IdeaAtom extends Equatable {
     id,
     label,
     summary,
+    labelKo,
+    summaryKo,
     category,
     sourceName,
     sourceUrl,
