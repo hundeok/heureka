@@ -413,17 +413,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Wrap(
-                                  spacing: 8,
+                                  spacing: 6,
                                   runSpacing: 8,
                                   children: SkyMood.values
                                       .map((mood) {
                                         final selected = mood == activeMood;
                                         return ChoiceChip(
                                           key: Key('mood-${mood.name}'),
+                                          showCheckmark: false,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 5,
+                                          ),
+                                          labelPadding: EdgeInsets.zero,
                                           label: Text(
                                             strings.moodLabel(mood),
                                             style: TextStyle(
-                                              fontSize: 12.5,
+                                              fontSize: 12,
                                               fontWeight: FontWeight.w600,
                                               color: selected
                                                   ? Colors.white
@@ -432,7 +441,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                           ),
                                           selected: selected,
                                           selectedColor: HeurekaTokens.ink,
-                                          checkmarkColor: Colors.white,
                                           backgroundColor: Colors.white,
                                           side: BorderSide(
                                             color: selected

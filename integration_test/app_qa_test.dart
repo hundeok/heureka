@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heureka/core/l10n/sky_locale.dart';
 import 'package:heureka/core/providers/preferences_provider.dart';
 import 'package:heureka/features/universe/presentation/providers/universe_provider.dart';
 import 'package:heureka/features/universe/presentation/widgets/universe_canvas.dart';
@@ -35,7 +36,13 @@ void main() {
     final canvasElement = tester.element(find.byType(UniverseCanvas));
     final container = ProviderScope.containerOf(canvasElement);
 
-    // Ensure clean starting pack (core v2)
+    // Ensure clean starting pack (core v2) and deterministic English locale
+    await container
+        .read(appPreferencesRepositoryProvider)
+        .setLocaleCode('en');
+    container
+        .read(skyLocalePreferenceProvider.notifier)
+        .setPreference(SkyLocalePreference.en);
     await container
         .read(appPreferencesRepositoryProvider)
         .setActivePackId(null);
@@ -55,7 +62,7 @@ void main() {
       'pack_core_v2',
     );
 
-    // 2. Repeated tap-expansion stress test (verifies Living Sliding Window cap <= 24)
+    // 2. Repeated tap-expansion stress test (verifies Living Sliding Window cap <= 20)
     final sessionNotifier = container.read(universeSessionProvider.notifier);
     for (var tap = 0; tap < 12; tap++) {
       final visible = container.read(universeSessionProvider).visibleAtomIds;
@@ -64,7 +71,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 120));
     }
     final afterExpand = container.read(universeSessionProvider);
-    expect(afterExpand.visibleAtomIds.length, lessThanOrEqualTo(24));
+    expect(afterExpand.visibleAtomIds.length, lessThanOrEqualTo(20));
 
     // 3. Collision -> DiscoverySheet -> Mutate (Gen 1 -> Gen 2) -> Send to Sky
     sessionNotifier.resolveCollision('ambient_computing', 'bioluminescence');

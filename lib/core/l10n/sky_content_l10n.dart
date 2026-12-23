@@ -9,6 +9,7 @@ import '../../features/universe/domain/entities/idea_atom.dart';
 import '../../features/universe/domain/entities/pack_manifest.dart';
 import '../../features/universe/domain/entities/world_event.dart';
 import 'sky_locale.dart';
+import 'sky_strings.dart';
 
 class LocalizedAtomCopy {
   const LocalizedAtomCopy({required this.label, required this.summary});
@@ -323,7 +324,7 @@ class SkyContentL10n {
         ? '$a의 결에 $b의 세계를 겹쳐, 설명 없이도 손끝으로 바로 체감되는 새로운 방향을 엽니다.'
         : '$a의 핵심 매력을 한층 응축해 일상의 짧은 틈에서 꺼내 쓸 수 있는 형태로 풀어냅니다.';
     final koWhy = b.isNotEmpty
-        ? '서로 다른 감각의 $a와(과) $b가 만나 $gen세대 조합으로 확장되면서, 익숙한 기능 이상의 정서적 여운을 만듭니다.'
+        ? '서로 다른 감각의 ${KoJosa.and(a)} $b가 만나 $gen세대 조합으로 확장되면서, 익숙한 기능 이상의 정서적 여운을 만듭니다.'
         : '$a에서 출발한 영감을 $gen세대로 발전시켜 선명한 컨셉과 촉각적 완성도를 동시에 확보합니다.';
 
     return discovery.copyWith(

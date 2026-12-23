@@ -19,14 +19,21 @@ export async function generateGeminiJson<T>(params: {
   temperature?: number;
   timeoutMs?: number;
   apiKey?: string;
+  models?: string[];
+  ignoreEnvModel?: boolean;
 }): Promise<GeminiJsonResult<T> | null> {
   const apiKey = (params.apiKey ?? Deno.env.get("GEMINI_API_KEY") ?? "").trim();
   if (!apiKey) return null;
 
-  const preferred = Deno.env.get("GEMINI_MODEL")?.trim();
-  const models = preferred
-    ? [preferred, ...DEFAULT_MODEL_CHAIN.filter((m) => m !== preferred)]
+  const baseChain = params.models && params.models.length > 0
+    ? params.models
     : DEFAULT_MODEL_CHAIN;
+  const preferred = params.ignoreEnvModel
+    ? undefined
+    : Deno.env.get("GEMINI_MODEL")?.trim();
+  const models = preferred
+    ? [preferred, ...baseChain.filter((m) => m !== preferred)]
+    : baseChain;
 
   const timeoutMs = params.timeoutMs ?? 25_000;
 
@@ -54,6 +61,7 @@ export async function generateGeminiJson<T>(params: {
       );
 
       if (!response.ok) {
+        console.warn(`gemini_http_${response.status}:${model}`);
         // Retry next model in chain on transient quota/availability/deprecation codes.
         if (
           response.status === 404 ||
@@ -79,7 +87,10 @@ export async function generateGeminiJson<T>(params: {
       if (parsed !== null) {
         return { data: parsed, model };
       }
-    } catch {
+    } catch (err) {
+      console.warn(
+        `gemini_error:${model}:${err instanceof Error ? err.name : "unknown"}`,
+      );
       // Network/timeout error on this model -> try next model in fallback chain.
     } finally {
       clearTimeout(timer);

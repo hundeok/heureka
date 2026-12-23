@@ -115,10 +115,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .filter(Boolean)
           .join("\n");
 
+    // Lead with gemini-3-flash-preview (verified live in ~2-4s) so callers
+    // never stall behind slower/unavailable fallback models.
     const ai = await generateGeminiJson<GeminiFusePayload>({
       prompt,
       temperature: 0.72,
-      timeoutMs: 8000,
+      timeoutMs: 9000,
+      ignoreEnvModel: true,
+      models: [
+        "gemini-3-flash-preview",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+      ],
     });
 
     if (

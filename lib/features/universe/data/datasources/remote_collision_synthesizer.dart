@@ -36,8 +36,8 @@ class RemoteCollisionSynthesizer {
           dio ??
           Dio(
             BaseOptions(
-              connectTimeout: const Duration(milliseconds: 3500),
-              receiveTimeout: const Duration(milliseconds: 8500),
+              connectTimeout: const Duration(milliseconds: 4000),
+              receiveTimeout: const Duration(milliseconds: 11000),
               sendTimeout: const Duration(milliseconds: 3000),
             ),
           );

@@ -198,5 +198,21 @@ void main() {
         expect(l10n.discoveries.values.first.title, isNotEmpty);
       },
     );
+
+    test('KoJosa selects natural Korean particles with no raw parentheses', () {
+      expect(KoJosa.and('생물 발광'), '생물 발광과');
+      expect(KoJosa.and('앰비언트 컴퓨팅'), '앰비언트 컴퓨팅과');
+      expect(KoJosa.and('심해 생태계'), '심해 생태계와');
+      expect(KoJosa.obj('"책상 위 조수 유리병"'), '"책상 위 조수 유리병"을');
+      expect(KoJosa.obj('"유기 발광 디스플레이"'), '"유기 발광 디스플레이"를');
+      expect(
+        SkyStrings.korean.savedSynthesisBanner('책상 위 조수 유리병'),
+        isNot(contains('을(를)')),
+      );
+      expect(
+        SkyStrings.korean.anchoredAtomBanner('심해 생태계'),
+        '"심해 생태계"를 내 궤도에 고정했어요',
+      );
+    });
   });
 }

@@ -1,3 +1,4 @@
+import '../../../../core/l10n/sky_strings.dart';
 import '../../../universe/domain/entities/discovery.dart';
 import '../../../universe/domain/entities/discovery_lineage.dart';
 import '../entities/forge_spec.dart';
@@ -262,7 +263,7 @@ class ForgeSpecSynthesizer {
     final mvpScope = <String>[
       '"$targetForm" 하나의 핵심 경험에만 집중: ${discovery.pitch.trim()}',
       if (seedDisplay.length >= 2)
-        '첫 화면과 첫 터치에서 ${seedDisplay[0]}와(과) ${seedDisplay[1]}의 결합 매력이 바로 체감되도록 설계.'
+        '첫 화면과 첫 터치에서 ${KoJosa.and(seedDisplay[0])} ${seedDisplay[1]}의 결합 매력이 바로 체감되도록 설계.'
       else
         '복잡한 온보딩 벽 없이 앱을 열자마자 대표 인터랙션이 즉시 작동하도록 구현.',
       ?mutationNote,

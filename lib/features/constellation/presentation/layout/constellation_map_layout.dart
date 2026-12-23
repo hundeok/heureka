@@ -130,8 +130,8 @@ class ConstellationMapLayout {
     });
 
     // 48 iterations of gentle spring attraction + strong overlap repulsion.
-    const padding = 76.0;
-    const minSep = 112.0;
+    const padding = 88.0;
+    const minSep = 148.0;
     for (var iter = 0; iter < 48; iter++) {
       final forces = List<Offset>.filled(n, Offset.zero);
 
@@ -158,8 +158,8 @@ class ConstellationMapLayout {
         final delta = positions[link.toIndex] - positions[link.fromIndex];
         final dist = delta.distance;
         final target = link.kind == ConstellationLinkKind.lineage
-            ? 126.0
-            : 162.0;
+            ? 168.0
+            : 196.0;
         if (dist > 0.1) {
           final pull = (dist - target) * 0.08 * link.strength;
           final dir = delta / dist;

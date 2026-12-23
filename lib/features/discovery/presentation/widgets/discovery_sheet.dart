@@ -36,6 +36,7 @@ class DiscoverySheet extends ConsumerStatefulWidget {
 class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
   final ScrollController _scrollController = ScrollController();
   bool _saving = false;
+  bool _enhancing = false;
   bool _liveUpgraded = false;
   late final List<Discovery> _evolutionStack;
 
@@ -61,6 +62,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
   Future<void> _requestLiveSynthesisUpgrade() async {
     if (!mounted) return;
     if (!ref.read(liveUniverseConfigProvider).isRemoteConfigured) return;
+    setState(() => _enhancing = true);
 
     final lang = ref.read(skyLanguageProvider);
     final contentL10n =
@@ -83,7 +85,11 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
           ingredientLabels: labels,
           languageCode: lang.code,
         );
-    if (!mounted || upgrade == null || _evolutionStack.length != 1) return;
+    if (!mounted) return;
+    if (upgrade == null || _evolutionStack.length != 1) {
+      setState(() => _enhancing = false);
+      return;
+    }
 
     final base = _evolutionStack.first;
     setState(() {
@@ -96,6 +102,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
             : base.possibleForms,
         tags: upgrade.tags.isNotEmpty ? upgrade.tags : base.tags,
       );
+      _enhancing = false;
       _liveUpgraded = true;
     });
   }
@@ -242,26 +249,37 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                       ),
                                     ),
                                   ),
-                                  if (_liveUpgraded && !canStepBack) ...[
+                                  if ((_liveUpgraded || _enhancing) &&
+                                      !canStepBack) ...[
                                     const SizedBox(width: 8),
                                     Container(
-                                      key: const Key('live-synthesis-badge'),
+                                      key: Key(
+                                        _liveUpgraded
+                                            ? 'live-synthesis-badge'
+                                            : 'live-synthesis-pending',
+                                      ),
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 7,
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: HeurekaTokens.warm.withValues(
-                                          alpha: 0.16,
-                                        ),
+                                        color:
+                                            (_liveUpgraded
+                                                    ? HeurekaTokens.warm
+                                                    : HeurekaTokens.accent)
+                                                .withValues(alpha: 0.16),
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
                                       ),
                                       child: Text(
-                                        strings.liveSynthesisBadge,
-                                        style: const TextStyle(
-                                          color: HeurekaTokens.ink,
+                                        _liveUpgraded
+                                            ? strings.liveSynthesisBadge
+                                            : strings.liveSynthesisPending,
+                                        style: TextStyle(
+                                          color: _liveUpgraded
+                                              ? HeurekaTokens.ink
+                                              : HeurekaTokens.accentDeep,
                                           fontSize: 10,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -349,9 +367,11 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                                   key: const Key('discovery-title'),
                                   style: TextStyle(
                                     color: HeurekaTokens.ink,
-                                    fontSize: wide ? 36 : 30,
-                                    height: 1.12,
-                                    letterSpacing: -0.7,
+                                    fontSize: wide
+                                        ? 36
+                                        : (strings.ko ? 25 : 29),
+                                    height: strings.ko ? 1.24 : 1.12,
+                                    letterSpacing: strings.ko ? -0.5 : -0.7,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

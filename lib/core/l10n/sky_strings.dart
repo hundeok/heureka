@@ -7,6 +7,29 @@ import '../../features/universe/domain/entities/idea_atom.dart';
 import '../../features/universe/domain/services/taste_profile_tracker.dart';
 import 'sky_locale.dart';
 
+/// Tiny Hangul final-consonant (받침) particle selector for natural Korean UI copy.
+abstract final class KoJosa {
+  static bool hasBatchim(String word) {
+    final cleaned = word.replaceAll(
+      RegExp(r'[\s"“”‘’\x27()\[\]{}<>.,!?·]+$'),
+      '',
+    );
+    if (cleaned.isEmpty) return false;
+    final code = cleaned.codeUnitAt(cleaned.length - 1);
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      return (code - 0xAC00) % 28 != 0;
+    }
+    const batchimDigits = {'0', '1', '3', '6', '7', '8'};
+    final last = cleaned[cleaned.length - 1].toLowerCase();
+    if (batchimDigits.contains(last)) return true;
+    const batchimLatin = {'l', 'm', 'n', 'r'};
+    return batchimLatin.contains(last);
+  }
+
+  static String and(String word) => hasBatchim(word) ? '$word과' : '$word와';
+  static String obj(String word) => hasBatchim(word) ? '$word을' : '$word를';
+}
+
 final skyStringsProvider = Provider<SkyStrings>((ref) {
   return SkyStrings.of(ref.watch(skyLanguageProvider));
 });
@@ -41,12 +64,15 @@ class SkyStrings {
       : 'We could not gather your thoughts. Try opening the sky again.';
   String get tryAgain => ko ? '다시 시도' : 'Try again';
 
-  String savedSynthesisBanner(String title) =>
-      ko ? '"$title"을(를) 별자리에 저장했어요' : 'Saved "$title" to Constellation';
-  String releasedAtomBanner(String label) =>
-      ko ? '"$label"을(를) 궤도에서 풀어줬어요' : 'Released "$label" from orbit';
-  String anchoredAtomBanner(String label) =>
-      ko ? '"$label"을(를) 내 궤도에 고정했어요' : 'Anchored "$label" in your orbit';
+  String savedSynthesisBanner(String title) => ko
+      ? '${KoJosa.obj('"$title"')} 별자리에 저장했어요'
+      : 'Saved "$title" to Constellation';
+  String releasedAtomBanner(String label) => ko
+      ? '${KoJosa.obj('"$label"')} 궤도에서 풀어줬어요'
+      : 'Released "$label" from orbit';
+  String anchoredAtomBanner(String label) => ko
+      ? '${KoJosa.obj('"$label"')} 내 궤도에 고정했어요'
+      : 'Anchored "$label" in your orbit';
 
   // ── Onboarding ───────────────────────────────────────────────────────────
   String get onboardingBeat1 =>
@@ -74,6 +100,7 @@ class SkyStrings {
   }
 
   String get liveSynthesisBadge => ko ? '✦ 라이브 AI' : '✦ Live AI';
+  String get liveSynthesisPending => ko ? '다듬는 중…' : 'Refining…';
   String get noveltyLabel => ko ? '참신함' : 'Novelty';
   String get feasibilityLabel => ko ? '실현성' : 'Feasibility';
   String scoreLabel(double score) {
@@ -137,7 +164,7 @@ class SkyStrings {
   String get tabKeptClouds => ko ? '고정한 구름' : 'Kept Clouds';
   String thoughtsCountBadge(int count) => ko ? '생각 $count개' : '$count thoughts';
   String removedDiscoveryBanner(String title) =>
-      ko ? '"$title"을(를) 삭제했습니다' : 'Removed "$title"';
+      ko ? '${KoJosa.obj('"$title"')} 삭제했습니다' : 'Removed "$title"';
   String get emptyConstellationTitle =>
       ko ? '아직 하늘이 비어 있어요.' : 'Your sky is still open.';
   String get emptyConstellationBody => ko
