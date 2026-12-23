@@ -2,8 +2,8 @@
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
 > - **Last Updated**: 2026-12-23
-> - **Completed Pass**: **Pass 14 — 1.0 Complete Release Candidate + Full Bilingual Daily Signals (EN/KO Bundled + Live `refinery-daily` Auto-KO, Auto Daily Signal Sky Pill, 20-Cloud Breathing Room, Live 0-Won `v1-fuse` AI via `gemini-3-flash-preview`, `KoJosa` Korean Particles, SkyMood & Star Map Polish)**
-> - **Next Active Phase**: **Final User Review → TestFlight Beta #3 (`1.0.0+3`) Upload & App Store 1.0 Submission** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Completed Pass**: **Pass 14 — 1.0 Complete Release Candidate + Full Bilingual Daily Signals + TestFlight Beta #3 (`1.0.0+3`) Uploaded**
+> - **Next Active Phase**: **Real-Device TestFlight Beta #3 Check → App Store 1.0 Submission** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
