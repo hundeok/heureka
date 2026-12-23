@@ -2,8 +2,8 @@
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
 > - **Last Updated**: 2026-12-23
-> - **Completed Pass**: **Pass 14 — 1.0 Complete Release Candidate + Full Bilingual Daily Signals + TestFlight Beta #3 (`1.0.0+3`) Uploaded**
-> - **Next Active Phase**: **Real-Device TestFlight Beta #3 Check → App Store 1.0 Submission** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Completed Pass**: **Pass 14 — 1.0 Complete Release Candidate + Full Bilingual Daily Signals + Zero-Cliché Orbital Live AI (`v1-fuse` + Bespoke AI Mutations + Drag Prefetch) + TestFlight Beta #4 (`1.0.0+4`) Uploaded**
+> - **Next Active Phase**: **Real-Device TestFlight Beta #4 Check → App Store 1.0 Submission** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
