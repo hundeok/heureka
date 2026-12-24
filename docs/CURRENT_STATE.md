@@ -1,9 +1,9 @@
 # HEUREKA — Current State (Living Snapshot)
 
 > **Living Document**: Every completed pass must update this snapshot before handoff.
-> - **Last Updated**: 2026-12-23
-> - **Completed Pass**: **Pass 14 — 1.0 Complete Release Candidate + Full Bilingual Daily Signals + 1.95s Two-Phase Orbital Live AI (`v1-fuse` + Silent Background AI Mutations + Drag Prefetch) + TestFlight Beta #5 (`1.0.0+5`) Uploaded**
-> - **Next Active Phase**: **Real-Device TestFlight Beta #5 Check → App Store 1.0 Submission** (see [`ROADMAP.md`](./ROADMAP.md))
+> - **Last Updated**: 2026-12-24
+> - **Completed Pass**: **Pass 14 — 1.0 Complete Release Candidate + Full Bilingual Daily Signals + 1.95s Two-Phase Orbital Live AI + Consolidated iOS-Editorial Settings & Verified Wiring + TestFlight Beta #6 (`1.0.0+6`) Uploaded**
+> - **Next Active Phase**: **Real-Device TestFlight Beta #6 Check → App Store 1.0 Submission** (see [`ROADMAP.md`](./ROADMAP.md))
 
 ---
 
