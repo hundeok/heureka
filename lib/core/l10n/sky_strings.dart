@@ -262,8 +262,12 @@ class SkyStrings {
   String get sectionWorldEvents => ko ? '월드 이벤트 & 데일리 시그널' : 'WORLD EVENTS';
   String get sectionSkyMood => ko ? '하늘 분위기 & 취향 공명' : 'SKY MOOD & TASTE';
   String get sectionFeelFeedback => ko ? '촉각 & 사운드' : 'FEEL & FEEDBACK';
+  String get sectionExperience => ko ? '감각 & 언어' : 'EXPERIENCE';
   String get sectionSkySession => ko ? '하늘 세션' : 'SKY SESSION';
+  String get sectionUtilities => ko ? '관리' : 'UTILITIES';
   String get sectionLiveSync => ko ? '라이브 유니버스 동기화' : 'LIVING UNIVERSE';
+  String get languageRowLabel => ko ? '언어' : 'Language';
+  String get liveSyncRowLabel => ko ? '라이브 유니버스' : 'Living Universe';
 
   String get corePackBadge => ko ? '코어 팩' : 'CORE PACK';
   String get themePackBadge => ko ? '테마 팩' : 'THEME PACK';

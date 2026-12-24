@@ -170,7 +170,9 @@ void main() {
       // Default test locale is English
       expect(find.text('Shape your sky'), findsOneWidget);
 
-      // Tap Korean segment
+      // Tap Korean segment (scroll into view inside compact 600px test viewport)
+      await tester.ensureVisible(find.byKey(const Key('lang-ko')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('lang-ko')));
       await tester.pumpAndSettle();
 
@@ -178,6 +180,8 @@ void main() {
       expect(find.text(SkyStrings.korean.sectionUniversePack), findsOneWidget);
 
       // Tap English segment back
+      await tester.ensureVisible(find.byKey(const Key('lang-en')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('lang-en')));
       await tester.pumpAndSettle();
 

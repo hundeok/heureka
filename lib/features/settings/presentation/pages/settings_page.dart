@@ -221,27 +221,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 44),
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 40),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 640),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // ── Language Segmented Bar ────────────────────────
-                          _SettingsLabel(strings.sectionLanguage),
-                          const SizedBox(height: 10),
-                          _LanguageSegmentedBar(
-                            preference: localePref,
-                            strings: strings,
-                            onSelect: (pref) =>
-                                unawaited(_selectLanguage(pref)),
-                          ),
-                          const SizedBox(height: 24),
-
-                          // ── Universe Packs & World Events ─────────────────
+                          // ── 1. Universe Packs & Live Layers ───────────────
                           _SettingsLabel(strings.sectionUniversePack),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           manifestAsync.when(
                             loading: () => const Padding(
                               padding: EdgeInsets.all(20),
@@ -285,130 +274,190 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  for (final pack in visiblePacks) ...[
-                                    _PackCard(
-                                      key: Key('pack-option-${pack.id}'),
-                                      entry: pack,
-                                      title: contentL10n.packName(pack, lang),
-                                      description: contentL10n.packDescription(
-                                        pack,
-                                        lang,
-                                      ),
-                                      strings: strings,
-                                      selected: pack.id == currentId,
-                                      onTap: () => unawaited(_selectPack(pack)),
-                                    ),
-                                    const SizedBox(height: 10),
-                                  ],
-                                  if (sorted.isNotEmpty) ...[
-                                    const SizedBox(height: 16),
-                                    _SettingsLabel(strings.sectionWorldEvents),
-                                    const SizedBox(height: 10),
-                                    for (final event in featuredEvents) ...[
-                                      _WorldEventCard(
-                                        key: Key('world-event-${event.id}'),
-                                        event: event,
-                                        title: contentL10n.eventTitle(
-                                          event,
-                                          lang,
-                                        ),
-                                        subtitle: contentL10n.eventSubtitle(
-                                          event,
-                                          lang,
-                                        ),
-                                        isLatestDaily:
-                                            event.id == latestDailyId,
-                                        strings: strings,
-                                        active: activeEventIds.contains(
-                                          event.id,
-                                        ),
-                                        onToggle: () =>
-                                            unawaited(_toggleWorldEvent(event)),
-                                      ),
-                                      const SizedBox(height: 10),
-                                    ],
-                                    if (pastDailyEvents.isNotEmpty) ...[
-                                      InkWell(
-                                        key: const Key(
-                                          'toggle-past-daily-signals',
-                                        ),
-                                        borderRadius: BorderRadius.circular(14),
-                                        onTap: () => setState(
-                                          () => _showPastSignals =
-                                              !_showPastSignals,
-                                        ),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 8,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                _showPastSignals
-                                                    ? Icons
-                                                          .keyboard_arrow_up_rounded
-                                                    : Icons
-                                                          .keyboard_arrow_down_rounded,
-                                                size: 18,
-                                                color: HeurekaTokens.inkFaint,
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Text(
-                                                _showPastSignals
-                                                    ? strings
-                                                          .olderSignalsCollapse
-                                                    : '${strings.olderSignalsExpand} (${pastDailyEvents.length})',
-                                                style: const TextStyle(
-                                                  color: HeurekaTokens.inkSoft,
-                                                  fontSize: 12.5,
-                                                  fontWeight: FontWeight.w600,
+                                  _EditorialCard(
+                                    padding: EdgeInsets.zero,
+                                    child: Column(
+                                      children: [
+                                        for (
+                                          var i = 0;
+                                          i < visiblePacks.length;
+                                          i++
+                                        ) ...[
+                                          if (i > 0)
+                                            const Divider(
+                                              height: 1,
+                                              indent: 58,
+                                              endIndent: 16,
+                                              color: HeurekaTokens.line,
+                                            ),
+                                          _PackRow(
+                                            key: Key(
+                                              'pack-option-${visiblePacks[i].id}',
+                                            ),
+                                            entry: visiblePacks[i],
+                                            title: contentL10n.packName(
+                                              visiblePacks[i],
+                                              lang,
+                                            ),
+                                            description: contentL10n
+                                                .packDescription(
+                                                  visiblePacks[i],
+                                                  lang,
                                                 ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      if (_showPastSignals) ...[
-                                        const SizedBox(height: 4),
-                                        for (final event
-                                            in pastDailyEvents) ...[
-                                          _WorldEventCard(
-                                            key: Key('world-event-${event.id}'),
-                                            event: event,
-                                            title: contentL10n.eventTitle(
-                                              event,
-                                              lang,
-                                            ),
-                                            subtitle: contentL10n.eventSubtitle(
-                                              event,
-                                              lang,
-                                            ),
-                                            isLatestDaily: false,
-                                            strings: strings,
-                                            active: activeEventIds.contains(
-                                              event.id,
-                                            ),
-                                            onToggle: () => unawaited(
-                                              _toggleWorldEvent(event),
+                                            selected:
+                                                visiblePacks[i].id == currentId,
+                                            onTap: () => unawaited(
+                                              _selectPack(visiblePacks[i]),
                                             ),
                                           ),
-                                          const SizedBox(height: 10),
                                         ],
                                       ],
-                                    ],
+                                    ),
+                                  ),
+                                  if (sorted.isNotEmpty) ...[
+                                    const SizedBox(height: 12),
+                                    _EditorialCard(
+                                      padding: EdgeInsets.zero,
+                                      child: Column(
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < featuredEvents.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0)
+                                              const Divider(
+                                                height: 1,
+                                                indent: 18,
+                                                endIndent: 18,
+                                                color: HeurekaTokens.line,
+                                              ),
+                                            _WorldEventRow(
+                                              key: Key(
+                                                'world-event-${featuredEvents[i].id}',
+                                              ),
+                                              event: featuredEvents[i],
+                                              title: contentL10n.eventTitle(
+                                                featuredEvents[i],
+                                                lang,
+                                              ),
+                                              subtitle: contentL10n
+                                                  .eventSubtitle(
+                                                    featuredEvents[i],
+                                                    lang,
+                                                  ),
+                                              isLatestDaily:
+                                                  featuredEvents[i].id ==
+                                                  latestDailyId,
+                                              active: activeEventIds.contains(
+                                                featuredEvents[i].id,
+                                              ),
+                                              onToggle: () => unawaited(
+                                                _toggleWorldEvent(
+                                                  featuredEvents[i],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                          if (pastDailyEvents.isNotEmpty) ...[
+                                            const Divider(
+                                              height: 1,
+                                              indent: 18,
+                                              endIndent: 18,
+                                              color: HeurekaTokens.line,
+                                            ),
+                                            InkWell(
+                                              key: const Key(
+                                                'toggle-past-daily-signals',
+                                              ),
+                                              onTap: () => setState(
+                                                () => _showPastSignals =
+                                                    !_showPastSignals,
+                                              ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 18,
+                                                      vertical: 11,
+                                                    ),
+                                                child: Row(
+                                                  children: [
+                                                    Text(
+                                                      _showPastSignals
+                                                          ? strings
+                                                                .olderSignalsCollapse
+                                                          : '${strings.olderSignalsExpand} (${pastDailyEvents.length})',
+                                                      style: const TextStyle(
+                                                        color: HeurekaTokens
+                                                            .inkSoft,
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    const Spacer(),
+                                                    Icon(
+                                                      _showPastSignals
+                                                          ? Icons
+                                                                .keyboard_arrow_up_rounded
+                                                          : Icons
+                                                                .keyboard_arrow_down_rounded,
+                                                      size: 18,
+                                                      color: HeurekaTokens
+                                                          .inkFaint,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                            if (_showPastSignals)
+                                              for (final event
+                                                  in pastDailyEvents) ...[
+                                                const Divider(
+                                                  height: 1,
+                                                  indent: 18,
+                                                  endIndent: 18,
+                                                  color: HeurekaTokens.line,
+                                                ),
+                                                _WorldEventRow(
+                                                  key: Key(
+                                                    'world-event-${event.id}',
+                                                  ),
+                                                  event: event,
+                                                  title: contentL10n.eventTitle(
+                                                    event,
+                                                    lang,
+                                                  ),
+                                                  subtitle: contentL10n
+                                                      .eventSubtitle(
+                                                        event,
+                                                        lang,
+                                                      ),
+                                                  isLatestDaily: false,
+                                                  active: activeEventIds
+                                                      .contains(event.id),
+                                                  onToggle: () => unawaited(
+                                                    _toggleWorldEvent(event),
+                                                  ),
+                                                ),
+                                              ],
+                                          ],
+                                        ],
+                                      ),
+                                    ),
                                   ],
                                 ],
                               );
                             },
                           ),
 
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 20),
 
-                          // ── Sky Mood & Personal Taste ─────────────────────
+                          // ── 2. Sky Mood & Personal Taste ──────────────────
                           _SettingsLabel(strings.sectionSkyMood),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           _EditorialCard(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -452,21 +501,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                       })
                                       .toList(growable: false),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 10),
                                 Text(
                                   strings.moodSubtitle(activeMood),
                                   style: const TextStyle(
                                     color: HeurekaTokens.inkSoft,
                                     fontSize: 12.5,
-                                    height: 1.45,
+                                    height: 1.4,
                                   ),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 10),
                                 const Divider(
                                   height: 1,
                                   color: HeurekaTokens.line,
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 8),
                                 Row(
                                   children: [
                                     Expanded(
@@ -480,8 +529,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                         key: const Key('taste-resonance'),
                                         style: const TextStyle(
                                           color: HeurekaTokens.inkFaint,
-                                          fontSize: 12,
-                                          height: 1.4,
+                                          fontSize: 11.5,
+                                          height: 1.35,
                                         ),
                                       ),
                                     ),
@@ -489,6 +538,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                         activeMood != SkyMood.open)
                                       TextButton(
                                         key: const Key('reset-taste'),
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
+                                        ),
                                         onPressed: _resetTaste,
                                         child: Text(strings.resetLabel),
                                       ),
@@ -498,17 +554,65 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             ),
                           ),
 
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 20),
 
-                          // ── Feel & Feedback ───────────────────────────────
-                          _SettingsLabel(strings.sectionFeelFeedback),
-                          const SizedBox(height: 10),
+                          // ── 3. Experience (Language, Haptics, Sound) ──────
+                          _SettingsLabel(strings.sectionExperience),
+                          const SizedBox(height: 8),
                           _EditorialCard(
                             padding: EdgeInsets.zero,
                             child: Column(
                               children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    12,
+                                    16,
+                                    12,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const _RowGlyph(
+                                            icon: Icons.translate_rounded,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Text(
+                                            strings.languageRowLabel,
+                                            style: const TextStyle(
+                                              color: HeurekaTokens.ink,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      _LanguageSegmentedBar(
+                                        preference: localePref,
+                                        strings: strings,
+                                        onSelect: (pref) =>
+                                            unawaited(_selectLanguage(pref)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Divider(
+                                  height: 1,
+                                  indent: 60,
+                                  endIndent: 16,
+                                  color: HeurekaTokens.line,
+                                ),
                                 SwitchListTile.adaptive(
                                   key: const Key('toggle-haptics'),
+                                  dense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 2,
+                                  ),
                                   value: _haptics,
                                   onChanged: _loadedPrefs
                                       ? _toggleHaptics
@@ -524,13 +628,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                       fontSize: 14.5,
                                     ),
                                   ),
-                                  subtitle: Text(
-                                    strings.hapticsSubtitle,
-                                    style: const TextStyle(
-                                      color: HeurekaTokens.inkSoft,
-                                      fontSize: 12,
-                                    ),
-                                  ),
                                   activeThumbColor: HeurekaTokens.ink,
                                 ),
                                 const Divider(
@@ -541,6 +638,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 ),
                                 SwitchListTile.adaptive(
                                   key: const Key('toggle-sound'),
+                                  dense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 2,
+                                  ),
                                   value: _sound,
                                   onChanged: _loadedPrefs ? _toggleSound : null,
                                   secondary: const _RowGlyph(
@@ -554,30 +656,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                       fontSize: 14.5,
                                     ),
                                   ),
-                                  subtitle: Text(
-                                    strings.soundSubtitle,
-                                    style: const TextStyle(
-                                      color: HeurekaTokens.inkSoft,
-                                      fontSize: 12,
-                                    ),
-                                  ),
                                   activeThumbColor: HeurekaTokens.ink,
                                 ),
                               ],
                             ),
                           ),
 
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 20),
 
-                          // ── Sky Session Actions ───────────────────────────
-                          _SettingsLabel(strings.sectionSkySession),
-                          const SizedBox(height: 10),
+                          // ── 4. Utilities (Refresh, Guide, Live Sync) ──────
+                          _SettingsLabel(strings.sectionUtilities),
+                          const SizedBox(height: 8),
                           _EditorialCard(
                             padding: EdgeInsets.zero,
                             child: Column(
                               children: [
                                 ListTile(
                                   key: const Key('refresh-sky'),
+                                  dense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 2,
+                                  ),
                                   onTap: _refreshSky,
                                   leading: const _RowGlyph(
                                     icon: Icons.refresh_rounded,
@@ -588,13 +688,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                       color: HeurekaTokens.ink,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 14.5,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    strings.refreshSkyHint,
-                                    style: const TextStyle(
-                                      color: HeurekaTokens.inkSoft,
-                                      fontSize: 12,
                                     ),
                                   ),
                                   trailing: const Icon(
@@ -611,6 +704,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 ),
                                 ListTile(
                                   key: const Key('replay-sky-guide'),
+                                  dense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 2,
+                                  ),
                                   onTap: () => unawaited(_replaySkyGuide()),
                                   leading: const _RowGlyph(
                                     icon: Icons.auto_awesome_outlined,
@@ -629,58 +727,92 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                     color: HeurekaTokens.inkFaint,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 22),
-
-                          // ── Living Universe Sync Strip ────────────────────
-                          _SettingsLabel(strings.sectionLiveSync),
-                          const SizedBox(height: 10),
-                          _EditorialCard(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: remoteConfigured
-                                        ? HeurekaTokens.accentDeep
-                                        : HeurekaTokens.inkFaint,
-                                    shape: BoxShape.circle,
+                                const Divider(
+                                  height: 1,
+                                  indent: 60,
+                                  endIndent: 16,
+                                  color: HeurekaTokens.line,
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    8,
+                                    10,
+                                    8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const _RowGlyph(
+                                        icon: Icons.cloud_done_outlined,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Text(
+                                                  strings.liveSyncRowLabel,
+                                                  style: const TextStyle(
+                                                    color: HeurekaTokens.ink,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontSize: 14.5,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Container(
+                                                  width: 6,
+                                                  height: 6,
+                                                  decoration: BoxDecoration(
+                                                    color: remoteConfigured
+                                                        ? HeurekaTokens
+                                                              .accentDeep
+                                                        : HeurekaTokens
+                                                              .inkFaint,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 1),
+                                            Text(
+                                              syncReport?.message ??
+                                                  (remoteConfigured
+                                                      ? strings
+                                                            .syncConnectedDefault
+                                                      : strings
+                                                            .syncOfflineDefault),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: HeurekaTokens.inkFaint,
+                                                fontSize: 11.5,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (remoteConfigured)
+                                        TextButton(
+                                          key: const Key('sync-now-button'),
+                                          style: TextButton.styleFrom(
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                          ),
+                                          onPressed: _syncing
+                                              ? null
+                                              : _syncLivingUniverse,
+                                          child: Text(
+                                            _syncing
+                                                ? strings.syncingLabel
+                                                : strings.syncNowLabel,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    syncReport?.message ??
-                                        (remoteConfigured
-                                            ? strings.syncConnectedDefault
-                                            : strings.syncOfflineDefault),
-                                    style: const TextStyle(
-                                      color: HeurekaTokens.inkSoft,
-                                      fontSize: 12.5,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ),
-                                if (remoteConfigured)
-                                  TextButton(
-                                    key: const Key('sync-now-button'),
-                                    onPressed: _syncing
-                                        ? null
-                                        : _syncLivingUniverse,
-                                    child: Text(
-                                      _syncing
-                                          ? strings.syncingLabel
-                                          : strings.syncNowLabel,
-                                    ),
-                                  ),
                               ],
                             ),
                           ),
@@ -728,8 +860,13 @@ class _LanguageSegmentedBar extends StatelessWidget {
       (SkyLocalePreference.ko, strings.langKo, const Key('lang-ko')),
       (SkyLocalePreference.en, strings.langEn, const Key('lang-en')),
     ];
-    return _EditorialCard(
-      padding: const EdgeInsets.all(5),
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: HeurekaTokens.surface,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: HeurekaTokens.line.withValues(alpha: 0.7)),
+      ),
       child: Row(
         children: [
           for (final item in items)
@@ -741,12 +878,12 @@ class _LanguageSegmentedBar extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: preference == item.$1
                         ? HeurekaTokens.ink
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     item.$2,
@@ -755,7 +892,7 @@ class _LanguageSegmentedBar extends StatelessWidget {
                       color: preference == item.$1
                           ? Colors.white
                           : HeurekaTokens.inkSoft,
-                      fontSize: 13,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -781,20 +918,20 @@ class _EditorialCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0B1B2632),
-            blurRadius: 18,
-            offset: Offset(0, 6),
+            color: Color(0x091B2632),
+            blurRadius: 16,
+            offset: Offset(0, 5),
           ),
         ],
       ),
       child: Material(
-        color: Colors.white.withValues(alpha: 0.84),
+        color: Colors.white.withValues(alpha: 0.86),
         shape: RoundedRectangleBorder(
           side: const BorderSide(color: Colors.white),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(padding: padding, child: child),
@@ -804,31 +941,37 @@ class _EditorialCard extends StatelessWidget {
 }
 
 class _RowGlyph extends StatelessWidget {
-  const _RowGlyph({required this.icon});
+  const _RowGlyph({required this.icon, this.active = false});
   final IconData icon;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 34,
-      height: 34,
+      width: 32,
+      height: 32,
       decoration: BoxDecoration(
-        color: HeurekaTokens.surface,
-        borderRadius: BorderRadius.circular(11),
+        color: active
+            ? HeurekaTokens.accent.withValues(alpha: 0.14)
+            : HeurekaTokens.surface,
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Icon(icon, size: 17, color: HeurekaTokens.inkSoft),
+      child: Icon(
+        icon,
+        size: 16.5,
+        color: active ? HeurekaTokens.accentDeep : HeurekaTokens.inkSoft,
+      ),
     );
   }
 }
 
-class _WorldEventCard extends StatelessWidget {
-  const _WorldEventCard({
+class _WorldEventRow extends StatelessWidget {
+  const _WorldEventRow({
     super.key,
     required this.event,
     required this.title,
     required this.subtitle,
     required this.isLatestDaily,
-    required this.strings,
     required this.active,
     required this.onToggle,
   });
@@ -837,112 +980,84 @@ class _WorldEventCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool isLatestDaily;
-  final SkyStrings strings;
   final bool active;
   final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final badge = active
-        ? strings.activeLayerBadge
-        : isLatestDaily
-        ? strings.todaySignalBadge
-        : event.kind == WorldEventKind.dailyDrop
-        ? strings.dailyDropBadge
-        : strings.worldEventBadge;
-
-    return Material(
-      color: active
-          ? HeurekaTokens.warm.withValues(alpha: 0.14)
-          : Colors.white.withValues(alpha: 0.84),
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: active
-              ? HeurekaTokens.warm.withValues(alpha: 0.62)
-              : Colors.white,
-          width: active ? 1.4 : 1,
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onToggle,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (isLatestDaily || active) ...[
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: HeurekaTokens.warm,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Text(
-                          badge,
-                          style: TextStyle(
-                            color: active || isLatestDaily
-                                ? HeurekaTokens.ink
-                                : HeurekaTokens.inkFaint,
-                            fontSize: 10,
-                            letterSpacing: 1.3,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: HeurekaTokens.ink,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: HeurekaTokens.inkSoft,
-                        fontSize: 12.5,
-                        height: 1.42,
-                      ),
-                    ),
-                  ],
-                ),
+    return InkWell(
+      onTap: onToggle,
+      child: Container(
+        color: active
+            ? HeurekaTokens.warm.withValues(alpha: 0.08)
+            : Colors.transparent,
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: active || isLatestDaily
+                    ? HeurekaTokens.warm.withValues(alpha: 0.18)
+                    : HeurekaTokens.surface,
+                borderRadius: BorderRadius.circular(10),
               ),
-              const SizedBox(width: 12),
-              Switch.adaptive(
-                value: active,
-                onChanged: (_) => onToggle(),
-                activeThumbColor: HeurekaTokens.ink,
+              child: Icon(
+                event.kind == WorldEventKind.dailyDrop
+                    ? Icons.auto_awesome_rounded
+                    : Icons.museum_outlined,
+                size: 16,
+                color: active || isLatestDaily
+                    ? HeurekaTokens.warm
+                    : HeurekaTokens.inkSoft,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: HeurekaTokens.ink,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: HeurekaTokens.inkSoft,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Switch.adaptive(
+              value: active,
+              onChanged: (_) => onToggle(),
+              activeThumbColor: HeurekaTokens.ink,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _PackCard extends StatelessWidget {
-  const _PackCard({
+class _PackRow extends StatelessWidget {
+  const _PackRow({
     super.key,
     required this.entry,
     required this.title,
     required this.description,
-    required this.strings,
     required this.selected,
     required this.onTap,
   });
@@ -950,95 +1065,58 @@ class _PackCard extends StatelessWidget {
   final PackManifestEntry entry;
   final String title;
   final String description;
-  final SkyStrings strings;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final kindBadge = entry.kind == PackKind.theme
-        ? strings.themePackBadge
-        : strings.corePackBadge;
-    return Material(
-      color: Colors.white.withValues(alpha: selected ? 0.96 : 0.78),
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: selected ? HeurekaTokens.accent : Colors.white,
-          width: selected ? 1.5 : 1,
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+        child: Row(
+          children: [
+            _RowGlyph(
+              icon: entry.kind == PackKind.theme
+                  ? Icons.nights_stay_outlined
+                  : Icons.public_rounded,
+              active: selected,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    entry.kind == PackKind.theme
-                        ? Icons.nights_stay_outlined
-                        : Icons.public_rounded,
-                    size: 14,
-                    color: selected
-                        ? HeurekaTokens.accentDeep
-                        : HeurekaTokens.inkFaint,
-                  ),
-                  const SizedBox(width: 6),
                   Text(
-                    kindBadge,
-                    style: TextStyle(
-                      color: selected
-                          ? HeurekaTokens.accentDeep
-                          : HeurekaTokens.inkFaint,
-                      fontSize: 10,
-                      letterSpacing: 1.4,
-                      fontWeight: FontWeight.w700,
+                    title,
+                    style: const TextStyle(
+                      color: HeurekaTokens.ink,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const Spacer(),
-                  if (selected)
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      size: 18,
-                      color: HeurekaTokens.accentDeep,
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: HeurekaTokens.inkSoft,
+                      fontSize: 12,
                     ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: HeurekaTokens.ink,
-                  fontSize: 17.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                description,
-                style: const TextStyle(
-                  color: HeurekaTokens.inkSoft,
-                  fontSize: 13,
-                  height: 1.45,
-                ),
-              ),
-              if (entry.atomCount != null && entry.discoveryCount != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  strings.packStats(entry.atomCount!, entry.discoveryCount!),
-                  style: const TextStyle(
-                    color: HeurekaTokens.inkFaint,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ],
-          ),
+            ),
+            const SizedBox(width: 10),
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 20,
+              color: selected ? HeurekaTokens.accentDeep : HeurekaTokens.line,
+            ),
+          ],
         ),
       ),
     );
