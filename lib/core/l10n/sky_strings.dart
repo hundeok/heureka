@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/forge/domain/entities/forge_spec.dart';
+import '../../features/universe/data/repositories/universe_sync_service.dart';
 import '../../features/universe/domain/entities/discovery.dart';
 import '../../features/universe/domain/entities/discovery_lineage.dart';
 import '../../features/universe/domain/entities/idea_atom.dart';
@@ -359,6 +360,25 @@ class SkyStrings {
       : 'Offline-first mode · Bundled packs & events ready.';
   String get syncNowLabel => ko ? '동기화' : 'Sync';
   String get syncingLabel => ko ? '동기화 중…' : 'Syncing…';
+  String syncStatusMessage(
+    SyncReport? report, {
+    required bool remoteConfigured,
+  }) {
+    if (report == null) {
+      return remoteConfigured ? syncConnectedDefault : syncOfflineDefault;
+    }
+    return switch (report.outcome) {
+      SyncOutcome.upToDate => ko ? '최신 유니버스 상태입니다' : 'Universe is up to date.',
+      SyncOutcome.synced =>
+        ko
+            ? '새 팩 ${report.downloadedPackIds.length}개를 반영했어요'
+            : 'Synced ${report.downloadedPackIds.length} pack(s).',
+      SyncOutcome.offlineUnconfigured => syncOfflineDefault,
+      SyncOutcome.failedFallback =>
+        ko ? '오프라인 캐시로 실행 중입니다' : 'Using local cache (offline).',
+    };
+  }
+
   String get packLoadError =>
       ko ? '유니버스 팩을 불러오지 못했습니다.' : 'Universe packs could not be loaded.';
 }

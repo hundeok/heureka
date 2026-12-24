@@ -95,9 +95,27 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (report.outcome == SyncOutcome.synced ||
           report.outcome == SyncOutcome.upToDate) {
         ref.invalidate(packManifestProvider);
+        final refreshed = await ref.read(packManifestProvider.future);
+        if (!mounted) return;
+        final latestDaily = refreshed.latestDailyEvent;
+        final currentActive = ref.read(activeEventIdsProvider);
+        final dismissed = ref.read(dismissedEventIdsProvider);
+        if (latestDaily != null &&
+            !dismissed.contains(latestDaily.id) &&
+            !currentActive.contains(latestDaily.id)) {
+          final nextActive = {...currentActive, latestDaily.id};
+          ref.read(activeEventIdsProvider.notifier).setEvents(nextActive);
+          unawaited(
+            ref
+                .read(appPreferencesRepositoryProvider)
+                .setActiveEventIds(nextActive)
+                .catchError((_) {}),
+          );
+        }
       }
       if (report.downloadedPackIds.isNotEmpty) {
         ref.invalidate(universePackProvider);
+        ref.read(universeSessionProvider.notifier).resetSession();
       }
       ref.read(feedbackServiceProvider).tapCloud();
     } finally {
@@ -778,12 +796,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                             ),
                                             const SizedBox(height: 1),
                                             Text(
-                                              syncReport?.message ??
-                                                  (remoteConfigured
-                                                      ? strings
-                                                            .syncConnectedDefault
-                                                      : strings
-                                                            .syncOfflineDefault),
+                                              strings.syncStatusMessage(
+                                                syncReport,
+                                                remoteConfigured:
+                                                    remoteConfigured,
+                                              ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(

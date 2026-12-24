@@ -17,6 +17,7 @@ import '../../../discovery/presentation/widgets/discovery_sheet.dart';
 import '../../data/repositories/universe_sync_service.dart';
 import '../../domain/entities/discovery.dart';
 import '../../domain/entities/discovery_lineage.dart';
+import '../../domain/entities/idea_atom.dart';
 import '../../domain/entities/pack_manifest.dart';
 import '../../domain/entities/universe_pack.dart';
 import '../../domain/services/collision_grammar_resolver.dart';
@@ -252,9 +253,40 @@ class _UniverseCanvasState extends ConsumerState<UniverseCanvas>
 
     final sessionSeed = session.sessionSeed;
     final requestedCount = _initialBodyCount.clamp(1, pack.atoms.length);
-    final initialAtoms = ref
-        .read(tasteTrackerProvider)
-        .selectBalanced(pack.atoms, count: requestedCount, seed: sessionSeed);
+    final tracker = ref.read(tasteTrackerProvider);
+    final List<IdeaAtom> initialAtoms;
+    if (activeDeltas.isNotEmpty && pack.atoms.length > requestedCount) {
+      // Guarantee up to 3 clouds from active World Events / Daily Signals appear
+      // immediately in the Sky so toggling any layer is unmistakably felt.
+      final deltaTailCount = min(activeDeltas.length * 10, pack.atoms.length);
+      final deltaCandidates = pack.atoms.sublist(
+        pack.atoms.length - deltaTailCount,
+      );
+      final featuredDelta = tracker.selectBalanced(
+        deltaCandidates,
+        count: min(3, min(deltaCandidates.length, requestedCount)),
+        seed: sessionSeed ^ 0x5A17,
+      );
+      final featuredIds = featuredDelta.map((a) => a.id).toSet();
+      final remainingPool = pack.atoms
+          .where((a) => !featuredIds.contains(a.id))
+          .toList(growable: false);
+      final baseSelection = tracker.selectBalanced(
+        remainingPool,
+        count: (requestedCount - featuredDelta.length).clamp(
+          0,
+          remainingPool.length,
+        ),
+        seed: sessionSeed,
+      );
+      initialAtoms = [...featuredDelta, ...baseSelection];
+    } else {
+      initialAtoms = tracker.selectBalanced(
+        pack.atoms,
+        count: requestedCount,
+        seed: sessionSeed,
+      );
+    }
     final initialAtomIds = <String>{};
 
     final placements = SpatialLayout.poissonLike(
